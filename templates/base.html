@@ -885,6 +885,21 @@ setInterval(loadNotificationCount, 60000);
     if (savedScroll) {
       sidebar.scrollTop = parseInt(savedScroll, 10);
     }
+
+    // If the restored (or default) scroll position doesn't show the current
+    // page's active nav item, scroll it into view — otherwise a direct link
+    // or a saved position from a different section leaves the sidebar
+    // pointing at an unrelated module with no indication of where you are.
+    const activeLink = sidebar.querySelector('.sidebar-link.active');
+    if (activeLink) {
+      const sidebarRect = sidebar.getBoundingClientRect();
+      const linkRect = activeLink.getBoundingClientRect();
+      const isVisible = linkRect.top >= sidebarRect.top && linkRect.bottom <= sidebarRect.bottom;
+      if (!isVisible) {
+        activeLink.scrollIntoView({ block: 'center' });
+      }
+    }
+
     window.addEventListener('beforeunload', function () {
       localStorage.setItem('sidebarScroll', sidebar.scrollTop);
     });
