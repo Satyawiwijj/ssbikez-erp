@@ -645,7 +645,7 @@ setInterval(loadNotificationCount, 60000);
   <a href="{% url 'sales:dashboard' %}" class="sidebar-link" data-href="/sales/"><i class="nav-icon fas fa-chart-line"></i>SALES Dashboard</a>
   <a href="{% url 'sales:enquiry_list' %}" class="sidebar-link" data-href="/sales/enquiries/"><i class="nav-icon fas fa-clipboard-list"></i> Sales Enquiries</a>
   <a href="{% url 'sales:follow_up_list' %}" class="sidebar-link" data-href="/sales/follow-ups/"><i class="nav-icon fas fa-phone-alt"></i> Follow-Ups</a>
-  <a href="{% url 'sales:feedback_all' %}" class="sidebar-link" data-href="/sales/feedback/"><i class="nav-icon fas fa-comments"></i>Feedback</a>
+  <a href="{% url 'sales:feedback_all' %}" class="sidebar-link" data-href="/sales/feedback-all/"><i class="nav-icon fas fa-comments"></i>Feedback</a>
   <a href="{% url 'sales:all_appointments' %}" class="sidebar-link" data-href="/sales/all-appointments/"><i class="nav-icon fas fa-calendar-check"></i> Sales Appointments</a>
   <a href="{% url 'sales:test_ride_list' %}" class="sidebar-link"><i class="nav-icon fas fa-motorcycle"></i> Test Rides</a>
   <a href="{% url 'sales:order_list' %}" class="sidebar-link" data-href="/sales/orders/"><i class="nav-icon fas fa-shopping-cart"></i> Orders</a>
@@ -671,7 +671,7 @@ setInterval(loadNotificationCount, 60000);
   {% can_see_module 'finance' 'Cashier' 'Accounts' 'Managing Director' as show_finance %}
   {% if show_finance %}
   <div class="sidebar-section">Finance</div>
-  <a href="{% url 'billing:dashboard' %}" class="sidebar-link" data-href="/billing/dashboard/"><i class="nav-icon fas fa-chart-line"></i>FINANCE Dashboard</a>
+  <a href="{% url 'billing:dashboard' %}" class="sidebar-link" data-href="/billing/"><i class="nav-icon fas fa-chart-line"></i>FINANCE Dashboard</a>
   <a href="{% url 'billing:daily_collection_report' %}" class="sidebar-link" data-href="/billing/daily-report/"><i class="nav-icon fas fa-chart-bar"></i> Daily Collection</a>
   <a href="{% url 'billing:payment_reconciliation' %}" class="sidebar-link" data-href="/billing/reconciliation/"><i class="nav-icon fas fa-balance-scale"></i> Reconciliation</a>
   <a href="{% url 'billing:invoice_list' %}" class="sidebar-link" data-href="/billing/invoices/"><i class="nav-icon fas fa-file-invoice"></i> Invoices</a>
@@ -812,7 +812,7 @@ setInterval(loadNotificationCount, 60000);
   <a href="{% url 'accounts:branch_list' %}" class="sidebar-link" data-href="/accounts/branches/"><i class="nav-icon fas fa-building"></i> Branches</a>
   <a href="{% url 'accounts:fuel_expense_list' %}" class="sidebar-link" data-href="/accounts/fuel-expenses/"><i class="nav-icon fas fa-gas-pump"></i> Fuel Expenses</a>
   <a href="{% url 'accounts:insurance_expiry_list' %}" class="sidebar-link" data-href="/accounts/insurance-expiry/"><i class="nav-icon fas fa-exclamation-triangle"></i> Insurance Expiry</a>
-  <a href="{% url 'accounts:company_settings' %}" class="sidebar-link" data-href="/accounts/company-settings/"><i class="nav-icon fas fa-cogs"></i>Company Settings</a>
+  <a href="{% url 'accounts:company_settings' %}" class="sidebar-link" data-href="/accounts/settings/"><i class="nav-icon fas fa-cogs"></i>Company Settings</a>
   <a href="{% url 'accounts:admin_settings' %}" class="sidebar-link" data-href="/accounts/admin-settings/"><i class="nav-icon fas fa-percent"></i>Admin Settings</a>
   {% endif %}
 </nav>
@@ -932,13 +932,24 @@ setInterval(loadNotificationCount, 60000);
     document.addEventListener('click', () => dropdown.classList.remove('open'));
   }
 
-  // Sidebar active state based on URL prefix
+  // Sidebar active state based on URL prefix — longest matching href wins.
+  // A section's own dashboard link (e.g. /billing/) is a prefix of every
+  // other page in that section (e.g. /billing/invoices/), so a naive
+  // "does the path start with this href" check lights up the dashboard
+  // link AND the current page's own link at the same time. Only the most
+  // specific (longest) match should get .active.
+  let bestNavMatch = null;
   document.querySelectorAll('.sidebar-link[data-href]').forEach(link => {
     const href = link.getAttribute('data-href');
-    if (href && window.location.pathname.startsWith(href) && href !== '/') {
-      link.classList.add('active');
+    if (href && href !== '/' && window.location.pathname.startsWith(href)) {
+      if (!bestNavMatch || href.length > bestNavMatch.href.length) {
+        bestNavMatch = { link, href };
+      }
     }
   });
+  if (bestNavMatch) {
+    bestNavMatch.link.classList.add('active');
+  }
 
   // Sidebar collapsible sections — the markup is a flat run of
   // ".sidebar-section" header divs each followed directly by its
