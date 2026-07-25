@@ -28,13 +28,19 @@
          instead of Bootstrap's stock #0d6efd. One fix point instead of
          hunting every hardcoded hex. Bonus: --primary-light (#2563EB) is
          5.17:1 on white vs Bootstrap default's borderline 4.5:1 — strictly
-         more accessible, not just more consistent. */
+         more accessible, not just more consistent.
+         NOTE: CSS custom properties can't derive R,G,B channels from a hex
+         value, so the *-rgb pairs below are hand-computed duplicates of
+         --primary-light (#2563EB) and #1d4ed8. If either color changes,
+         update its -rgb pair too, or Bootstrap's rgba()-based opacity
+         variants (hover/focus rings, subtle backgrounds) will silently
+         drift out of sync with the solid color. */
       --bs-primary: var(--primary-light);
-      --bs-primary-rgb: 37, 99, 235;
+      --bs-primary-rgb: 37, 99, 235; /* = #2563EB, keep in sync with --primary-light */
       --bs-link-color: var(--primary-light);
-      --bs-link-color-rgb: 37, 99, 235;
+      --bs-link-color-rgb: 37, 99, 235; /* = #2563EB, keep in sync with --primary-light */
       --bs-link-hover-color: #1d4ed8;
-      --bs-link-hover-color-rgb: 29, 78, 216;
+      --bs-link-hover-color-rgb: 29, 78, 216; /* = #1d4ed8, keep in sync with the line above */
     }
     body { background: #F8FAFC; font-family: 'Segoe UI', system-ui, sans-serif; }
 
@@ -959,6 +965,7 @@ setInterval(loadNotificationCount, 60000);
 
       const groupLinks = document.createElement('div');
       groupLinks.className = 'sidebar-group-links';
+      groupLinks.id = `sidebar-group-${sectionKey.replace(/\s+/g, '-').toLowerCase()}`;
       links.forEach(link => groupLinks.appendChild(link));
       header.insertAdjacentElement('afterend', groupLinks);
 
@@ -969,10 +976,18 @@ setInterval(loadNotificationCount, 60000);
 
       header.setAttribute('role', 'button');
       header.setAttribute('tabindex', '0');
+      header.setAttribute('aria-controls', groupLinks.id);
 
       const hasActive = groupLinks.querySelector('.sidebar-link.active') !== null;
       const manualState = collapsedState[sectionKey];
-      const collapsed = manualState !== undefined ? manualState : !hasActive;
+      // hasActive always wins: a section containing the current page's link
+      // must never render collapsed, even if the user collapsed it while
+      // browsing a different page — otherwise the sidebar gives no
+      // indication of where you are, and the scroll-into-view fix below
+      // can't rescue it (getBoundingClientRect() on a display:none subtree
+      // returns an all-zero rect, which the isVisible check can read as
+      // "already visible").
+      const collapsed = hasActive ? false : (manualState !== undefined ? manualState : true);
 
       const applyState = (isCollapsed) => {
         header.classList.toggle('collapsed', isCollapsed);
