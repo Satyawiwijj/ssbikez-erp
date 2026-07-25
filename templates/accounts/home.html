@@ -29,85 +29,91 @@
   <span class="module-count">9 Modules</span>
 </div>
 
-<div class="row g-3" style="padding: 30px;padding-top: 0%;">
+<!-- Primary modules: Sales, Service, Billing -- the three highest business-impact
+     tiers per this project's own reference-parity audit (Tier 1/2/3 in
+     PRODUCTION_DELIVERY_REPORT.md), not an arbitrary pick. Larger cards +
+     solid-color icon badge so a dealership admin's daily-driver modules read
+     as more important than Dealers/Deliveries/Masters at a glance. -->
+<div class="row g-3" style="padding: 30px; padding-bottom: 4px;">
   <div class="col-lg-4 col-sm-6" style="padding: 8px;">
     <a href="{% url 'sales:dashboard' %}" class="text-decoration-none">
-      <div class="card module-card h-100 text-center p-4" style="background-color:rgb(223, 232, 253);cursor:pointer;transition:transform .15s;" onmouseover="this.style.transform='translateY(-4px)'" onmouseout="this.style.transform=''">
-        <i class="fas fa-chart-line fa-3x text-secondary mb-3"></i>
+      <div class="card module-card module-card-primary h-100 text-center p-4" onmouseover="this.style.transform='translateY(-4px)'" onmouseout="this.style.transform=''">
+        <div class="module-icon-badge"><i class="fas fa-chart-line"></i></div>
         <h3 class="fw-bold mb-1" style="font-size:1.25rem;">Sales</h3>
         <p class="text-muted small mb-0">Enquiries, Orders, Deliveries</p>
       </div>
     </a>
   </div>
   <div class="col-lg-4 col-sm-6" style="padding: 8px;">
-    <a href="{% url 'customers:customer_list' %}" class="text-decoration-none">
-      <div class="card module-card h-100 text-center p-4" style="background-color:rgb(223, 232, 253);border-radius:16px;cursor:pointer;transition:transform .15s;" onmouseover="this.style.transform='translateY(-4px)'" onmouseout="this.style.transform=''">
-        <i class="fas fa-users fa-3x text-secondary mb-3"></i>
-        <h3 class="fw-bold mb-1" style="font-size:1.25rem;">Customers</h3>
-        <p class="text-muted small mb-0">Customers, Vehicles, Stock</p>
-      </div>
-    </a>
-  </div>
-  <div class="col-lg-4 col-sm-6" style="padding: 8px;">
     <a href="{% url 'service:dashboard' %}" class="text-decoration-none">
-      <div class="card module-card h-100 text-center p-4" style="background-color:rgb(223, 232, 253);border-radius:16px;cursor:pointer;transition:transform .15s;" onmouseover="this.style.transform='translateY(-4px)'" onmouseout="this.style.transform=''">
-        <i class="fas fa-tools fa-3x text-secondary mb-3"></i>
+      <div class="card module-card module-card-primary h-100 text-center p-4" onmouseover="this.style.transform='translateY(-4px)'" onmouseout="this.style.transform=''">
+        <div class="module-icon-badge"><i class="fas fa-tools"></i></div>
         <h3 class="fw-bold mb-1" style="font-size:1.25rem;">Service</h3>
         <p class="text-muted small mb-0">Job Cards, Bays, Invoices</p>
       </div>
     </a>
   </div>
   <div class="col-lg-4 col-sm-6" style="padding: 8px;">
-    <a href="{% url 'spares:dashboard' %}" class="text-decoration-none">
-      <div class="card module-card h-100 text-center p-4" style="background-color:rgb(223, 232, 253);border-radius:16px;cursor:pointer;transition:transform .15s;" onmouseover="this.style.transform='translateY(-4px)'" onmouseout="this.style.transform=''">
-        <i class="fas fa-boxes fa-3x text-secondary mb-3"></i>
-        <h3 class="fw-bold mb-1" style="font-size:1.25rem;">Spares</h3>
-        <p class="text-muted small mb-0">Parts, Stock, PO, Counter Sales</p>
-      </div>
-    </a>
-  </div>
-  <div class="col-lg-4 col-sm-6" style="padding: 8px;">
     <a href="{% url 'billing:dashboard' %}" class="text-decoration-none">
-      <div class="card module-card h-100 text-center p-4" style="background-color:rgb(223, 232, 253);border-radius:16px;cursor:pointer;transition:transform .15s;" onmouseover="this.style.transform='translateY(-4px)'" onmouseout="this.style.transform=''">
-        <i class="fas fa-file-invoice-dollar fa-3x text-secondary mb-3"></i>
+      <div class="card module-card module-card-primary h-100 text-center p-4" onmouseover="this.style.transform='translateY(-4px)'" onmouseout="this.style.transform=''">
+        <div class="module-icon-badge"><i class="fas fa-file-invoice-dollar"></i></div>
         <h3 class="fw-bold mb-1" style="font-size:1.25rem;">Billing</h3>
         <p class="text-muted small mb-0">Invoices, Loans, Insurance</p>
       </div>
     </a>
   </div>
-  <div class="col-lg-4 col-sm-6" style="padding: 8px;">
+</div>
+
+<div class="section-header secondary" style="padding: 0 30px;">
+  <h2>More Modules</h2>
+</div>
+
+<div class="row g-3" style="padding: 12px 30px 30px;">
+  <div class="col-lg-2 col-sm-4 col-6" style="padding: 6px;">
+    <a href="{% url 'customers:customer_list' %}" class="text-decoration-none">
+      <div class="card module-card module-card-secondary h-100 text-center">
+        <div class="module-icon-badge"><i class="fas fa-users"></i></div>
+        <h3 class="fw-bold mb-0">Customers</h3>
+      </div>
+    </a>
+  </div>
+  <div class="col-lg-2 col-sm-4 col-6" style="padding: 6px;">
+    <a href="{% url 'spares:dashboard' %}" class="text-decoration-none">
+      <div class="card module-card module-card-secondary h-100 text-center">
+        <div class="module-icon-badge"><i class="fas fa-boxes"></i></div>
+        <h3 class="fw-bold mb-0">Spares</h3>
+      </div>
+    </a>
+  </div>
+  <div class="col-lg-2 col-sm-4 col-6" style="padding: 6px;">
     <a href="{% url 'rto:dashboard' %}" class="text-decoration-none">
-      <div class="card module-card h-100 text-center p-4" style="background-color:rgb(223, 232, 253);border-radius:16px;cursor:pointer;transition:transform .15s;" onmouseover="this.style.transform='translateY(-4px)'" onmouseout="this.style.transform=''">
-        <i class="fas fa-id-card fa-3x text-secondary mb-3"></i>
-        <h3 class="fw-bold mb-1" style="font-size:1.25rem;">RTO</h3>
-        <p class="text-muted small mb-0">Registrations, Number Plates</p>
+      <div class="card module-card module-card-secondary h-100 text-center">
+        <div class="module-icon-badge"><i class="fas fa-id-card"></i></div>
+        <h3 class="fw-bold mb-0">RTO</h3>
       </div>
     </a>
   </div>
-  <div class="col-lg-4 col-sm-6" style="padding: 8px;">
+  <div class="col-lg-2 col-sm-4 col-6" style="padding: 6px;">
     <a href="{% url 'vas:dashboard' %}" class="text-decoration-none">
-      <div class="card module-card h-100 text-center p-4" style="background-color:rgb(223, 232, 253);border-radius:16px;cursor:pointer;transition:transform .15s;" onmouseover="this.style.transform='translateY(-4px)'" onmouseout="this.style.transform=''">
-        <i class="fas fa-star fa-3x text-secondary mb-3"></i>
-        <h3 class="fw-bold mb-1" style="font-size:1.25rem;">VAS</h3>
-        <p class="text-muted small mb-0">AMC, RSA, Protection Plus</p>
+      <div class="card module-card module-card-secondary h-100 text-center">
+        <div class="module-icon-badge"><i class="fas fa-star"></i></div>
+        <h3 class="fw-bold mb-0">VAS</h3>
       </div>
     </a>
   </div>
-  <div class="col-lg-4 col-sm-6" style="padding: 8px;">
+  <div class="col-lg-2 col-sm-4 col-6" style="padding: 6px;">
     <a href="{% url 'masters:supplier_list' %}" class="text-decoration-none">
-      <div class="card module-card h-100 text-center p-4" style="background-color:rgb(223, 232, 253);border-radius:16px;cursor:pointer;transition:transform .15s;" onmouseover="this.style.transform='translateY(-4px)'" onmouseout="this.style.transform=''">
-        <i class="fas fa-database fa-3x text-secondary mb-3"></i>
-        <h3 class="fw-bold mb-1" style="font-size:1.25rem;">Masters</h3>
-        <p class="text-muted small mb-0">Suppliers, Warehouses, Racks</p>
+      <div class="card module-card module-card-secondary h-100 text-center">
+        <div class="module-icon-badge"><i class="fas fa-database"></i></div>
+        <h3 class="fw-bold mb-0">Masters</h3>
       </div>
     </a>
   </div>
-  <div class="col-lg-4 col-sm-6" style="padding: 8px;">
+  <div class="col-lg-2 col-sm-4 col-6" style="padding: 6px;">
     <a href="{% url 'accounts:dashboard' %}" class="text-decoration-none">
-      <div class="card module-card h-100 text-center p-4" style="background-color:rgb(223, 232, 253);border-radius:16px;cursor:pointer;transition:transform .15s;" onmouseover="this.style.transform='translateY(-4px)'" onmouseout="this.style.transform=''">
-        <i class="fas fa-cog fa-3x text-secondary mb-3"></i>
-        <h3 class="fw-bold mb-1" style="font-size:1.25rem;">Admin</h3>
-        <p class="text-muted small mb-0">Users, Roles, Reports</p>
+      <div class="card module-card module-card-secondary h-100 text-center">
+        <div class="module-icon-badge"><i class="fas fa-cog"></i></div>
+        <h3 class="fw-bold mb-0">Admin</h3>
       </div>
     </a>
   </div>

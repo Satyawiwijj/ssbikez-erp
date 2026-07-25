@@ -542,6 +542,36 @@
     .module-card:hover{transform:translateY(-8px); box-shadow:0 16px 35px rgba(15,23,42,.12);}
     .module-card i{transition:.25s;}
     .module-card:hover i{transform:scale(1.1);}
+
+    /* Dashboard hierarchy: Sales/Service/Billing are Tier 1-3 in this
+       project's own reference-parity audit (highest business impact,
+       PRODUCTION_DELIVERY_REPORT.md) -- promoted to larger cards with a
+       solid icon badge. The other 6 modules stay reachable in one row
+       below, compact and muted, instead of all 9 competing equally. */
+    .module-card-primary { background: rgb(223, 232, 253); }
+    .module-card-primary .module-icon-badge {
+      width: 64px; height: 64px; border-radius: 16px;
+      background: var(--primary-light); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px; margin: 0 auto 16px;
+    }
+    .module-card-secondary {
+      background: #fff; border: 1px solid #eef0f4;
+      box-shadow: none; padding: 18px 12px;
+    }
+    .module-card-secondary:hover { box-shadow: 0 8px 20px rgba(15,23,42,.08); }
+    .module-card-secondary .module-icon-badge {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: #f1f5f9; color: #64748b;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; margin: 0 auto 10px;
+    }
+    .module-card-secondary h3 { font-size: 0.95rem; }
+    .section-header.secondary { margin-bottom: 10px; }
+    .section-header.secondary h2 {
+      font-size: 12px; color: #94a3b8; text-transform: uppercase;
+      letter-spacing: .05em; font-weight: 600;
+    }
     
     /* ── NOTIFICATIONS ── */
     .notification-bell{ position:relative; color:#64748B; font-size:18px; text-decoration:none; }
