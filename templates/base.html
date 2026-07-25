@@ -21,6 +21,20 @@
       --sidebar-active-bg: rgba(37,99,235,0.2);
       --sidebar-active-text: #fff;
       --sidebar-hover-bg: rgba(255,255,255,0.12);
+
+      /* Bootstrap ships its color system as CSS variables in 5.3 — override
+         here so every .btn-primary/.text-primary/.bg-primary/default <a>
+         across the app uses this design system's own --primary-light blue
+         instead of Bootstrap's stock #0d6efd. One fix point instead of
+         hunting every hardcoded hex. Bonus: --primary-light (#2563EB) is
+         5.17:1 on white vs Bootstrap default's borderline 4.5:1 — strictly
+         more accessible, not just more consistent. */
+      --bs-primary: var(--primary-light);
+      --bs-primary-rgb: 37, 99, 235;
+      --bs-link-color: var(--primary-light);
+      --bs-link-color-rgb: 37, 99, 235;
+      --bs-link-hover-color: #1d4ed8;
+      --bs-link-hover-color-rgb: 29, 78, 216;
     }
     body { background: #F8FAFC; font-family: 'Segoe UI', system-ui, sans-serif; }
 
