@@ -536,3 +536,100 @@ class SparesIssueAlterationGSTCentralizedTests(TestCase):
         self.assertEqual(line.sgst_amount, Decimal('60.00'))
         self.assertEqual(line.igst_amount, Decimal('0.00'))
         self.assertEqual(line.total, Decimal('1120.00'))
+
+
+class ServiceSparesWarrantyItemGSTCentralizedTests(TestCase):
+    """Client corrections report (2026-07-17), item 3: "Tax table values are
+    not calculating across all modules." ServiceSparesWarrantyItem.save() used
+    a hardcoded 9%/9% CGST/SGST split ignoring CompanySettings.cgst_rate/
+    sgst_rate and never applying IGST for an interstate supplier warranty
+    claim -- the same bug shape already fixed on PurchaseInvoiceItem,
+    SparesIssueAlterationItem and ServiceSparesIssueReturnItem above."""
+
+    def setUp(self):
+        from accounts.models import CompanySettings
+        settings_ = CompanySettings.get_instance()
+        settings_.cgst_rate = Decimal('6')
+        settings_.sgst_rate = Decimal('6')
+        settings_.state = 'Tamil Nadu'
+        settings_.save()
+
+    def test_intrastate_supplier_uses_company_configured_rate_not_hardcoded_nine(self):
+        from masters.models import Supplier
+        from spares.models import ServiceSparesWarranty, ServiceSparesWarrantyItem
+
+        supplier = Supplier.objects.create(supplier_name='Intrastate Warranty Supplier', state='Tamil Nadu')
+        item = SparesItem.objects.create(item_code='WARR-GST-1', item_name='Warranty Test Part', hsn_sac='1234')
+        warranty = ServiceSparesWarranty.objects.create(supplier=supplier)
+        line = ServiceSparesWarrantyItem.objects.create(
+            warranty=warranty, item=item, claim_warranty_amount=Decimal('1000'),
+        )
+        line.refresh_from_db()
+        # 1000 base; 6%+6% = 120 total split evenly (intrastate)
+        self.assertEqual(line.total, Decimal('1120.00'))
+
+    def test_supplier_is_passed_to_split_gst_for_interstate_routing(self):
+        # ServiceSparesWarrantyItem only stores a combined `total` field (no
+        # separate cgst_amount/sgst_amount/igst_amount columns), so an
+        # interstate case can't be distinguished from intrastate by asserting
+        # on `total` alone -- cgst+sgst+igst always sums to the same
+        # gst_total regardless of how split_gst() routes it internally, so
+        # that assertion would pass even if the code silently regressed back
+        # to an unconditional CGST/SGST split. Assert on the actual wiring
+        # instead: split_gst() must be called with warranty.supplier as the
+        # customer, which is what makes interstate routing possible at all.
+        from unittest.mock import patch
+
+        from masters.models import Supplier
+        from spares.models import ServiceSparesWarranty, ServiceSparesWarrantyItem
+
+        supplier = Supplier.objects.create(supplier_name='Interstate Warranty Supplier', state='Karnataka')
+        item = SparesItem.objects.create(item_code='WARR-GST-2', item_name='Warranty Test Part 2', hsn_sac='1234')
+        warranty = ServiceSparesWarranty.objects.create(supplier=supplier)
+
+        import billing.models
+
+        # ServiceSparesWarrantyItem.save() does `from billing.models import
+        # split_gst` inside the method body, so the name to patch is the
+        # attribute on billing.models itself (looked up fresh on each call),
+        # not a module-level import in spares.models (there isn't one).
+        with patch('billing.models.split_gst', wraps=billing.models.split_gst) as mock_split_gst:
+            ServiceSparesWarrantyItem.objects.create(
+                warranty=warranty, item=item, claim_warranty_amount=Decimal('1000'),
+            )
+        mock_split_gst.assert_called_once()
+        _, kwargs = mock_split_gst.call_args
+        self.assertEqual(kwargs.get('customer'), supplier)
+
+
+class CounterSaleItemGSTCentralizedTests(TestCase):
+    """Client corrections report (2026-07-17), item 3, second occurrence:
+    found by review after the ServiceSparesWarrantyItem fix -- the grep used
+    to search for the hardcoded-tax pattern (`self.sgst / 100`, `self.cgst /
+    100`, `self.gst / 100`) missed CounterSaleItem because its field is named
+    `gst_percent`, not `gst`/`sgst`/`cgst`. It computed
+    `amount + (amount * gst_percent / 100)` directly, ignoring
+    CompanySettings.cgst_rate/sgst_rate entirely."""
+
+    def setUp(self):
+        from accounts.models import CompanySettings
+        settings_ = CompanySettings.get_instance()
+        settings_.cgst_rate = Decimal('6')
+        settings_.sgst_rate = Decimal('6')
+        settings_.save()
+
+    def test_counter_sale_item_uses_company_configured_rate_not_hardcoded_field_default(self):
+        from spares.models import CounterSale, CounterSaleItem
+
+        warehouse = Warehouse.objects.create(name='CSI GST Warehouse')
+        item = SparesItem.objects.create(item_code='CSI-GST-1', item_name='Counter Sale GST Test Part', hsn_sac='1234')
+        sale = CounterSale.objects.create(
+            customer='Walk-in', mobile='9800000099', godown=warehouse, date='2026-08-01',
+        )
+        line = CounterSaleItem.objects.create(
+            sale=sale, item=item, quantity=Decimal('10'), rate=Decimal('100'),
+        )
+        line.refresh_from_db()
+        # 10 * 100 = 1000 base; 6%+6% = 120 total. Old code used the field's
+        # default gst_percent=18 unconditionally -> would have given 1180.00.
+        self.assertEqual(line.total, Decimal('1120.00'))

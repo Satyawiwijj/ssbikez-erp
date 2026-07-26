@@ -542,8 +542,18 @@ class CounterSaleItem(models.Model):
     issue_status          = models.BooleanField(default=False)
 
     def save(self, *args, **kwargs):
+        from accounts.models import CompanySettings
+        from billing.models import split_gst
         self.amount = self.quantity * self.rate
-        self.total = self.amount + (self.amount * self.gst_percent / 100)
+        company_settings = CompanySettings.get_instance()
+        gst_total = self.amount * (company_settings.cgst_rate + company_settings.sgst_rate) / 100
+        # CounterSale.customer is a free-text walk-in name, not a Customer FK
+        # with a .state -- same rationale as SparesIssueAlterationItem /
+        # ServiceSparesIssueReturnItem: no real counterparty to check for
+        # interstate, so customer=None -> intrastate CGST/SGST split of the
+        # company's configured rates.
+        cgst_amount, sgst_amount, igst_amount = split_gst(gst_total, customer=None)
+        self.total = self.amount + cgst_amount + sgst_amount + igst_amount
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -1513,7 +1523,15 @@ class ServiceSparesWarrantyItem(models.Model):
     ndp                   = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
 
     def save(self, *args, **kwargs):
-        self.total = self.claim_warranty_amount + (self.claim_warranty_amount * self.sgst / 100) + (self.claim_warranty_amount * self.cgst / 100)
+        from accounts.models import CompanySettings
+        from billing.models import split_gst
+        company_settings = CompanySettings.get_instance()
+        gst_total = self.claim_warranty_amount * (company_settings.cgst_rate + company_settings.sgst_rate) / Decimal('100')
+        # Same rationale as PurchaseInvoiceItem: the supplier is the
+        # counterparty for a warranty claim, so interstate claims correctly
+        # get IGST instead of a flat CGST/SGST split.
+        cgst_amount, sgst_amount, igst_amount = split_gst(gst_total, customer=self.warranty.supplier)
+        self.total = self.claim_warranty_amount + cgst_amount + sgst_amount + igst_amount
         super().save(*args, **kwargs)
 
     def __str__(self):

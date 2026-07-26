@@ -2,9 +2,9 @@
 {% block title %}Spares Purchase Estimations — SSBikez ERP{% endblock %}
 {% block page_title %}Spares Purchase Estimations{% endblock %}
 
-{% block topbar_actions %}
-<a href="{% url 'spares:estimation_create' %}" class="btn btn-primary btn-sm"><i class="fas fa-plus me-1"></i>New Estimation</a>
-{% endblock %}
+{# "New Estimation" action removed — Purchase Estimation is discontinued
+   for new records (client corrections report, 2026-07-17, item 11).
+   Existing estimations below remain viewable. #}
 
 {% block content %}
 <nav class="breadcrumb-bar">

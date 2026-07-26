@@ -42,8 +42,6 @@ from .forms import (
     StockTransferForm, StockTransferItemFormSet,
     StockCountUpdateForm, StockCountItemFormSet,
     RequestSupplierQuoteForm, RequestSupplierQuoteItemFormSet,
-    SparesPurchaseEstimationMasterForm, SparesPurchaseEstimationItemFormSet,
-    SparesPurchaseEstimationLaborFormSet,
     ServiceSparesIssueReturnForm, ServiceSparesIssueReturnItemFormSet,
     VehicleSparesMasterForm, SparesMRPPriceRevisionForm, SparesMRPPriceRevisionItemFormSet,
     SparesProfitPercentageSettingsForm, SparesPurchaseQtyDaysSettingsForm,
@@ -1279,32 +1277,13 @@ def estimation_detail(request, pk):
 @login_required
 @require_module_action('spares', 'create')
 def estimation_create(request):
-    form = SparesPurchaseEstimationMasterForm(request.POST or None)
-    item_formset = SparesPurchaseEstimationItemFormSet(request.POST or None, prefix='items')
-    labor_formset = SparesPurchaseEstimationLaborFormSet(request.POST or None, prefix='labor')
-    if request.method == 'POST' and form.is_valid() and item_formset.is_valid() and labor_formset.is_valid():
-        with transaction.atomic():
-            obj = form.save(commit=False)
-            obj.created_by = request.user
-            obj.save()
-            item_formset.instance = obj
-            item_formset.save()
-            labor_formset.instance = obj
-            labor_formset.save()
-            items = obj.items.all()
-            labor_lines = obj.labor_details.all()
-            obj.estimation_total_amount = sum(i.total for i in items)
-            obj.balance_delivery_qty = sum(i.delivery_balance_qty for i in items)
-            obj.labor_total_amount = sum(l.total for l in labor_lines)
-            obj.total_amount = obj.estimation_total_amount + obj.labor_total_amount
-            obj.save()
-        log_action(request, 'Spares Purchase Estimation Master', 'create', obj.pk)
-        messages.success(request, f'{obj.estimation_no} created.')
-        return redirect('spares:estimation_detail', pk=obj.pk)
-    return render(request, 'spares/estimation_form.html', {
-        'form': form, 'item_formset': item_formset, 'labor_formset': labor_formset,
-        'title': 'New Spares Purchase Estimation',
-    })
+    # Client corrections report (2026-07-17), item 11: "Purchase Estimation
+    # is not required." Creating new estimations is discontinued going
+    # forward; existing estimations (and any Purchase Order already linked
+    # via order.estimation) remain viewable through estimation_list/detail
+    # so historical records and their navigation stay intact.
+    messages.info(request, 'Purchase Estimation has been discontinued and is no longer used for new records.')
+    return redirect('spares:estimation_list')
 
 
 @login_required
