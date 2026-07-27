@@ -24,7 +24,7 @@ from .forms import (BayAssignmentForm, BayInCreationForm, BayOutCreationForm,
                     OutworkWorkDetailFormSet, ServiceAppointmentForm, ServiceBayForm,
                     ServiceEnquiryForm, ServiceInvoiceForm, VehicleServiceMasterForm,
                     VehicleServiceScheduleFormSet, WaterWashDoneForm)
-from .models import (BayAssignment, BayInCreation, BayOutCreation, FinalInspection,
+from .models import (STAGE_ORDER, BayAssignment, BayInCreation, BayOutCreation, FinalInspection,
                      JobCard, LaborCharge, LaborChargesAlteration, OutworkEntry,
                      OutworkEntryIssue, OutworkEntryReturn, ServiceAppointment,
                      ServiceBay, ServiceEnquiry, ServiceInvoice, VehicleServiceMaster,
@@ -379,10 +379,31 @@ def jobcard_status_update(request, pk):
                 'Cannot change status — a Service Invoice already exists for this Job Card.'
             )
             return redirect('service:jobcard_detail', pk=job_card.pk)
+        # This "quick action" view is a deliberate, tested escape hatch (see
+        # JobCardStatusUpdateOwnershipTests.test_owner_can_change_status,
+        # which explicitly expects a multi-stage jump like Pending -> In Bay
+        # to succeed) -- it is not a bug to fix by blocking skip-ahead
+        # moves, that would break intended staff workflow flexibility. What
+        # IS a real gap: skipping stages this way leaves no record that a
+        # stage was skipped rather than genuinely completed, unlike the
+        # proper stage-document flow which always creates one. Surface that
+        # in the audit trail instead of blocking the action.
+        current_idx = STAGE_ORDER.index(job_card.service_status)
+        new_idx = STAGE_ORDER.index(new_status)
+        skipped_stages = STAGE_ORDER[current_idx + 1:new_idx] if new_idx > current_idx + 1 else []
         job_card.service_status = new_status
         job_card.save(update_fields=['service_status'])
         log_action(request, 'Job Card', 'update', pk)
-        messages.success(request, f'Status updated to {job_card.get_service_status_display()}.')
+        if skipped_stages:
+            skipped_labels = ', '.join(dict(JobCard.ServiceStatus.choices)[s] for s in skipped_stages)
+            messages.warning(
+                request,
+                f"Status updated to {job_card.get_service_status_display()}. Note: this skipped "
+                f"{skipped_labels} — no stage document was created for "
+                f"{'those stages' if len(skipped_stages) > 1 else 'that stage'}."
+            )
+        else:
+            messages.success(request, f'Status updated to {job_card.get_service_status_display()}.')
     return redirect('service:jobcard_detail', pk=job_card.pk)
 
 

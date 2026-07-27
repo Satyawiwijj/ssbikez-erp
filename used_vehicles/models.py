@@ -565,7 +565,27 @@ class UsedVehicleFinanceLoan(models.Model):
     hp_submission_date  = models.DateField(null=True, blank=True)
     hp_endorsement_date = models.DateField(null=True, blank=True)
     hp_release_date     = models.DateField(null=True, blank=True)
+    disbursement_amount = models.DecimalField(
+        max_digits=12, decimal_places=2, null=True, blank=True,
+        help_text='Amount actually disbursed by the bank -- cannot exceed loan_amount.',
+    )
     created_at        = models.DateTimeField(auto_now_add=True)
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        # Financial-integrity gap: nothing previously enforced the core rule
+        # that disbursement can't exceed what's actually owed on the loan --
+        # a crafted or mistyped disbursement figure could silently record
+        # the bank paying out more than the sanctioned loan amount.
+        if self.disbursement_amount is not None and self.loan_amount is not None:
+            if self.disbursement_amount > self.loan_amount:
+                raise ValidationError({
+                    'disbursement_amount': f'Cannot exceed the sanctioned loan amount (₹{self.loan_amount}).'
+                })
+
+    def save(self, *args, **kwargs):
+        self.clean()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"Loan for {self.sale} — {self.bank_name}"
@@ -1406,7 +1426,10 @@ def on_used_vehicle_purchased(sender, instance, **kwargs):
     available stock, mirroring sales.VehicleAllotment's save()-side-effect
     convention from Phase 1. Rejects reusing a registration number that's
     already Sold or Reserved, to prevent silently overwriting an existing
-    vehicle's stock record."""
+    vehicle's stock record. An Available-status registration number is
+    deliberately still freely re-touchable (see
+    test_resubmitting_a_purchase_invoice_with_an_available_registration_no_still_updates_it
+    in used_vehicles/tests.py) -- a genuine data-correction re-run."""
     if instance.docstatus != UsedVehiclePurchaseInvoice.DocStatus.SUBMITTED:
         return
     from django.core.exceptions import ValidationError

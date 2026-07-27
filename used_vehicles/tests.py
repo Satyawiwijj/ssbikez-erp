@@ -12,6 +12,7 @@ effect (stock creation on Invoice submit) and the sale_cancel ownership gate.
 """
 from decimal import Decimal
 
+from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
 
@@ -140,6 +141,46 @@ class SaleOwnershipTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.sale.refresh_from_db()
         self.assertEqual(self.sale.docstatus, 2)
+
+
+class UsedVehicleFinanceLoanDisbursementCapTests(TestCase):
+    """Delivery report open item: nothing enforced the core rule that
+    disbursement can't exceed what's actually owed on the loan -- a
+    crafted or mistyped disbursement figure could silently record the bank
+    paying out more than the sanctioned loan amount."""
+
+    def setUp(self):
+        customer = Customer.objects.create(full_name='UV Loan Customer', phone='6000000010')
+        manufacturer = ManufacturingCompany.objects.create(name='Loan Test Manufacturer')
+        sub_group = UsedVehicleSubGroup.objects.create(name='200cc')
+        used_model = UsedVehicleModel.objects.create(code='UVM-LOAN', manufacturer=manufacturer, used_vehicle_name='Loan Test Model', sub_group=sub_group)
+        register_no = UsedVehicleRegisterNo.objects.create(registration_no='UV-LOAN-001', used_vehicle=used_model)
+        self.sale = UsedVehicleSale.objects.create(
+            customer=customer, delivery_date='2026-08-05', sale_amount=Decimal('60000'), vehicle_number=register_no,
+        )
+
+    def test_disbursement_exceeding_loan_amount_is_rejected(self):
+        from used_vehicles.models import UsedVehicleFinanceLoan
+        loan = UsedVehicleFinanceLoan(
+            sale=self.sale, bank_name='Test Bank', loan_amount=Decimal('50000'), disbursement_amount=Decimal('60000'),
+        )
+        with self.assertRaises(ValidationError):
+            loan.save()
+
+    def test_disbursement_within_loan_amount_is_accepted(self):
+        from used_vehicles.models import UsedVehicleFinanceLoan
+        loan = UsedVehicleFinanceLoan.objects.create(
+            sale=self.sale, bank_name='Test Bank', loan_amount=Decimal('50000'), disbursement_amount=Decimal('45000'),
+        )
+        loan.refresh_from_db()
+        self.assertEqual(loan.disbursement_amount, Decimal('45000'))
+
+    def test_no_disbursement_amount_is_allowed(self):
+        from used_vehicles.models import UsedVehicleFinanceLoan
+        loan = UsedVehicleFinanceLoan.objects.create(
+            sale=self.sale, bank_name='Test Bank', loan_amount=Decimal('50000'),
+        )
+        self.assertIsNone(loan.disbursement_amount)
 
 
 from used_vehicles.models import ManufacturingCompany as _ManufacturingCompany, UsedVehicleModel as _UsedVehicleModel

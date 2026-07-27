@@ -61,6 +61,38 @@ class JobCardStatusUpdateOwnershipTests(TestCase):
         job_card.refresh_from_db()
         self.assertEqual(job_card.service_status, JobCard.ServiceStatus.IN_BAY)
 
+    def test_skipping_stages_still_succeeds_but_is_flagged_in_the_warning_message(self):
+        # Delivery report open item: this "quick action" view is a
+        # deliberate, tested escape hatch (the test above expects a
+        # multi-stage jump to succeed) -- blocking skip-ahead moves would
+        # break intended flexibility. The real gap was that skipping stages
+        # left no record that a stage was skipped rather than genuinely
+        # completed. Fix surfaces it in the response instead of blocking it.
+        job_card = _make_job_card(self.owner, '2b')
+        self.client.force_login(self.owner)
+        response = self.client.post(
+            reverse('service:jobcard_status_update', args=[job_card.pk]),
+            {'service_status': JobCard.ServiceStatus.IN_PROGRESS},
+            follow=True,
+        )
+        job_card.refresh_from_db()
+        self.assertEqual(job_card.service_status, JobCard.ServiceStatus.IN_PROGRESS)
+        messages = [str(m) for m in response.context['messages']]
+        self.assertTrue(any('skipped' in m.lower() for m in messages))
+        self.assertTrue(any('Water Wash' in m and 'In Bay' in m for m in messages))
+
+    def test_single_step_advance_gets_the_plain_success_message_not_a_skip_warning(self):
+        job_card = _make_job_card(self.owner, '2c')
+        self.client.force_login(self.owner)
+        response = self.client.post(
+            reverse('service:jobcard_status_update', args=[job_card.pk]),
+            {'service_status': JobCard.ServiceStatus.WATER_WASH},
+            follow=True,
+        )
+        messages = [str(m) for m in response.context['messages']]
+        self.assertTrue(any('Status updated' in m for m in messages))
+        self.assertFalse(any('skipped' in m.lower() for m in messages))
+
 
 class LaborChargeOwnershipTests(TestCase):
     """LaborCharge's own update/delete views, checked via the parent

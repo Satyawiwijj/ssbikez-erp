@@ -366,6 +366,12 @@ class VehicleSalesOrder(DocStatusMixin, models.Model):
         related_name='sales_orders',
         null=True, blank=True,
     )
+    is_spares_only  = models.BooleanField(
+        default=False,
+        help_text='Explicitly marks an order with no vehicle link as intentional '
+                   '(spares/accessories-only), distinguishing it from a vehicle order '
+                   'whose stock link is simply missing by mistake.',
+    )
     sales_executive = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,

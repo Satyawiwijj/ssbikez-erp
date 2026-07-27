@@ -181,7 +181,7 @@ class VehicleSalesOrderForm(AccessibleFormMixin, forms.ModelForm):
     class Meta:
         model  = VehicleSalesOrder
         fields = (
-            'enquiry', 'customer', 'vehicle', 'sales_executive', 'branch',
+            'enquiry', 'customer', 'vehicle', 'is_spares_only', 'sales_executive', 'branch',
             'order_form_series',
             'insurance_name', 'sales_finance', 'gst_category', 'delivery_date',
             'special_helmet', 'helmet_name', 'helmet_price', 'special_helmet_warehouse', 'default_helmet',
@@ -225,12 +225,46 @@ class VehicleSalesOrderForm(AccessibleFormMixin, forms.ModelForm):
         booking_amount  = cleaned_data.get('booking_amount')
         total_amount    = cleaned_data.get('total_amount')
         discount_amount = cleaned_data.get('discount_amount')
+        vehicle         = cleaned_data.get('vehicle')
+        is_spares_only  = cleaned_data.get('is_spares_only')
 
         if branch and not branch.allow_without_enquiry_form and not enquiry:
             self.add_error(
                 'enquiry',
                 'This branch requires a linked Sales Enquiry before a Sales Order can be created.'
             )
+
+        # A blank vehicle link is ambiguous on its own -- "intentionally a
+        # spares-only order" and "vehicle order missing its stock link by
+        # mistake" look identical in the data. Force the distinction to be
+        # explicit rather than inferred from a help-text hint nobody has to
+        # actually confirm.
+        if not vehicle and not is_spares_only:
+            self.add_error(
+                'is_spares_only',
+                'Check this to confirm the order is intentionally spares/accessories-only, '
+                'or select a vehicle above.'
+            )
+
+        # Cross-check against the approved price list, if one exists for
+        # this vehicle's model. Not every model has a CustomerPrice row
+        # (free-typed pricing is still allowed when there's no list to check
+        # against), but when one DOES exist and total_amount matches none of
+        # its entries, that's a real, previously-undetected control gap --
+        # every order's price was free-typed with zero validation of any
+        # kind. Rejects rather than just warning: a numeric mismatch against
+        # an approved rate should be corrected before the order is created,
+        # not silently allowed through.
+        if vehicle and total_amount is not None:
+            from masters.models import CustomerPrice
+            matching_prices = CustomerPrice.objects.filter(model_code=vehicle.bike_model, disable=False)
+            if matching_prices.exists() and not matching_prices.filter(total=total_amount).exists():
+                approved = ', '.join(f'₹{p.total}' for p in matching_prices.order_by('total').distinct())
+                self.add_error(
+                    'total_amount',
+                    f'This does not match any approved price for {vehicle.bike_model}: {approved}. '
+                    f'Update the Customer Price List if this price is intentional.'
+                )
 
         if not customer and enquiry and enquiry.prospect_id and not enquiry.customer_id:
             # Auto-create/link a Customer from the Prospect on save only

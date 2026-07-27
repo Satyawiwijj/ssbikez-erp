@@ -187,6 +187,13 @@ class AMCPackage(DocStatusMixin, models.Model):
     class Meta:
         ordering = ['-created_at']
         verbose_name_plural = 'AMC Packages'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['sales_order'],
+                condition=models.Q(docstatus__lt=DocStatusMixin.DocStatus.CANCELLED),
+                name='unique_active_amc_per_sales_order',
+            ),
+        ]
 
     def __str__(self):
         return f"AMC-{self.pk} | {self.customer_vehicle} — {self.amc_type}"
@@ -253,6 +260,13 @@ class RSAPackage(DocStatusMixin, models.Model):
     class Meta:
         ordering = ['-created_at']
         verbose_name_plural = 'RSA Packages'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['sales_order'],
+                condition=models.Q(docstatus__lt=DocStatusMixin.DocStatus.CANCELLED),
+                name='unique_active_rsa_per_sales_order',
+            ),
+        ]
 
     def __str__(self):
         return f"RSA-{self.pk} | {self.customer_vehicle} — {self.rsa_type}"
@@ -318,6 +332,13 @@ class ProtectionPlusPackage(DocStatusMixin, models.Model):
     class Meta:
         ordering = ['-created_at']
         verbose_name_plural = 'Protection Plus Packages'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['sales_order'],
+                condition=models.Q(docstatus__lt=DocStatusMixin.DocStatus.CANCELLED),
+                name='unique_active_protection_plus_per_sales_order',
+            ),
+        ]
 
     def __str__(self):
         return f"PP-{self.pk} | {self.customer_vehicle} — {self.warranty_type}"

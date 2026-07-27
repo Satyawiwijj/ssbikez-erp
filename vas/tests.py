@@ -484,3 +484,38 @@ class VASPackageDuplicateSalesOrderTests(TestCase):
         })
         self.assertFalse(form.is_valid())
         self.assertIn('sales_order', form.errors)
+
+
+class VASPackageDuplicateSalesOrderDBConstraintTests(TestCase):
+    """The form-level check above only guards the normal create/edit path --
+    a direct .objects.create() (shell, admin, API) bypassing the form was
+    not blocked at all. DB-level UniqueConstraint (excluding cancelled rows,
+    so a legitimate cancel+amend of the same package still works) closes
+    that residual gap."""
+
+    def test_creating_a_second_active_amc_directly_via_the_orm_is_rejected(self):
+        from django.db import IntegrityError
+
+        cv, customer = _make_customer_vehicle('amc-db-dup')
+        amc_type = AMCType.objects.create(code='DBDUP', name='DB Dup AMC')
+        order = VehicleSalesOrder.objects.create(
+            customer=customer, booking_amount=Decimal('1000'), total_amount=Decimal('50000'),
+        )
+        AMCPackage.objects.create(customer_vehicle=cv, sales_order=order, amc_type=amc_type, amount=Decimal('1000'))
+        with self.assertRaises(IntegrityError):
+            AMCPackage.objects.create(customer_vehicle=cv, sales_order=order, amc_type=amc_type, amount=Decimal('1000'))
+
+    def test_a_cancelled_amc_does_not_block_its_own_amendment(self):
+        cv, customer = _make_customer_vehicle('amc-db-amend')
+        amc_type = AMCType.objects.create(code='DBAMEND', name='DB Amend AMC')
+        order = VehicleSalesOrder.objects.create(
+            customer=customer, booking_amount=Decimal('1000'), total_amount=Decimal('50000'),
+        )
+        original = AMCPackage.objects.create(customer_vehicle=cv, sales_order=order, amc_type=amc_type, amount=Decimal('1000'))
+        # A row with docstatus already at CANCELLED sharing the same
+        # sales_order must not trip the constraint -- only one non-cancelled
+        # row per sales_order is restricted.
+        original.docstatus = original.DocStatus.CANCELLED
+        original.save(update_fields=['docstatus'])
+        amended = AMCPackage.objects.create(customer_vehicle=cv, sales_order=order, amc_type=amc_type, amount=Decimal('1000'))
+        self.assertIsNotNone(amended.pk)

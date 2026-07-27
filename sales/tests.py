@@ -111,6 +111,10 @@ class NegativeDiscountFormTests(TestCase):
             'discount_amount': '0',
             'sales_status': VehicleSalesOrder.SalesStatus.BOOKED,
             'payment_status': VehicleSalesOrder.PaymentStatus.UNPAID,
+            # No vehicle in this fixture -- mark explicitly spares-only so
+            # these tests stay focused on discount validation, not tripping
+            # the unrelated vehicle-link-ambiguity check.
+            'is_spares_only': True,
         }
         payload.update(overrides)
         return payload
@@ -449,6 +453,9 @@ class SalesOrderTotalRecomputeTests(TestCase):
             'customer': self.customer.pk, 'booking_amount': '1000', 'discount_amount': '0',
             'sales_status': VehicleSalesOrder.SalesStatus.BOOKED,
             'payment_status': VehicleSalesOrder.PaymentStatus.UNPAID,
+            # No vehicle in this order (helmet/accessories line items only) --
+            # mark explicitly spares-only.
+            'is_spares_only': True,
             'items-TOTAL_FORMS': '2', 'items-INITIAL_FORMS': '0',
             'items-MIN_NUM_FORMS': '0', 'items-MAX_NUM_FORMS': '1000',
             'items-0-item_name': 'Helmet', 'items-0-rate': '500', 'items-0-quantity': '1', 'items-0-amount': '500',
@@ -651,3 +658,90 @@ class SalesOrderPerBranchEnquiryRequirednessTests(TestCase):
         # in the error set specifically.
         form.is_valid()
         self.assertNotIn('enquiry', form.errors)
+
+
+class SalesOrderVehicleLinkAmbiguityTests(TestCase):
+    """A blank vehicle link used to be ambiguous: "intentionally a
+    spares-only order" and "vehicle order missing its stock link by
+    mistake" looked identical in the data, distinguished only by a help-text
+    hint nobody had to actually confirm."""
+
+    def _payload(self, customer, **overrides):
+        payload = {
+            'customer': customer.pk, 'booking_amount': '1000', 'total_amount': '100000',
+            'discount_amount': '0', 'sales_status': VehicleSalesOrder.SalesStatus.BOOKED,
+            'payment_status': VehicleSalesOrder.PaymentStatus.UNPAID,
+        }
+        payload.update(overrides)
+        return payload
+
+    def test_blank_vehicle_without_spares_only_flag_is_rejected(self):
+        customer = _make_customer('vla1')
+        form = VehicleSalesOrderForm(data=self._payload(customer))
+        self.assertFalse(form.is_valid())
+        self.assertIn('is_spares_only', form.errors)
+
+    def test_blank_vehicle_with_spares_only_flag_is_accepted(self):
+        customer = _make_customer('vla2')
+        form = VehicleSalesOrderForm(data=self._payload(customer, is_spares_only=True))
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_a_real_vehicle_link_does_not_require_the_flag(self):
+        from customers.models import BikeModel, VehicleStock
+        bike_model = BikeModel.objects.create(brand='VLA Brand', model_name='VLA Model', ex_showroom_price=Decimal('90000'))
+        vehicle = VehicleStock.objects.create(bike_model=bike_model, chassis_no='VLACH001')
+        customer = _make_customer('vla3')
+        form = VehicleSalesOrderForm(data=self._payload(customer, vehicle=vehicle.pk))
+        self.assertTrue(form.is_valid(), form.errors)
+
+
+class SalesOrderCustomerPriceCrossCheckTests(TestCase):
+    """VehicleSalesOrderForm.total_amount used to be a free-typed decimal
+    with zero validation against masters.CustomerPrice, even when an
+    approved price list entry existed for the vehicle's model -- a control
+    gap on every single New Vehicle Sales Order."""
+
+    def _payload(self, customer, vehicle, **overrides):
+        payload = {
+            'customer': customer.pk, 'vehicle': vehicle.pk, 'booking_amount': '1000',
+            'discount_amount': '0', 'sales_status': VehicleSalesOrder.SalesStatus.BOOKED,
+            'payment_status': VehicleSalesOrder.PaymentStatus.UNPAID,
+        }
+        payload.update(overrides)
+        return payload
+
+    def test_price_matching_the_approved_list_is_accepted(self):
+        from masters.models import CustomerPrice
+        bike_model = BikeModel.objects.create(brand='CPX Brand', model_name='CPX Model 1', ex_showroom_price=Decimal('90000'))
+        vehicle = VehicleStock.objects.create(bike_model=bike_model, chassis_no='CPXCH001')
+        CustomerPrice.objects.create(model_code=bike_model, total=Decimal('95000'))
+        customer = _make_customer('cpx1')
+        form = VehicleSalesOrderForm(data=self._payload(customer, vehicle, total_amount='95000'))
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_price_not_matching_any_approved_list_entry_is_rejected(self):
+        from masters.models import CustomerPrice
+        bike_model = BikeModel.objects.create(brand='CPX Brand', model_name='CPX Model 2', ex_showroom_price=Decimal('90000'))
+        vehicle = VehicleStock.objects.create(bike_model=bike_model, chassis_no='CPXCH002')
+        CustomerPrice.objects.create(model_code=bike_model, total=Decimal('95000'))
+        customer = _make_customer('cpx2')
+        form = VehicleSalesOrderForm(data=self._payload(customer, vehicle, total_amount='87000'))
+        self.assertFalse(form.is_valid())
+        self.assertIn('total_amount', form.errors)
+
+    def test_disabled_price_entries_are_ignored(self):
+        from masters.models import CustomerPrice
+        bike_model = BikeModel.objects.create(brand='CPX Brand', model_name='CPX Model 3', ex_showroom_price=Decimal('90000'))
+        vehicle = VehicleStock.objects.create(bike_model=bike_model, chassis_no='CPXCH003')
+        CustomerPrice.objects.create(model_code=bike_model, total=Decimal('95000'), disable=True)
+        customer = _make_customer('cpx3')
+        # No active price list entry -> free-typed price is still allowed.
+        form = VehicleSalesOrderForm(data=self._payload(customer, vehicle, total_amount='87000'))
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_model_with_no_price_list_entry_allows_any_price(self):
+        bike_model = BikeModel.objects.create(brand='CPX Brand', model_name='CPX Model 4', ex_showroom_price=Decimal('90000'))
+        vehicle = VehicleStock.objects.create(bike_model=bike_model, chassis_no='CPXCH004')
+        customer = _make_customer('cpx4')
+        form = VehicleSalesOrderForm(data=self._payload(customer, vehicle, total_amount='123456'))
+        self.assertTrue(form.is_valid(), form.errors)
