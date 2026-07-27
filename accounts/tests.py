@@ -28,7 +28,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from accounts.models import Branch, FuelExpense, OTPVerification, Role, User
+from accounts.models import AuditLog, Branch, FuelExpense, OTPVerification, Role, User
 from accounts.permissions import ROLE_PERMISSIONS
 from customers.models import BikeModel, VehicleStock
 
@@ -228,6 +228,48 @@ class OTPLoginTests(TestCase):
         response = self.client.get(reverse('accounts:home'))
         # No authenticated session should have been created.
         self.assertNotEqual(response.status_code, 200)
+
+
+class AuthAuditLogTests(TestCase):
+    """/cso audit STRIDE Repudiation note (2026-07-27): business-record CRUD
+    was audited via AuditLog across every app, but authentication events
+    themselves (login, failed login, logout) weren't -- no forensic trail
+    existed for brute-force or account-takeover investigation."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username='audittest', email='audit@example.com', password='Correct-Pass-123!',
+        )
+
+    def test_successful_login_is_logged(self):
+        self.client.post(reverse('accounts:login'), {
+            'username': 'audittest', 'password': 'Correct-Pass-123!',
+        })
+        otp = OTPVerification.objects.get(user=self.user, action='login')
+        self.client.post(reverse('accounts:verify_otp'), {'otp_code': otp.otp_code})
+
+        entry = AuditLog.objects.filter(module_name='Auth', action_name='login', record_id=self.user.pk).first()
+        self.assertIsNotNone(entry)
+        self.assertEqual(entry.user, self.user)
+
+    def test_failed_login_is_logged(self):
+        self.client.post(reverse('accounts:login'), {
+            'username': 'audittest', 'password': 'wrong-password',
+        })
+        entry = AuditLog.objects.filter(
+            module_name='Auth', action_name='login_failed', record_id=self.user.pk,
+        ).first()
+        self.assertIsNotNone(entry)
+        # No session existed yet -- there's no authenticated actor to record.
+        self.assertIsNone(entry.user)
+
+    def test_logout_is_logged(self):
+        self.client.force_login(self.user)
+        self.client.post(reverse('accounts:logout'))
+
+        entry = AuditLog.objects.filter(module_name='Auth', action_name='logout', record_id=self.user.pk).first()
+        self.assertIsNotNone(entry)
+        self.assertEqual(entry.user, self.user)
 
 
 class AdminLoginOTPBypassTests(TestCase):

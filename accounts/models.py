@@ -295,10 +295,13 @@ class FuelExpense(models.Model):
 
 class AuditLog(models.Model):
     class Action(models.TextChoices):
-        CREATE = 'create', 'Create'
-        UPDATE = 'update', 'Update'
-        DELETE = 'delete', 'Delete'
-        VIEW   = 'view',   'View'
+        CREATE       = 'create',       'Create'
+        UPDATE       = 'update',       'Update'
+        DELETE       = 'delete',       'Delete'
+        VIEW         = 'view',         'View'
+        LOGIN        = 'login',        'Login'
+        LOGIN_FAILED = 'login_failed', 'Login Failed'
+        LOGOUT       = 'logout',       'Logout'
 
     user        = models.ForeignKey(
         User,

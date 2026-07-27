@@ -33,10 +33,13 @@ def record_failed_login_and_maybe_lock(username):
     """Increment failed_login_attempts for `username` (if it exists) and set
     locked_until once MAX_FAILED_LOGIN_ATTEMPTS is reached. Shared by
     login_view and accounts.admin_otp's admin-login wrapper so /admin/login/
-    can't be used to dodge the same lockout /accounts/login/ enforces."""
+    can't be used to dodge the same lockout /accounts/login/ enforces.
+    Returns the matched User (or None if the username doesn't exist) so
+    callers can log the attempt against the right record without a second
+    lookup."""
     failed_user = User.objects.filter(username=username).first()
     if not failed_user:
-        return
+        return None
     now = timezone.now()
     if failed_user.locked_until and failed_user.locked_until <= now:
         # A previous lockout window has already expired -- this failed
@@ -50,6 +53,7 @@ def record_failed_login_and_maybe_lock(username):
         User.objects.filter(pk=failed_user.pk).update(
             locked_until=now + datetime.timedelta(minutes=LOGIN_LOCKOUT_MINUTES)
         )
+    return failed_user
 
 
 def reset_login_lockout(user):
@@ -83,7 +87,9 @@ def login_view(request):
     if request.method == 'POST' and not form.is_valid():
         submitted_username = (request.POST.get('username') or '').strip()
         if submitted_username:
-            record_failed_login_and_maybe_lock(submitted_username)
+            failed_user = record_failed_login_and_maybe_lock(submitted_username)
+            if failed_user:
+                log_action(request, 'Auth', 'login_failed', failed_user.pk)
 
     if request.method == 'POST' and form.is_valid():
         user = form.get_user()
@@ -140,6 +146,7 @@ def verify_otp(request):
                 from django.contrib.auth import get_user_model
                 user = get_user_model().objects.get(pk=user_id)
                 login(request, user)
+                log_action(request, 'Auth', 'login', user.pk)
 
                 next_url = request.session.pop('next_url', 'accounts:home')
                 for key in ('pre_otp_user_id', 'otp_attempts'):
@@ -166,6 +173,8 @@ def verify_otp(request):
 
 
 def logout_view(request):
+    if request.user.is_authenticated:
+        log_action(request, 'Auth', 'logout', request.user.pk)
     logout(request)
     return redirect('accounts:login')
 
