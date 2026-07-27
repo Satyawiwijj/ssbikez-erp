@@ -9,6 +9,12 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      # DEBUG now defaults to False (fail-safe default, see settings.py) so
+      # a real deployment can't silently boot insecure. CI is testing, not
+      # deploying, so it explicitly opts back into the DEBUG=True posture
+      # instead of needing a fake production SECRET_KEY/ALLOWED_HOSTS.
+      DEBUG: 'True'
     steps:
       - uses: actions/checkout@v4
 

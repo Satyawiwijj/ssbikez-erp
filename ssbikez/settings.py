@@ -18,7 +18,12 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 _DEFAULT_SECRET = 'dev-secret-key-ssbikez-change-in-production'
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', _DEFAULT_SECRET)
 
-DEBUG = os.environ.get('DEBUG', 'True') == 'True'
+# Defaults to False (not True) so a deployment that forgets to set this env
+# var fails safe -- it hits the misconfiguration guard below instead of
+# silently running in DEBUG mode with the hardcoded default SECRET_KEY.
+# Local dev must explicitly set DEBUG=True to opt into the console email
+# backend and relaxed cookie settings.
+DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 
 ALLOWED_HOSTS = os.environ.get(
     'ALLOWED_HOSTS',

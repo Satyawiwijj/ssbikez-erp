@@ -29,6 +29,36 @@ MAX_FAILED_LOGIN_ATTEMPTS = 5
 LOGIN_LOCKOUT_MINUTES     = 15
 
 
+def record_failed_login_and_maybe_lock(username):
+    """Increment failed_login_attempts for `username` (if it exists) and set
+    locked_until once MAX_FAILED_LOGIN_ATTEMPTS is reached. Shared by
+    login_view and accounts.admin_otp's admin-login wrapper so /admin/login/
+    can't be used to dodge the same lockout /accounts/login/ enforces."""
+    failed_user = User.objects.filter(username=username).first()
+    if not failed_user:
+        return
+    now = timezone.now()
+    if failed_user.locked_until and failed_user.locked_until <= now:
+        # A previous lockout window has already expired -- this failed
+        # attempt starts a fresh count, not a continuation of the old one.
+        User.objects.filter(pk=failed_user.pk).update(failed_login_attempts=0, locked_until=None)
+    # F()-based update so concurrent failed attempts for the same account
+    # can't collide into a single lost increment.
+    User.objects.filter(pk=failed_user.pk).update(failed_login_attempts=F('failed_login_attempts') + 1)
+    failed_user.refresh_from_db(fields=['failed_login_attempts', 'locked_until'])
+    if failed_user.failed_login_attempts >= MAX_FAILED_LOGIN_ATTEMPTS and not failed_user.locked_until:
+        User.objects.filter(pk=failed_user.pk).update(
+            locked_until=now + datetime.timedelta(minutes=LOGIN_LOCKOUT_MINUTES)
+        )
+
+
+def reset_login_lockout(user):
+    if user.failed_login_attempts or user.locked_until:
+        user.failed_login_attempts = 0
+        user.locked_until = None
+        user.save(update_fields=['failed_login_attempts', 'locked_until'])
+
+
 def submitted_document_locked(request, detail_url):
     """Render a real page (not a bare error string) when a user tries to
     edit a Submitted document directly. Points them at the document's own
@@ -52,21 +82,8 @@ def login_view(request):
 
     if request.method == 'POST' and not form.is_valid():
         submitted_username = (request.POST.get('username') or '').strip()
-        failed_user = User.objects.filter(username=submitted_username).first()
-        if failed_user:
-            now = timezone.now()
-            if failed_user.locked_until and failed_user.locked_until <= now:
-                # A previous lockout window has already expired -- this failed
-                # attempt starts a fresh count, not a continuation of the old one.
-                User.objects.filter(pk=failed_user.pk).update(failed_login_attempts=0, locked_until=None)
-            # F()-based update so concurrent failed attempts for the same
-            # account can't collide into a single lost increment.
-            User.objects.filter(pk=failed_user.pk).update(failed_login_attempts=F('failed_login_attempts') + 1)
-            failed_user.refresh_from_db(fields=['failed_login_attempts', 'locked_until'])
-            if failed_user.failed_login_attempts >= MAX_FAILED_LOGIN_ATTEMPTS and not failed_user.locked_until:
-                User.objects.filter(pk=failed_user.pk).update(
-                    locked_until=now + datetime.timedelta(minutes=LOGIN_LOCKOUT_MINUTES)
-                )
+        if submitted_username:
+            record_failed_login_and_maybe_lock(submitted_username)
 
     if request.method == 'POST' and form.is_valid():
         user = form.get_user()
@@ -79,10 +96,7 @@ def login_view(request):
                 'Too many failed login attempts. Please try again in a few minutes.'
             )
             return render(request, 'accounts/login.html', {'form': LoginForm(request)})
-        if user.failed_login_attempts or user.locked_until:
-            user.failed_login_attempts = 0
-            user.locked_until = None
-            user.save(update_fields=['failed_login_attempts', 'locked_until'])
+        reset_login_lockout(user)
         next_url = request.GET.get('next', 'accounts:home')
 
         # Every user — including superusers — must verify an emailed OTP

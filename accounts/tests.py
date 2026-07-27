@@ -7,6 +7,10 @@ multi-round security/RBAC audit of this codebase:
 - Login lockout after repeated failed attempts.
 - OTP-based 2FA login flow.
 - Password-reset request rate limiting.
+- DEBUG defaulting insecure + the misconfigured-production startup guard
+  (/cso audit, 2026-07-27, Finding 1).
+- Django admin login bypassing the OTP flow (/cso audit, 2026-07-27,
+  Finding 2).
 
 These are not exhaustive coverage of the app -- they target the specific
 mechanisms that were found broken (or hardened) this session, so a future
@@ -14,6 +18,9 @@ change that reintroduces one of these bugs fails loudly instead of only
 being caught by another manual audit pass.
 """
 import datetime
+import os
+import subprocess
+import sys
 from decimal import Decimal
 
 from django.core import mail
@@ -221,6 +228,209 @@ class OTPLoginTests(TestCase):
         response = self.client.get(reverse('accounts:home'))
         # No authenticated session should have been created.
         self.assertNotEqual(response.status_code, 200)
+
+
+class AdminLoginOTPBypassTests(TestCase):
+    """Django's stock /admin/login/ used to authenticate() + login() directly,
+    creating a fully-trusted, app-wide session with zero OTP step -- a
+    complete bypass of the app's 2FA model for any is_staff account
+    (2026-07-27 /cso security audit, Finding 2). accounts.admin_otp patches
+    admin.site.login to route a fresh admin login through the same OTP flow
+    as accounts.views.verify_otp instead of trusting it directly."""
+
+    def setUp(self):
+        self.staff_user = User.objects.create_user(
+            username='adminotptest', email='adminotp@example.com',
+            password='Correct-Pass-123!', is_staff=True,
+        )
+
+    def test_correct_admin_credentials_do_not_grant_an_authenticated_session(self):
+        response = self.client.post(reverse('admin:login'), {
+            'username': 'adminotptest', 'password': 'Correct-Pass-123!',
+        })
+        # Redirected into the OTP flow, not straight into /admin/.
+        self.assertRedirects(response, reverse('accounts:verify_otp'))
+        # The session must not be authenticated yet -- a page that requires
+        # login should still bounce to the login page.
+        home = self.client.get(reverse('accounts:home'))
+        self.assertRedirects(home, reverse('accounts:login'))
+
+    def test_correct_admin_credentials_issue_a_real_otp(self):
+        self.client.post(reverse('admin:login'), {
+            'username': 'adminotptest', 'password': 'Correct-Pass-123!',
+        })
+        self.assertTrue(
+            OTPVerification.objects.filter(user=self.staff_user, action='login', is_verified=False).exists()
+        )
+
+    def test_completing_the_otp_after_an_admin_login_attempt_logs_the_user_in(self):
+        self.client.post(reverse('admin:login'), {
+            'username': 'adminotptest', 'password': 'Correct-Pass-123!',
+        })
+        otp = OTPVerification.objects.get(user=self.staff_user, action='login')
+        response = self.client.post(reverse('accounts:verify_otp'), {'otp_code': otp.otp_code})
+        # next_url was set to admin:index by the admin-login interception.
+        self.assertRedirects(response, reverse('admin:index'))
+        home = self.client.get(reverse('accounts:home'))
+        self.assertEqual(home.status_code, 200)
+
+    def test_wrong_admin_password_does_not_trigger_the_otp_flow(self):
+        response = self.client.post(reverse('admin:login'), {
+            'username': 'adminotptest', 'password': 'wrong-password',
+        })
+        self.assertEqual(response.status_code, 200)  # form redisplayed with errors
+        self.assertFalse(OTPVerification.objects.filter(user=self.staff_user).exists())
+
+    def test_already_authenticated_user_visiting_admin_login_is_not_forced_through_otp_again(self):
+        # A user who already completed the real OTP flow should be able to
+        # navigate straight into /admin/ without re-verifying -- only a
+        # FRESH login attempt through the admin form should be intercepted.
+        self.client.post(reverse('accounts:login'), {
+            'username': 'adminotptest', 'password': 'Correct-Pass-123!',
+        })
+        otp = OTPVerification.objects.get(user=self.staff_user, action='login')
+        self.client.post(reverse('accounts:verify_otp'), {'otp_code': otp.otp_code})
+
+        response = self.client.get(reverse('admin:login'))
+        self.assertRedirects(response, reverse('admin:index'))
+
+    def test_already_authenticated_user_cannot_switch_identity_via_admin_login_without_otp(self):
+        # Round-2 review finding: an earlier version of this fix only
+        # checked "was ANYONE authenticated before this call", so an
+        # attacker who already holds any valid session (even a legitimately
+        # low-privilege one) could re-POST a DIFFERENT staff account's
+        # correct credentials to /admin/login/ and get switched into that
+        # session with zero OTP. The fix must compare identity before vs
+        # after, not just an authenticated/not-authenticated boolean.
+        low_priv = User.objects.create_user(
+            username='lowpriv_admintest', email='lowpriv@example.com', password='Correct-Pass-123!',
+        )
+        self.client.post(reverse('accounts:login'), {
+            'username': 'lowpriv_admintest', 'password': 'Correct-Pass-123!',
+        })
+        otp = OTPVerification.objects.get(user=low_priv, action='login')
+        self.client.post(reverse('accounts:verify_otp'), {'otp_code': otp.otp_code})
+        # Confirm the session is genuinely authenticated as the low-priv user first.
+        self.assertEqual(self.client.get(reverse('accounts:home')).status_code, 200)
+
+        response = self.client.post(reverse('admin:login'), {
+            'username': 'adminotptest', 'password': 'Correct-Pass-123!',
+        })
+        # Must be intercepted into the OTP flow for the staff user, not
+        # silently switched.
+        self.assertRedirects(response, reverse('accounts:verify_otp'))
+        self.assertTrue(
+            OTPVerification.objects.filter(user=self.staff_user, action='login', is_verified=False).exists()
+        )
+        # And the session must NOT already be authenticated as the staff
+        # user -- verify_otp for the staff user still needs completing.
+        admin_index = self.client.get(reverse('admin:index'))
+        self.assertNotEqual(admin_index.status_code, 200)
+
+    def test_five_wrong_admin_password_attempts_locks_the_account(self):
+        # Round-2 review finding: the finding explicitly named missing
+        # account-lockout as part of the vulnerability -- /admin/login/
+        # must not be an unthrottled password-guessing oracle just because
+        # it skips the app's own login form.
+        for _ in range(5):
+            self.client.post(reverse('admin:login'), {
+                'username': 'adminotptest', 'password': 'wrong-password',
+            })
+        self.staff_user.refresh_from_db()
+        self.assertEqual(self.staff_user.failed_login_attempts, 5)
+        self.assertIsNotNone(self.staff_user.locked_until)
+
+        # Even the correct password is now rejected until the lock expires.
+        response = self.client.post(reverse('admin:login'), {
+            'username': 'adminotptest', 'password': 'Correct-Pass-123!',
+        })
+        self.assertFalse(OTPVerification.objects.filter(user=self.staff_user).exists())
+        self.assertRedirects(response, reverse('admin:login'))
+
+    def test_successful_admin_login_resets_the_failure_counter(self):
+        self.client.post(reverse('admin:login'), {'username': 'adminotptest', 'password': 'wrong-password'})
+        self.client.post(reverse('admin:login'), {'username': 'adminotptest', 'password': 'wrong-password'})
+        self.staff_user.refresh_from_db()
+        self.assertEqual(self.staff_user.failed_login_attempts, 2)
+
+        self.client.post(reverse('admin:login'), {
+            'username': 'adminotptest', 'password': 'Correct-Pass-123!',
+        })
+        self.staff_user.refresh_from_db()
+        self.assertEqual(self.staff_user.failed_login_attempts, 0)
+        self.assertIsNone(self.staff_user.locked_until)
+
+    def test_non_staff_users_own_correct_password_does_not_count_as_a_failed_attempt(self):
+        # Round-3 review finding: AdminAuthenticationForm rejects a correct
+        # password for a non-staff account (not staff -> confirm_login_allowed
+        # raises) with the same 200/redisplayed-form response as a genuinely
+        # wrong password. A legitimate non-staff employee innocently trying
+        # /admin/ with their own correct credentials must not have that
+        # counted against their real login's lockout counter.
+        non_staff = User.objects.create_user(
+            username='nonstaff_admintest', email='nonstaff@example.com',
+            password='Correct-Pass-123!', is_staff=False,
+        )
+        response = self.client.post(reverse('admin:login'), {
+            'username': 'nonstaff_admintest', 'password': 'Correct-Pass-123!',
+        })
+        self.assertEqual(response.status_code, 200)  # rejected: not a staff account
+        non_staff.refresh_from_db()
+        self.assertEqual(non_staff.failed_login_attempts, 0)
+        self.assertIsNone(non_staff.locked_until)
+        self.assertFalse(OTPVerification.objects.filter(user=non_staff).exists())
+
+
+class ProductionMisconfigurationGuardTests(TestCase):
+    """ssbikez/settings.py's startup guard (2026-07-27 /cso audit, Finding 1).
+
+    DEBUG used to default to True, so a deployment that forgot to set the
+    DEBUG env var got DEBUG=True (leaking Django's debug pages) AND kept
+    the hardcoded placeholder SECRET_KEY -- with zero error raised, because
+    the guard that checks for the placeholder secret only runs `if not
+    DEBUG`. Each case here imports settings.py fresh in a subprocess (module
+    state is fixed at import time, so this can't be exercised in-process)
+    with a specific env and checks whether it raises."""
+
+    def _import_settings(self, env_overrides):
+        env = {k: v for k, v in os.environ.items() if k not in (
+            'DEBUG', 'DJANGO_SECRET_KEY', 'ALLOWED_HOSTS',
+        )}
+        env.update(env_overrides)
+        result = subprocess.run(
+            [sys.executable, '-c', 'import ssbikez.settings'],
+            cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            env=env, capture_output=True, text=True, timeout=30,
+        )
+        return result
+
+    def test_zero_env_vars_fails_closed_instead_of_booting_insecure(self):
+        # This is the exact misconfiguration the finding is about: nothing
+        # set at all. Before the fix this booted cleanly with DEBUG=True and
+        # the placeholder SECRET_KEY. It must now refuse to start.
+        result = self._import_settings({})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('DJANGO_SECRET_KEY environment variable must be set', result.stderr)
+
+    def test_explicit_debug_true_still_works_for_local_dev(self):
+        result = self._import_settings({'DEBUG': 'True'})
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_proper_production_config_still_works(self):
+        result = self._import_settings({
+            'DEBUG': 'False',
+            'DJANGO_SECRET_KEY': 'a-real-generated-secret-key-not-the-placeholder',
+            'ALLOWED_HOSTS': 'ssbikez.example.com',
+        })
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_debug_false_with_placeholder_secret_still_fails(self):
+        # DEBUG explicitly off, but DJANGO_SECRET_KEY still forgotten --
+        # this path already worked before the fix (guard already ran when
+        # DEBUG=False); confirms the fix didn't disturb it.
+        result = self._import_settings({'DEBUG': 'False'})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('DJANGO_SECRET_KEY environment variable must be set', result.stderr)
 
 
 class PasswordResetRateLimitTests(TestCase):
