@@ -37,3 +37,4 @@ graphify-out/
 
 # Coverage tool output
 .coverage
+.gstack/
