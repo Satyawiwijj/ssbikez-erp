@@ -32,6 +32,10 @@ class SalesOrderCreateFormTest(PlaywrightTestCase):
         page.locator('[name="booking_amount"]').fill('1000')
         page.locator('[name="discount_amount"]').fill('0')
         page.locator('[name="total_amount"]').fill('50000')
+        # VehicleSalesOrderForm.clean() requires either a vehicle or an
+        # explicit is_spares_only confirmation (sales/forms.py) -- this
+        # order has no vehicle, so check the box.
+        page.get_by_label('Is Spares Only', exact=False).check()
 
         # The Items formset has exactly one blank row (extra=1) -- target it
         # by its Django-generated form field name, not get_by_label: "Item
