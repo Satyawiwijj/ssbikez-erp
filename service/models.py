@@ -90,6 +90,12 @@ class ServiceAppointment(models.Model):
 
 
 class JobCard(DocStatusMixin, models.Model):
+    # Reuses ServiceAppointment.ServiceType rather than a second copy of the
+    # same enum -- a walk-in Job Card created with no ServiceAppointment
+    # still needs its own service type recorded directly (DEVIATIONS.md:
+    # previously only reachable via the nullable service_appointment FK).
+    ServiceType = ServiceAppointment.ServiceType
+
     class ServiceStatus(models.TextChoices):
         PENDING          = 'pending',          'Pending'
         WATER_WASH       = 'water_wash',       'Water Wash'
@@ -120,8 +126,11 @@ class JobCard(DocStatusMixin, models.Model):
     floor_supervisor    = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
-        null=True, blank=True,
-        related_name='job_cards_as_supervisor'
+        null=True, blank=False,
+        related_name='job_cards_as_supervisor',
+        help_text='Mandatory in the reference (super_visor). null=True kept for additive-'
+                   'migration safety on pre-existing rows; blank=False makes it required '
+                   'at the form layer going forward.',
     )
     branch              = models.ForeignKey(
         'accounts.Branch',
@@ -129,7 +138,21 @@ class JobCard(DocStatusMixin, models.Model):
         null=True, blank=True,
         related_name='job_cards'
     )
-    odometer_reading    = models.IntegerField(null=True, blank=True)
+    odometer_reading    = models.IntegerField(
+        null=True, blank=False,
+        help_text='Mandatory in the reference (Service KM). null=True kept for '
+                   'additive-migration safety on pre-existing rows created before '
+                   'this was enforced -- blank=False makes it required at the form '
+                   'layer for every new Job Card going forward.',
+    )
+    service_type        = models.CharField(
+        max_length=100, choices=ServiceType.choices, blank=False, default='',
+        help_text='Mandatory in the reference, directly on the Job Card -- previously only '
+                   'reachable via the nullable service_appointment FK, so a walk-in Job Card '
+                   'with no prior appointment captured no service type at all.',
+    )
+    opening_time        = models.TimeField(null=True, blank=False)
+    closing_time        = models.TimeField(null=True, blank=False)
     problem_description = models.TextField(blank=True, null=True)
     service_status      = models.CharField(
         max_length=30,

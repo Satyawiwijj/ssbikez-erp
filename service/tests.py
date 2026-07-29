@@ -174,10 +174,25 @@ class JobCardCRUDTests(TestCase):
     def test_create_with_no_checklist_rows(self):
         payload = {
             'customer_vehicle': self.job_card.customer_vehicle_id, 'service_status': JobCard.ServiceStatus.PENDING,
+            'service_type': JobCard.ServiceType.GENERAL, 'odometer_reading': '15000',
+            'floor_supervisor': self.user.pk, 'opening_time': '09:00', 'closing_time': '18:00',
         }
         payload.update(_checklist_management_forms())
         response = self.client.post(_reverse('service:jobcard_create'), payload)
         self.assertEqual(response.status_code, 302)
+
+    def test_create_without_service_type_km_supervisor_or_times_is_rejected(self):
+        # DEVIATIONS.md: reference makes service/km/super_visor/opening_time/
+        # closing_time all mandatory on Job Card Creation; Django allowed all
+        # five to be left blank.
+        payload = {
+            'customer_vehicle': self.job_card.customer_vehicle_id, 'service_status': JobCard.ServiceStatus.PENDING,
+        }
+        payload.update(_checklist_management_forms())
+        response = self.client.post(_reverse('service:jobcard_create'), payload)
+        self.assertEqual(response.status_code, 200)
+        for field in ('service_type', 'odometer_reading', 'floor_supervisor', 'opening_time', 'closing_time'):
+            self.assertFormError(response.context['form'], field, 'This field is required.')
 
     def test_detail_and_list_render(self):
         response = self.client.get(_reverse('service:jobcard_detail', args=[self.job_card.pk]))

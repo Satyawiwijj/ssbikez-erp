@@ -61,7 +61,8 @@ class JobCardForm(AccessibleFormMixin, forms.ModelForm):
     class Meta:
         model  = JobCard
         fields = ('customer_vehicle', 'service_appointment', 'service_advisor',
-                  'floor_supervisor', 'branch', 'odometer_reading',
+                  'floor_supervisor', 'branch', 'odometer_reading', 'service_type',
+                  'opening_time', 'closing_time',
                   'problem_description', 'service_status')
 
 
