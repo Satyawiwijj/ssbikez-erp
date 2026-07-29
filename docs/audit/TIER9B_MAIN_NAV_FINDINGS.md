@@ -283,30 +283,40 @@ payment-execution or billing fields at all
 `naming_series`/`bill_details` recorded as Deviation (transitively available or reference-side
 duplicates). `company` remains genuinely Missing. See `docs/audit/DEVIATIONS.md` for full detail.
 
+## Round 9 — Inspay Creation (2026-07-29)
+
+`reference_erp_spec/18_Sales_Form.md:8843-8867` describes a real insurance-payment batch document
+(header + "Ins Pay Party" child rows, one per sales order), structurally the same shape as
+`rto.RegpayCreation`. The original automated pass had mis-mapped it to `masters.InsPayBaseAmount`
+(a simple lookup catalog) — confirmed genuinely absent before building. Built
+`service.InspayCreation` + `InspayCreationItem`, `DocStatusMixin`-backed, FKs to the existing
+`masters.Account`/`masters.ModeOfPayment`/`masters.Supplier`/`sales.VehicleSalesOrder`. Net-new
+tables, 0 backfill risk. See `docs/audit/DEVIATIONS.md` for full detail.
+
 ## Final coverage after all rounds
 
 | Status | Count |
 |---|---|
 | Match | 845 |
-| Deviation | 99 |
-| Missing | 828 |
+| Deviation | 100 |
+| Missing | 811 |
 | N/A | 493 |
-| Fixed | 198 |
+| Fixed | 214 |
 | Deliberate-difference | 13 |
 | Blank (truly unwalked) | 3,104 |
 
-2,476 of 5,580 total rows are now evidence-checked. **22 of the 87 Tier 9b main-nav doctypes** have been
+2,476 of 5,580 total rows are now evidence-checked. **23 of the 87 Tier 9b main-nav doctypes** have been
 individually hand-verified (not just automated-matcher baseline): New Vehicle Delivery Note, Vehicle
 Fittings, Service Invoice, Insurance Claim, Insurance Estimation Master, Used Vehicle Job Card,
 Used Vehicle Spares Issue, Spares Issue Alteration, Exchange Vehicle Master, Exchange Vehicle Dealer,
 Final Inspection, Service Spares Warranty, Sales Enquiry Form, Supplier Payment, Regpay Creation,
 Fuel Slip, Fuel Voucher Master, Fuel Supplier Payment, Fuel Fill Purpose, Add New Spares,
-Outwork Entry Return, plus the 18-doctype branch-field sweep above.
+Outwork Entry Return, Inspay Creation, plus the 18-doctype branch-field sweep above.
 
 ## What's still open after this pass
 
-The automated `Missing` rows for the other **~65 doctypes** (87 total minus the 22 hand-verified above)
+The automated `Missing` rows for the other **~64 doctypes** (87 total minus the 23 hand-verified above)
 are a real triage baseline (grep-verified: "no field by this name exists"), not yet individually
-human-reviewed for the "transitively available vs. genuinely absent" nuance the 22 verified doctypes got.
+human-reviewed for the "transitively available vs. genuinely absent" nuance the 23 verified doctypes got.
 This is the honest boundary of this pass — continuing the same manual-verification discipline
-doctype-by-doctype on the remaining ~65 is the natural next unit of work if this audit continues.
+doctype-by-doctype on the remaining ~64 is the natural next unit of work if this audit continues.

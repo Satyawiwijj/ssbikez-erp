@@ -871,6 +871,64 @@ class InsuranceClaim(DocStatusMixin, models.Model):
 
 
 # ---------------------------------------------------------------------------
+# Tier 9b main-nav findings: reference's 'Inspay Creation' -- an insurance
+# payment BATCH document (header + 'Ins Pay Party' child rows, one per
+# sales order), structurally the same shape as rto.RegpayCreation. The
+# original automated pass had mis-mapped it to masters.InsPayBaseAmount (a
+# simple lookup catalog, not a payment doctype) -- confirmed genuinely
+# absent, built from scratch. See docs/audit/DEVIATIONS.md.
+# ---------------------------------------------------------------------------
+
+class InspayCreation(DocStatusMixin, models.Model):
+    class PayType(models.TextChoices):
+        ADJUSTMENT = 'adjustment', 'Adjustment'
+
+    entry_date       = models.DateField(null=True, blank=True, verbose_name='Date')
+    branch           = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    pay_type         = models.CharField(max_length=20, choices=PayType.choices, default=PayType.ADJUSTMENT, blank=True, verbose_name='Type')
+    pay_from_account = models.ForeignKey('masters.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    supplier         = models.ForeignKey('masters.Supplier', on_delete=models.PROTECT, related_name='inspay_creations')
+    pay_mode         = models.ForeignKey('masters.ModeOfPayment', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    invoice_no       = models.CharField(max_length=100, blank=True)
+    pay_to_account   = models.ForeignKey('masters.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    total_party      = models.IntegerField(default=0, blank=True)
+    transaction_charges = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    total_amount     = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    pending_amount   = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    payment_status   = models.CharField(
+        max_length=20,
+        choices=[('unpaid', 'Unpaid'), ('completed', 'Completed')],
+        default='unpaid',
+    )
+    created_at       = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"INSPAY-{self.pk} | {self.supplier}"
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name_plural = 'Inspay Creations'
+
+
+class InspayCreationItem(models.Model):
+    """Reference's 'Ins Pay Party' child row -- one sales order per row
+    within a single Inspay Creation batch."""
+    inspay       = models.ForeignKey(InspayCreation, on_delete=models.CASCADE, related_name='items')
+    sales_order  = models.ForeignKey('sales.VehicleSalesOrder', on_delete=models.PROTECT, related_name='inspay_creation_items')
+    party_name   = models.CharField(max_length=200, blank=True)
+    vehicle_name = models.CharField(max_length=200, blank=True)
+    vehicle_code = models.CharField(max_length=50, blank=True)
+    amount       = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    profit       = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.inspay} | {self.sales_order}"
+
+    class Meta:
+        verbose_name_plural = 'Inspay Creation Items'
+
+
+# ---------------------------------------------------------------------------
 # GAP 30 — Additional Work Approval
 # ---------------------------------------------------------------------------
 

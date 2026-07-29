@@ -746,3 +746,46 @@ class OutworkEntryReturnTier9bFieldsTests(TestCase):
         self.assertEqual(outwork_return.discount, Decimal('50'))
         self.assertEqual(outwork_return.updated_total, Decimal('600'))
         self.assertEqual(outwork_return.payment_status, 'paid')
+
+
+class InspayCreationTests(TestCase):
+    """Tier 9b main-nav findings: reference's 'Inspay Creation' -- an
+    insurance payment batch document (header + 'Ins Pay Party' child rows),
+    structurally the same shape as rto.RegpayCreation. The original
+    automated pass had mis-mapped it to masters.InsPayBaseAmount (a lookup
+    catalog, not a payment doctype) -- confirmed genuinely absent, built
+    from scratch (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)."""
+
+    def test_header_and_item_round_trip(self):
+        from customers.models import Customer
+        from masters.models import Account, ModeOfPayment, Supplier
+        from sales.models import VehicleSalesOrder
+        from service.models import InspayCreation, InspayCreationItem
+
+        supplier = Supplier.objects.create(supplier_name='Inspay Test Supplier')
+        from_account = Account.objects.get(name='Cash')
+        to_account = Account.objects.create(name='Inspay Test To Account')
+        mode = ModeOfPayment.objects.create(name='Credit')
+        customer = Customer.objects.create(full_name='Inspay Test Customer', phone='9000000700')
+        order = VehicleSalesOrder.objects.create(customer=customer, booking_amount=Decimal('1000'), total_amount=Decimal('60000'))
+
+        inspay = InspayCreation.objects.create(
+            entry_date='2026-08-01', pay_type=InspayCreation.PayType.ADJUSTMENT,
+            pay_from_account=from_account, supplier=supplier, pay_mode=mode,
+            invoice_no='INS-INV-001', pay_to_account=to_account,
+            total_party=1, transaction_charges=Decimal('0'), total_amount=Decimal('5000'),
+        )
+        InspayCreationItem.objects.create(
+            inspay=inspay, sales_order=order, party_name='Inspay Test Customer',
+            vehicle_name='Test Bike', vehicle_code='TB-001', amount=Decimal('5000'),
+        )
+
+        inspay.refresh_from_db()
+        self.assertEqual(inspay.supplier, supplier)
+        self.assertEqual(inspay.pay_from_account, from_account)
+        self.assertEqual(inspay.pay_to_account, to_account)
+        self.assertEqual(inspay.pay_mode, mode)
+        self.assertEqual(inspay.total_amount, Decimal('5000'))
+        self.assertEqual(inspay.docstatus, inspay.DocStatus.DRAFT)
+        self.assertEqual(inspay.items.count(), 1)
+        self.assertEqual(inspay.items.first().sales_order, order)

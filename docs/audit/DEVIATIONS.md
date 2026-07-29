@@ -400,3 +400,20 @@ tools) by grep and confirmed those are genuinely absent, not further mapping mis
   consistent with the established no-multi-company pattern. `OutworkEntryReturnForm`'s explicit
   `Meta.fields` tuple meant no existing form/view code needed touching. See `service/models.py`,
   `service/migrations/0027_...py`, `service/tests.py::OutworkEntryReturnTier9bFieldsTests`.
+
+- [x] **Inspay Creation — a whole insurance-payment-batch doctype was entirely absent, built from
+  scratch** — `reference_erp_spec/18_Sales_Form.md:8843-8867` describes a real batch document
+  (header + "Ins Pay Party" child rows, one per sales order), structurally the same shape as
+  `rto.RegpayCreation`. The original Tier 9b automated pass had mis-mapped it to
+  `masters.InsPayBaseAmount` (a simple lookup catalog, not a payment doctype) — confirmed
+  genuinely absent (no model anywhere resembles the header+party-batch shape) before building.
+  Built `service.InspayCreation` (`DocStatusMixin`, `pay_from_account`/`pay_to_account` FKs to the
+  existing `masters.Account`, `pay_mode` FK to `masters.ModeOfPayment`, `supplier`/`branch`/
+  `invoice_no`/`total_party`/`transaction_charges`/`total_amount`/`pending_amount`/
+  `payment_status`) + `InspayCreationItem` (the "Ins Pay Party" child, one `sales.VehicleSalesOrder`
+  per row with snapshot `party_name`/`vehicle_name`/`vehicle_code`/`amount`/`profit` fields,
+  matching how the reference's client script stores them — not live FK lookups). Net-new tables,
+  0 backfill risk. `naming_series` recorded as `Deviation` (`__str__` already renders
+  `INSPAY-{pk}`). `company` remains genuinely `Missing`, consistent with the established
+  no-multi-company pattern. See `service/models.py` (`InspayCreation`/`InspayCreationItem`),
+  `service/migrations/0028_...py`, `service/tests.py::InspayCreationTests`.
