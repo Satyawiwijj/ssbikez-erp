@@ -105,6 +105,16 @@ class SalesEnquiry(models.Model):
         null=True, blank=True,
         related_name='enquiries'
     )
+    status_master   = models.ForeignKey(
+        'masters.EnquiryStatusMaster', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='+',
+        help_text='DEVIATIONS.md: reference resolves status against a configurable master '
+                   '(sales_enquiry_status Link), not a fixed enum. Added additively and '
+                   'auto-synced from `status` in save() below -- `status` itself stays the '
+                   'fixed TextChoices driving every existing .status comparison across '
+                   'views/templates, unchanged and unbroken. Mirrors the same pattern already '
+                   'used for ServiceEnquiry.status_master.',
+    )
     enquiry_source  = models.CharField(
         max_length=50,
         choices=EnquirySource.choices,
@@ -190,6 +200,27 @@ class SalesEnquiry(models.Model):
             lead = '—'
         return f"ENQ-{self.pk} | {lead} — {self.bike_model or '—'}"
 
+    def save(self, *args, **kwargs):
+        # DEVIATIONS.md: reference logs every status change with a date
+        # (historys child table); Django's status field had no change
+        # history at all -- once changed, the prior value and when it
+        # changed were gone. Logged here (not in a view) so every save path
+        # -- form update, ORM, admin -- gets the same history, not just one
+        # call site. Mirrors ServiceEnquiry.save() below.
+        old_status = None
+        if self.pk:
+            old_status = SalesEnquiry.objects.filter(pk=self.pk).values_list('status', flat=True).first()
+        is_change = self.pk and old_status is not None and old_status != self.status
+        from masters.models import EnquiryStatusMaster
+        self.status_master, _ = EnquiryStatusMaster.objects.get_or_create(
+            status_name=self.get_status_display()
+        )
+        super().save(*args, **kwargs)
+        if is_change:
+            SalesEnquiryStatusHistory.objects.create(
+                enquiry=self, old_status=old_status, new_status=self.status,
+            )
+
     def clean(self):
         from django.core.exceptions import ValidationError
         if not self.customer and not self.prospect:
@@ -216,6 +247,23 @@ class SalesEnquiry(models.Model):
     @property
     def is_prospect_only(self):
         return bool(self.prospect and not self.customer)
+
+
+class SalesEnquiryStatusHistory(models.Model):
+    """Reference's 'historys' (Sales Enquiry Update) child table -- logs
+    every status change on a Sales Enquiry with a date. Auto-created by
+    SalesEnquiry.save() above. Mirrors ServiceEnquiryStatusHistory."""
+    enquiry     = models.ForeignKey(SalesEnquiry, on_delete=models.CASCADE, related_name='status_history')
+    old_status  = models.CharField(max_length=20, choices=SalesEnquiry.Status.choices)
+    new_status  = models.CharField(max_length=20, choices=SalesEnquiry.Status.choices)
+    changed_at  = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-changed_at']
+        verbose_name_plural = 'Sales Enquiry Status Histories'
+
+    def __str__(self):
+        return f"{self.enquiry} — {self.old_status} → {self.new_status}"
 
 
 # ---------------------------------------------------------------------------

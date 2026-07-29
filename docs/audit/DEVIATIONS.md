@@ -260,3 +260,42 @@ changes needed. Re-verified the remaining doctypes originally mapped to "no mode
 Master`/`Fuel Supplier Payment`/`Sales Finance Entry`/`Job Card Updated Approve Form`/`Item Sub
 Group`/`Product Color`/`Delivery Note Feed Back`/`Service Enquiry Datas Create`/the bulk-import
 tools) by grep and confirmed those are genuinely absent, not further mapping mistakes.
+
+- [x] **Sales Enquiry Form — 30 automated-baseline "Missing" rows re-reviewed by hand; most were
+  false negatives, 2 real gaps found, 1 real gap fixed** — Manually walked all 58
+  `PARITY_MATRIX.csv` rows for this doctype against `sales.SalesEnquiry`. 13 of the 30 automated
+  `Missing` rows were false negatives caused by Django using a different (often clearer) field
+  name for the same capability the matcher couldn't see by exact-name matching:
+  `email_address`→`email`, `model_code`→`bike_model` FK, `address_1..4`→`address_line1..4`,
+  `vehicle_model_and_make`/`year_of_manufacturing`/`owner_type`/`valid_insurance`/
+  `original_rc_available`/`customer_expected_exchange_price`/`price_offer_by_dealer` → the
+  `exchange_*`-prefixed equivalents (deliberately prefixed since the same concepts already exist
+  unprefixed elsewhere on the form), and `enquiry_customer_call_logs` → the pre-existing
+  `SalesEnquiryCallLog.related_name='call_logs'` table. All corrected to `Match` in
+  `PARITY_MATRIX.csv`, no code changes needed.
+  One real gap was fixed: **`sales_enquiry_status`/`historys`** — the reference resolves enquiry
+  status against a configurable master with a change-history child table; Django's `status` was a
+  fixed `TextChoices` with no master lookup and no history at all. Fixed by wiring up
+  `masters.EnquiryStatusMaster` (a model that already existed, built in an earlier tier, but had
+  never actually been used as an FK anywhere) as `SalesEnquiry.status_master`, auto-synced in
+  `save()`, plus a new `SalesEnquiryStatusHistory` child table logging every status transition —
+  this exactly mirrors the pattern already built for `ServiceEnquiry.status_master`/
+  `ServiceEnquiryStatusHistory` earlier in this audit. Verified safe against the real dev DB
+  (`EnquiryStatusMaster` had 0 pre-existing rows, `SalesEnquiry` had 31 — additive nullable FK,
+  no backfill risk). See `sales/models.py` (`SalesEnquiry.status_master`/`save()`/
+  `SalesEnquiryStatusHistory`), `sales/migrations/0029_...py`,
+  `sales/tests.py::SalesEnquiryStatusHistoryTests` (3 new passing tests).
+  Two real gaps remain genuinely open, documented not built: **enquiry-stage finance-terms
+  capture** (`down_payment`/`emi`/`tenure`/`which_finance` — the form already has a
+  `payment_type` choice of `'Finance'` but nothing captures the actual terms at enquiry stage) and
+  **`name1`/`enquiry_status`** (a walk-in enquirer name field distinct from `customer`/`prospect`,
+  and a boolean distinct from the `status` enum — low-value, ambiguous scope, not investigated
+  further this pass). Also documented as `Deviation` (real but out of scope / already-covered a
+  different way, not silently dropped): `phone_no`/`vehicle_name` (transitively available via
+  `lead_phone`/`bike_model`, not stored directly), `date` (reference artifact duplicating
+  `customer_enquiry_date`), `appoinment_date` (transitively available via the separate
+  `SalesAppointment` table), `naming_series` (`__str__` already renders `ENQ-{pk}`, no stored
+  field needed — same reasoning as other naming_series drops in this audit), `form_closed`
+  (derivable from `status` CONVERTED/LOST), and `amended_from` (no `DocStatusMixin`/Submittable
+  lifecycle on `SalesEnquiry` — same explicitly-out-of-scope boundary already documented for
+  `ServiceEnquiry`).

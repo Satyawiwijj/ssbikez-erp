@@ -924,3 +924,42 @@ class ExchangeVehicleTier9bFieldsTests(TestCase):
         self.assertTrue(exchange.has_insurance)
         self.assertEqual(exchange.noc, 'yes')
         self.assertEqual(exchange.remarks, 'Test remark')
+
+
+class SalesEnquiryStatusHistoryTests(TestCase):
+    """Tier 9b main-nav findings: Sales Enquiry Form's 'sales_enquiry_status'
+    Link + 'historys' child table gap against sales.SalesEnquiry, mirroring
+    the same pattern already built for ServiceEnquiry
+    (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)."""
+
+    def test_status_master_auto_synced_on_save(self):
+        from masters.models import EnquiryStatusMaster
+        from sales.models import SalesEnquiry
+        customer = _make_customer('senqst1')
+        enquiry = SalesEnquiry.objects.create(customer=customer)
+        enquiry.refresh_from_db()
+        self.assertIsNotNone(enquiry.status_master)
+        self.assertEqual(enquiry.status_master.status_name, enquiry.get_status_display())
+        self.assertEqual(EnquiryStatusMaster.objects.filter(status_name='Open').count(), 1)
+
+    def test_status_change_logs_history(self):
+        from sales.models import SalesEnquiry, SalesEnquiryStatusHistory
+        customer = _make_customer('senqst2')
+        enquiry = SalesEnquiry.objects.create(customer=customer)
+        self.assertEqual(enquiry.status_history.count(), 0)
+
+        enquiry.status = SalesEnquiry.Status.CONVERTED
+        enquiry.save()
+
+        self.assertEqual(enquiry.status_history.count(), 1)
+        history = enquiry.status_history.first()
+        self.assertEqual(history.old_status, SalesEnquiry.Status.OPEN)
+        self.assertEqual(history.new_status, SalesEnquiry.Status.CONVERTED)
+
+    def test_no_history_logged_when_status_unchanged(self):
+        from sales.models import SalesEnquiry
+        customer = _make_customer('senqst3')
+        enquiry = SalesEnquiry.objects.create(customer=customer)
+        enquiry.remarks = 'unrelated update'
+        enquiry.save()
+        self.assertEqual(enquiry.status_history.count(), 0)

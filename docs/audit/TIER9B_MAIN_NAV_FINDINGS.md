@@ -52,7 +52,7 @@ a triage baseline that surfaces where to look closely, not a final verdict. The 
 verified below have real, human-reviewed conclusions; the rest carry the automated evidence string
 and should get the same manual pass before being cited as a confirmed capability gap in future work.
 
-## Coverage after this pass
+## Coverage after this pass (as first written)
 
 | Status | Rows before | Rows after |
 |---|---|---|
@@ -63,6 +63,10 @@ and should get the same manual pass before being cited as a confirmed capability
 | Fixed | 24 | 24 |
 | Deliberate-difference | 6 | 6 |
 | Blank (truly unwalked) | 4,768 | 3,104 |
+
+**These numbers are the state right after the initial automated pass, before any manual
+verification or fixes.** See "Final coverage" near the bottom of this file for the current,
+accurate totals after 14 doctypes were hand-verified and fixed.
 
 The automated pass only ever writes `Match`/`Missing`/`N/A` (it can't judge nuance well enough to
 safely assert `Deviation` on its own) — every row it touched either matched a real field or didn't.
@@ -120,17 +124,132 @@ standard rather than being left as a documented-but-open backlog:
   The complaints/engine/lights/chasis vehicle-condition child tables (same shape as the existing
   used-vehicle equivalents) were not duplicated for the new-vehicle flow — acknowledged, not
   silently dropped.
-- **Used Vehicle Spares Issue** — new `used_vehicles.UsedVehicleSparesIssue` (+ item child) doctype,
-  `DocStatusMixin`.
+- **Used Vehicle Spares Issue** — originally believed Missing and a new `used_vehicles.UsedVehicleSparesIssue`
+  (+ item child) doctype was built for it. **This was a mistake, corrected the same day** — see
+  "Correction — Used Vehicle Spares Issue" below. It was already covered by `spares.SparesIssueAlteration`.
 
 113 `PARITY_MATRIX.csv` rows across these 5 doctypes flipped from `Missing`/`Match` to `Fixed`. See
 `docs/audit/DEVIATIONS.md` for the individual entries with full evidence and test references.
 
+## Correction 2026-07-29 — Used Vehicle Spares Issue was already covered, the new doctype was a duplicate
+
+While later adding a `branch` field to `spares.SparesIssueAlteration` (part of the systemic branch-field
+sweep below), a pre-existing code comment was found on that model: the reference's "Used Vehicle Spares
+Issue" is the *same* doctype shape as "Spares Issue Alteration," reused for used-vehicle job cards via an
+`XOR`-style `clean()` validator (exactly one of `job_card` / `used_vehicle_job_card` must be set). Verified
+this was real and fully wired: the `clean()` logic, `used_vehicle_job_card` referenced in
+`spares/views.py:677` and `spares/forms.py:410`.
+
+This means the `UsedVehicleSparesIssue`/`UsedVehicleSparesIssueItem` doctype built during the original
+Tier 9b pass (see above) was a genuine, unintentional duplicate — built because only `used_vehicles/models.py`
+was checked, not the whole `spares` app. It was removed: model/admin/tests deleted, a clean-deletion
+migration applied (0 real rows had ever existed), and all 33 `PARITY_MATRIX.csv` rows for this doctype
+corrected to point at `spares.SparesIssueAlteration`/`SparesIssueAlterationItem` (status flipped from
+`Fixed` to `Match`, since it turned out no new code was actually needed). Recorded openly in
+`docs/audit/DEVIATIONS.md` rather than quietly fixed.
+
+## Correction 2026-07-29 — Service Spares Warranty was already fully built, never checked in the original pass
+
+`spares.ServiceSparesWarranty` was found, during later manual verification, to already be a complete,
+fully-wired model (including PYMIDOL integration fields) — it had simply never been checked during the
+original doctype-to-model mapping pass, so its 34 `PARITY_MATRIX.csv` rows were sitting at the automated
+matcher's `Missing` baseline despite the model already existing. Corrected to `Match` once verified,
+recorded in `docs/audit/DEVIATIONS.md`.
+
+## Additional manual verification round 2026-07-29 — 8 more doctypes, 5 more real gaps found and fixed
+
+Continuing the doctype-by-doctype hand-verification (per the "make sure we cover everything" mandate)
+past the initial 5, plus re-checking rows the automated matcher itself got wrong:
+
+- **Used Vehicle Job Card** — the automated matcher's *unscoped* table-relation pass had wrongly matched
+  its `complaint_details` field to `billing.InvoiceComplaintDetail` (cross-app false positive). Rebuilt the
+  matcher to scope `related_name` lookups to the doctype's own Django app; corrected to the real match,
+  `used_vehicles.UsedVehicleComplaintDetail`. 35 rows across several doctypes corrected this way, not just
+  this one.
+- **Exchange Vehicle Master** — real gap: no `branch`/`transfer_to`/`dealer_name`/`has_insurance` (distinct
+  from the pre-existing `insurance_valid_upto` date field)/`rc_book_number`/`noc`/`to_received`/
+  `insurance_received`/`remarks` fields. All 10 added to `sales.ExchangeVehicle`, additive/nullable.
+- **Exchange Vehicle Dealer** — already thorough (header has `branch`/`hp_endorsement`/`insurance_received`;
+  item child has `rc_book_received`/`rc_book_number`/`noc`/`to_received`/`vehicle_amount`/`party_name`/
+  `color`); 16 CSV rows corrected from the automated baseline's false-Missing to `Match`. A pre-existing
+  code comment documents the deliberate drop of a reference header-field duplicate (a Frappe artifact),
+  matching the `RTOPayment`/`RegpayCreation` precedent from earlier tiers.
+- **Final Inspection** — real gap: `service.FinalInspection` was missing `out_work_remarks` (Bay Out
+  remarks) and 3 rollup totals (`spares_total_amount`/`labour_total_amount`/`outwork_total_amount`). Added,
+  additive/nullable. The reference's itemized `complaints_table`/`supervisor_recomment`/`labor_charges`/
+  `spares_used`/`out_work_entry_lists` child tables were explicitly **not** duplicated — Django derives
+  these from the existing labor/spares/outwork sources rather than snapshotting them onto the inspection
+  record itself — acknowledged as a real, deliberate gap, not silently dropped.
+- **Used Vehicle Spares Issue**, **Spares Issue Alteration**, **Service Spares Warranty** — see the two
+  Corrections above.
+
+## Systemic gap found across ~20 doctypes — missing `branch` field
+
+The single most common real Tier 9b deviation across this whole pass: 18 transaction-document doctypes
+across `service`/`sales`/`used_vehicles`/`spares`/`billing`/`rto` had no `branch` FK, while the reference
+scopes the same documents to a branch. Added `branch = models.ForeignKey('accounts.Branch', on_delete=
+models.SET_NULL, null=True, blank=True, related_name='+')` to: `ServiceInvoice`* (already added above),
+`BayInCreation`, `BayOutCreation`, `OutworkEntryIssue`, `OutworkEntryReturn`, `LaborChargesAlteration`
+(service); `UsedVehicleJobCard`, `UsedVehicleBayIn`, `UsedVehicleBayOut`, `UsedVehicleOutworkEntryIssue`,
+`UsedVehicleOutworkEntryReturn`, `UsedVehicleLaborCharge`, `UsedVehicleServiceInvoice` (used_vehicles);
+`VehicleAllotment`, `VehicleDelivery`* (already added above), `ExchangeVehicle`* (already added above)
+(sales); `SparesIssueAlteration` (spares); `FinanceLoan` (billing); `RegpayCreation`,
+`NumberOrderEntryCreation`, `NumberReceiptEntryCreation` (rto).
+
+**Deliberately not added**: non-transactional per-model catalogs shared across all branches (e.g.
+`service.VehicleServiceMaster`, a `OneToOneField(BikeModel)` catalog) and type-master doctypes
+(`AMC Types`/`RSA Types`/`Warranty Type`) — branch-scoping would be semantically wrong there.
+`rto.NumberPlateIssue.transfer_to_branch` was deliberately left alone too — it already has a
+differently-scoped branch-like field ("which branch to transfer stock to," not "which branch owns this
+document") and force-changing it would conflate two distinct concepts; left as an open ambiguity rather
+than guessed at.
+
+## A real pre-existing test-isolation bug surfaced (and fixed) along the way
+
+Adding `branch` to `rto.NumberReceiptEntryCreation` broke `rto/tests.py::BackfillRtoGstAmountsMigrationTests`
+with `no such column: rto_numberreceiptentrycreation.branch_id`. Root cause: that test rewinds the `rto`
+app's schema via `MigrationExecutor` to exercise a historical backfill migration in isolation, but never
+restored the schema to the latest state afterward — a real, previously-latent bug that had simply never
+been triggered before, since no migration after the one under test had touched a column the test's own
+(live-model-class) assertions read. Fixed by migrating forward to the app's current leaf migration at the
+end of `setUp()`, plus an `addCleanup` safety net so later tests in the same run stay isolated even if an
+assertion fails mid-test. Verified via the targeted test, the full `rto` suite, and the full project suite.
+
+## Round 3 — Sales Enquiry Form (2026-07-29)
+
+Manually walked all 58 rows against `sales.SalesEnquiry`. 13 of the automated pass's 30 `Missing`
+rows were false negatives (Django uses different field names for the same capability — see
+`docs/audit/DEVIATIONS.md` for the full name-mapping list). One real gap was fixed: wired up
+`masters.EnquiryStatusMaster` (built in an earlier tier but never actually used anywhere) as
+`SalesEnquiry.status_master`, auto-synced in `save()`, plus a new `SalesEnquiryStatusHistory`
+child table — mirroring the `ServiceEnquiry.status_master`/`ServiceEnquiryStatusHistory` pattern
+exactly. Two real gaps remain open and documented, not built: enquiry-stage finance-terms capture
+(`down_payment`/`emi`/`tenure`/`which_finance`) and a walk-in-enquirer name field (`name1`). See
+`docs/audit/DEVIATIONS.md` for full detail.
+
+## Final coverage after all rounds
+
+| Status | Count |
+|---|---|
+| Match | 816 |
+| Deviation | 86 |
+| Missing | 921 |
+| N/A | 493 |
+| Fixed | 147 |
+| Deliberate-difference | 13 |
+| Blank (truly unwalked) | 3,104 |
+
+2,476 of 5,580 total rows are now evidence-checked. **14 of the 87 Tier 9b main-nav doctypes** have been
+individually hand-verified (not just automated-matcher baseline): New Vehicle Delivery Note, Vehicle
+Fittings, Service Invoice, Insurance Claim, Insurance Estimation Master, Used Vehicle Job Card,
+Used Vehicle Spares Issue, Spares Issue Alteration, Exchange Vehicle Master, Exchange Vehicle Dealer,
+Final Inspection, Service Spares Warranty, Sales Enquiry Form, plus the 18-doctype branch-field sweep
+above.
+
 ## What's still open after this pass
 
-The automated `Missing` rows for the other ~75 doctypes (excluding the 5 fixed above) are a real
-triage baseline (grep-verified: "no field by this name exists"), not yet individually human-reviewed
-for the "transitively available vs. genuinely absent" nuance the 5 fixed doctypes got. Given the
-scale (1,664 rows total, ~1,470 remaining), this is the honest boundary of this pass — continuing
-the same manual-verification discipline doctype-by-doctype on the remaining ~75 is the natural next
-unit of work if this audit continues.
+The automated `Missing` rows for the other **~73 doctypes** (87 total minus the 14 hand-verified above)
+are a real triage baseline (grep-verified: "no field by this name exists"), not yet individually
+human-reviewed for the "transitively available vs. genuinely absent" nuance the 14 verified doctypes got.
+This is the honest boundary of this pass — continuing the same manual-verification discipline
+doctype-by-doctype on the remaining ~73 is the natural next unit of work if this audit continues.

@@ -35,27 +35,32 @@ fixed. **Zero items remain open anywhere in `docs/audit/DEVIATIONS.md`.**
    Vehicle Transfer Master, Fitting Out Work, Outwork Entry Issue Master. Full parity with the
    reference test server was set as the explicit standard, so nothing here was left as a "product
    decision" — everything found missing was built.
-7. **Tier 9b — a real audit-integrity gap found and closed**: re-checking the whole audit found 87
-   "main nav" doctypes (in the reference's normal navigation, distinct from the Tier 9 "not in main
-   nav" backlog) with matrix rows scaffolded from the reference API but 100% blank status — never
-   actually cross-checked, despite earlier tier narratives describing several as "confirmed."
-   Established a real evidence baseline for all 87 (catching and fixing 2 real bugs in the
-   verification tooling itself along the way), manually verified the 5 highest-value findings by
-   hand, and fixed all 5 with real code rather than leaving them as a documented backlog.
+7. **Tier 9b — a real audit-integrity gap found and closed, then actively worked**: re-checking the
+   whole audit found 87 "main nav" doctypes (in the reference's normal navigation, distinct from the
+   Tier 9 "not in main nav" backlog) with matrix rows scaffolded from the reference API but 100%
+   blank status — never actually cross-checked, despite earlier tier narratives describing several
+   as "confirmed." Established a real evidence baseline for all 87 (catching and fixing 2 real bugs
+   in the verification tooling itself along the way), then manually hand-verified 14 of the 87
+   doctypes one at a time, finding and fixing 10 real gaps, correcting 2 mapping mistakes (one where
+   a doctype was wrongly believed Missing and a genuine duplicate was built before the mistake was
+   caught and reverted; one where an already-fully-built doctype had simply never been checked), and
+   fixing a real pre-existing test-isolation bug the work surfaced along the way. See "Tier 9b" below
+   for the full account, including the two mistakes and how each was caught and corrected — recorded
+   openly, not quietly fixed.
 
 ## Matrix summary (final)
 
 | Status | Rows | What it means |
 |---|---|---|
-| Match | 712 | Confirmed same field/behavior, evidence-cited |
-| Deviation | 78 | Field/behavior exists on both sides but differs (deliberately, e.g. AMC/RSA GST formula fidelity) |
-| Missing | 1,042 | Reference has it, Django doesn't — mostly the Tier 9b automated-pass baseline for ~75 doctypes not yet individually hand-reviewed (see "Tier 9b" below) |
-| Fixed | 137 | Was a Deviation/Missing, closed with a code fix |
-| N/A | 501 | Layout-only rows (Section/Column Breaks — not real fields) |
-| Deliberate-difference | 6 | Reference-app bugs or reference over-engineering, intentionally not reproduced/matched differently on purpose |
+| Match | 816 | Confirmed same field/behavior, evidence-cited |
+| Deviation | 86 | Field/behavior exists on both sides but differs (deliberately, e.g. AMC/RSA GST formula fidelity) |
+| Missing | 921 | Reference has it, Django doesn't — mostly the Tier 9b automated-pass baseline for the ~73 doctypes not yet individually hand-reviewed (see "Tier 9b" below) |
+| Fixed | 147 | Was a Deviation/Missing, closed with a code fix |
+| N/A | 493 | Layout-only rows (Section/Column Breaks — not real fields) |
+| Deliberate-difference | 13 | Reference-app bugs or reference over-engineering, intentionally not reproduced/matched differently on purpose |
 | *(blank — outside all walked scope)* | 3,104 | `Euler *` workspace duplicates, generic platform tooling, and doctypes never reached by any tier |
 
-**2,476 of 5,580 rows (~185 of ~433 doctypes) are evidence-checked** — every priority-tier doctype,
+**2,476 of 5,580 rows (~199 of ~433 doctypes) are evidence-checked** — every priority-tier doctype,
 the full 87-item Tier 9 backlog, and the Tier 9b main-nav pass. Every verdict traces to a file:line,
 a real Django-source field-name match/miss, or an explicit "confirmed 0 hits by grep" — none guessed.
 
@@ -194,11 +199,15 @@ standing "everything must match" instruction:
   distinct from the per-repair-step spares child tables already under Final Inspection/Outwork/
   Labor Charge.
 
-113 `PARITY_MATRIX.csv` rows across these 5 doctypes are now `Fixed`. **~75 doctypes remain on the
-automated-pass baseline only** (grep-verified field-name matches/misses, not yet individually
-hand-reviewed for the "transitively available vs. genuinely absent" nuance the 5 fixed doctypes
-got) — the honest boundary of this pass. See `docs/audit/TIER9B_MAIN_NAV_FINDINGS.md` for full
-methodology and the complete doctype list.
+113 `PARITY_MATRIX.csv` rows across these first 5 doctypes were `Fixed`. **9 more doctypes were
+manually verified in later rounds** (Used Vehicle Job Card, Used Vehicle Spares Issue — later
+corrected to Match, see the correction notes below, Spares Issue Alteration, Exchange Vehicle
+Master, Exchange Vehicle Dealer, Final Inspection, Service Spares Warranty, Sales Enquiry Form,
+plus the 18-doctype branch-field sweep), bringing the total to **14 of 87 hand-verified**. **~73
+doctypes remain on the automated-pass baseline only** (grep-verified field-name matches/misses, not
+yet individually hand-reviewed for the "transitively available vs. genuinely absent" nuance the 14
+verified doctypes got) — the honest boundary of this pass. See
+`docs/audit/TIER9B_MAIN_NAV_FINDINGS.md` for full methodology and the complete doctype list.
 
 ## Deliberate differences (not bugs)
 
@@ -228,8 +237,8 @@ different brand/dealership sharing the reference Frappe instance, confirmed out 
 platform tooling (Chat, TeleCMI, Ready Link, Data Science, Image-to-Excel, and the reference's UI
 search/report screens like Sales Search/Service Search/Spares Search/Generate Service GST — not
 data-carrying doctypes, no Django model is the correct answer), and any doctype outside the 8
-priority tiers + Tier 9 + the 5 manually-verified Tier 9b doctypes. Within the ~1,470 rows left on
-the Tier 9b automated-pass baseline (~75 doctypes), every `Missing` verdict is real in the narrow
+priority tiers + Tier 9 + the 14 manually-verified Tier 9b doctypes. Within the rows left on
+the Tier 9b automated-pass baseline (~73 doctypes), every `Missing` verdict is real in the narrow
 sense that "no Django field by that name exists" but has not been individually hand-checked for
 whether the same information is reachable transitively through a relation — see
 `docs/audit/TIER9B_MAIN_NAV_FINDINGS.md`'s caveat section before citing one as a confirmed capability
@@ -241,15 +250,18 @@ need ever surfaces.
 
 Run fresh, directly, immediately before this sign-off:
 
-- `python manage.py test` — **393/393 passing** (up from 386 before the Tier 9b fix pass — new
-  tests added for VehicleFittings, UsedVehicleSparesIssue, VehicleDelivery's new fields,
-  ServiceInvoice's new fields, and InsuranceClaim/InsuranceEstimation's Submittable conversion).
+- `python manage.py test` — **393/393 passing**. Net count moved up from 386 before the Tier 9b
+  fix pass (new tests added for VehicleFittings, VehicleDelivery's new fields, ServiceInvoice's new
+  fields, ExchangeVehicle's new fields, FinalInspection's new fields, and
+  InsuranceClaim/InsuranceEstimation's Submittable conversion) then back down slightly (the
+  `UsedVehicleSparesIssueTests` class was removed when that doctype was found to be a duplicate of
+  `spares.SparesIssueAlteration` — see `docs/audit/TIER9B_MAIN_NAV_FINDINGS.md`).
 - `python manage.py test e2e` (Playwright, real browser) — **12/12 passing**.
 
 No regressions across the accumulated commits since the previous sign-off. Every existing-data
 migration in the Tier 9b pass was verified safe against the real dev DB, not just the ephemeral test
-database (InsuranceEstimation's 1 pre-existing row and ServiceEnquiry's then-8 rows both confirmed
-intact after their respective migrations).
+database (InsuranceEstimation's 1 pre-existing row, ServiceEnquiry's then-8 rows, and
+`NumberReceiptEntryCreation`'s rows all confirmed intact after their respective migrations).
 
 ## How to verify this yourself
 
@@ -259,5 +271,5 @@ field-name match/miss. Open `docs/audit/DEVIATIONS.md` — every item is `- [x]`
 `docs/audit/TIER9_NOT_IN_MAIN_NAV_SCOPING.md` and `docs/audit/TIER9_DEEP_PARITY_FINDINGS.md` for the
 "not in main nav" backlog's scoping rationale and full 87-item walk. Open
 `docs/audit/TIER9B_MAIN_NAV_FINDINGS.md` for the main-nav integrity-gap findings, the automated
-matcher's methodology and caveats, and the full list of the ~75 doctypes still on the automated
+matcher's methodology and caveats, and the full list of the ~73 doctypes still on the automated
 baseline only.
