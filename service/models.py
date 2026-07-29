@@ -43,6 +43,41 @@ class ServiceEnquiry(models.Model):
     def __str__(self):
         return f"SENQ-{self.pk} | {self.customer_vehicle}"
 
+    def save(self, *args, **kwargs):
+        # DEVIATIONS.md: reference logs every status change with a date and
+        # remarks (historys child table); Django's status field had no
+        # change history at all -- once changed, the prior value and when it
+        # changed were gone. Logged here (not in a view) so every save path
+        # -- form update, ORM, admin -- gets the same history, not just one
+        # call site.
+        old_status = None
+        if self.pk:
+            old_status = ServiceEnquiry.objects.filter(pk=self.pk).values_list('status', flat=True).first()
+        is_change = self.pk and old_status is not None and old_status != self.status
+        super().save(*args, **kwargs)
+        if is_change:
+            ServiceEnquiryStatusHistory.objects.create(
+                enquiry=self, old_status=old_status, new_status=self.status,
+            )
+
+
+class ServiceEnquiryStatusHistory(models.Model):
+    """Reference's 'historys' (Service Enquiry Update) child table -- logs
+    every status change on a Service Enquiry with a date and (optional)
+    remarks. Auto-created by ServiceEnquiry.save() above."""
+    enquiry     = models.ForeignKey(ServiceEnquiry, on_delete=models.CASCADE, related_name='status_history')
+    old_status  = models.CharField(max_length=20, choices=ServiceEnquiry.Status.choices)
+    new_status  = models.CharField(max_length=20, choices=ServiceEnquiry.Status.choices)
+    remarks     = models.TextField(blank=True)
+    changed_at  = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-changed_at']
+        verbose_name_plural = 'Service Enquiry Status Histories'
+
+    def __str__(self):
+        return f"{self.enquiry} — {self.old_status} → {self.new_status}"
+
 
 class ServiceAppointment(models.Model):
     class Status(models.TextChoices):

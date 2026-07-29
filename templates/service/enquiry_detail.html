@@ -281,4 +281,26 @@ Back </a>
 
 </div>
 
+{% if enquiry.status_history.all %}
+<div class="card" style="margin-top:20px;">
+    <div class="card-header">Status History</div>
+    <div class="card-body">
+        <table class="table">
+            <thead>
+                <tr><th>Changed At</th><th>From</th><th>To</th></tr>
+            </thead>
+            <tbody>
+                {% for entry in enquiry.status_history.all %}
+                <tr>
+                    <td>{{ entry.changed_at|date:"d M Y, H:i" }}</td>
+                    <td>{{ entry.get_old_status_display }}</td>
+                    <td>{{ entry.get_new_status_display }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
 {% endblock %}

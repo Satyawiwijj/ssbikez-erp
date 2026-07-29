@@ -163,6 +163,45 @@ def _checklist_management_forms():
     return payload
 
 
+class ServiceEnquiryStatusHistoryTests(TestCase):
+    """DEVIATIONS.md: reference logs every status change with a date and
+    remarks; Django's status field had no change history -- once changed,
+    the prior value and when it changed were gone."""
+
+    def setUp(self):
+        from customer_vehicles.models import CustomerVehicle
+        from customers.models import BikeModel, Customer, VehicleStock
+        customer = Customer.objects.create(full_name='Enquiry History Customer', phone='7000000010')
+        bike_model = BikeModel.objects.create(brand='TVS', model_name='Enquiry Model', ex_showroom_price=Decimal('90000'))
+        vehicle = VehicleStock.objects.create(bike_model=bike_model, chassis_no='ENQHISTCH0001')
+        self.customer_vehicle = CustomerVehicle.objects.create(customer=customer, vehicle=vehicle)
+
+    def test_status_change_is_logged(self):
+        from service.models import ServiceEnquiry
+
+        enquiry = ServiceEnquiry.objects.create(customer_vehicle=self.customer_vehicle, status=ServiceEnquiry.Status.OPEN)
+        self.assertEqual(enquiry.status_history.count(), 0)
+
+        enquiry.status = ServiceEnquiry.Status.SCHEDULED
+        enquiry.save()
+        self.assertEqual(enquiry.status_history.count(), 1)
+        entry = enquiry.status_history.first()
+        self.assertEqual(entry.old_status, ServiceEnquiry.Status.OPEN)
+        self.assertEqual(entry.new_status, ServiceEnquiry.Status.SCHEDULED)
+
+        enquiry.status = ServiceEnquiry.Status.CLOSED
+        enquiry.save()
+        self.assertEqual(enquiry.status_history.count(), 2)
+
+    def test_saving_without_a_status_change_does_not_log(self):
+        from service.models import ServiceEnquiry
+
+        enquiry = ServiceEnquiry.objects.create(customer_vehicle=self.customer_vehicle, status=ServiceEnquiry.Status.OPEN)
+        enquiry.issue_description = 'Updated description, same status'
+        enquiry.save()
+        self.assertEqual(enquiry.status_history.count(), 0)
+
+
 class ServiceAppointmentTypeLinkTests(TestCase):
     """DEVIATIONS.md: reference's service_type is a Link to a Service Types
     master; Django's was a fixed TextChoices enum. Also covers
