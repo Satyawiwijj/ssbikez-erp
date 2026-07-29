@@ -753,6 +753,20 @@ class ExchangeVehicle(models.Model):
     finance_closing_amount = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, verbose_name='Finance Closing Amount')
     balance_amount         = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, verbose_name='Balance Amount')
 
+    # Tier 9b main-nav findings (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md):
+    # reference fields with no prior Django equivalent, added additively.
+    order_form = models.ForeignKey('masters.OrderFormSeries', on_delete=models.SET_NULL, null=True, blank=True, related_name='+', verbose_name='Order Form Id')
+    branch = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    transfer_to = models.CharField(max_length=20, blank=True, choices=[('dealer', 'Dealer'), ('own_purchase', 'Own Purchase')])
+    dealer_name = models.ForeignKey('customers.Customer', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    # A simple Yes/No flag, distinct from insurance_valid_upto (date) above
+    has_insurance = models.BooleanField(default=False, verbose_name='Insurance')
+    rc_book_number = models.CharField(max_length=100, blank=True, verbose_name='RC Book Number')
+    noc = models.CharField(max_length=3, blank=True, choices=[('no', 'No'), ('yes', 'Yes')], verbose_name='NOC')
+    to_received = models.CharField(max_length=3, blank=True, choices=[('no', 'No'), ('yes', 'Yes')], verbose_name='T.O Received')
+    insurance_received = models.CharField(max_length=3, blank=True, choices=[('no', 'No'), ('yes', 'Yes')])
+    remarks = models.CharField(max_length=255, blank=True)
+
     created_at        = models.DateTimeField(auto_now_add=True)
 
     class Meta:

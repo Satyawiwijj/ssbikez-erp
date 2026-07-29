@@ -897,3 +897,30 @@ class VehicleDeliveryTier9bFieldsTests(TestCase):
         self.assertEqual(delivery.exchange_amount, Decimal('5000'))
         self.assertTrue(delivery.special_helmet)
         self.assertTrue(delivery.is_fitting)
+
+
+class ExchangeVehicleTier9bFieldsTests(TestCase):
+    """Tier 9b main-nav findings: Exchange Vehicle Master's real field gaps
+    against sales.ExchangeVehicle (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)."""
+
+    def test_new_fields_round_trip(self):
+        from accounts.models import Branch
+        from masters.models import OrderFormSeries
+        from sales.models import ExchangeVehicle
+        customer = _make_customer('exvt9b')
+        order = VehicleSalesOrder.objects.create(customer=customer, booking_amount=Decimal('1000'), total_amount=Decimal('50000'))
+        branch = Branch.objects.create(branch_name='ExVeh9B Branch')
+        order_form = OrderFormSeries.objects.create(order_form_no='EXVT9B-ORD-0001', branch=branch)
+        exchange = ExchangeVehicle.objects.create(
+            sales_order=order, order_form=order_form, branch=branch,
+            transfer_to='dealer', dealer_name=customer, has_insurance=True,
+            rc_book_number='RC-9B-001', noc='yes', to_received='yes', insurance_received='no',
+            remarks='Test remark',
+        )
+        exchange.refresh_from_db()
+        self.assertEqual(exchange.order_form, order_form)
+        self.assertEqual(exchange.branch, branch)
+        self.assertEqual(exchange.transfer_to, 'dealer')
+        self.assertTrue(exchange.has_insurance)
+        self.assertEqual(exchange.noc, 'yes')
+        self.assertEqual(exchange.remarks, 'Test remark')
