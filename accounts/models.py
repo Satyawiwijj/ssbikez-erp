@@ -91,7 +91,10 @@ class DocStatusMixin(models.Model):
 
 
 class Branch(models.Model):
-    branch_name = models.CharField(max_length=100)
+    branch_name  = models.CharField(max_length=100)
+    abbreviation = models.CharField(max_length=10, blank=True,
+                                     help_text='Short code prefix (e.g. for branch-scoped document numbering). '
+                                                'Left blank=True for additive-migration safety on existing branches.')
     address     = models.TextField(blank=True, null=True)
     phone       = models.CharField(max_length=15, blank=True, null=True)
     gstin       = models.CharField(max_length=20, blank=True, null=True)

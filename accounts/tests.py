@@ -516,9 +516,10 @@ class BranchRoleCRUDTests(TestCase):
         self.client.force_login(self.admin)
 
     def test_branch_create_list_update_round_trip(self):
-        response = self.client.post(reverse('accounts:branch_create'), {'branch_name': 'North Branch', 'is_active': True})
+        response = self.client.post(reverse('accounts:branch_create'), {'branch_name': 'North Branch', 'abbreviation': 'NB', 'is_active': True})
         self.assertEqual(response.status_code, 302)
         branch = Branch.objects.get(branch_name='North Branch')
+        self.assertEqual(branch.abbreviation, 'NB')
 
         response = self.client.get(reverse('accounts:branch_list'))
         self.assertEqual(response.status_code, 200)

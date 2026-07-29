@@ -45,7 +45,7 @@ class LedgerCreationDateMasterForm(AccessibleFormMixin, forms.ModelForm):
 class BranchForm(AccessibleFormMixin, forms.ModelForm):
     class Meta:
         model  = Branch
-        fields = ('branch_name', 'address', 'phone', 'gstin', 'is_active')
+        fields = ('branch_name', 'abbreviation', 'address', 'phone', 'gstin', 'is_active')
         widgets = {
             'address': forms.Textarea(attrs={'rows': 3}),
         }
