@@ -544,10 +544,23 @@ class UsedVehicleAdvancePayment(models.Model):
         verbose_name_plural = 'Used Vehicle Advance Payments'
 
 
-class UsedVehicleFinanceLoan(models.Model):
+class UsedVehicleFinanceLoan(DocStatusMixin, models.Model):
     """Mirrors billing.FinanceLoan (Phase 1) -- reference: Used Vehicle Sales
     Finance + Used Vehicle Sales Finance Entry, collapsed into one model with
-    the same HP-workflow fields already established."""
+    the same HP-workflow fields already established.
+
+    DocStatusMixin added 2026-07-29 (DEVIATIONS.md: reference is
+    is_submittable=1, this was a plain models.Model). Scoped down from the
+    reference's full shape: no dedicated create/detail/submit/cancel UI was
+    built this pass (none previously existed beyond a bare create form) --
+    the docstatus lifecycle exists on the model and is directly usable via
+    submit()/cancel(), same as every other DocStatusMixin model in this
+    codebase, but wiring a UI for it is separate follow-up work. The
+    reference's before_submit finance-account check has no meaningful
+    Django equivalent yet either -- there's no Chart of Accounts (see
+    DEVIATIONS.md's separate, larger accounts-payable/COA gap) to check
+    against; bank_name being non-blank (already required) is the closest
+    honest substitute."""
     class LoanStatus(models.TextChoices):
         ACTIVE   = 'active',   'Active'
         CLOSED   = 'closed',   'Closed'
@@ -591,6 +604,15 @@ class UsedVehicleFinanceLoan(models.Model):
             if self.disbursement_amount > self.loan_amount:
                 raise ValidationError({
                     'disbursement_amount': f'Cannot exceed the sanctioned loan amount (₹{self.loan_amount}).'
+                })
+        # Reference's before_save guard also caps disbursement against the
+        # linked Sale's balance_amount, not just loan_amount -- disbursing
+        # more than what's actually still owed on the sale is wrong even if
+        # it's within the sanctioned loan amount.
+        if self.disbursement_amount is not None and self.sale_id:
+            if self.disbursement_amount > self.sale.balance_amount:
+                raise ValidationError({
+                    'disbursement_amount': f"Cannot exceed the sale's outstanding balance (₹{self.sale.balance_amount})."
                 })
 
     def save(self, *args, **kwargs):

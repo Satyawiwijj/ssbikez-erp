@@ -156,7 +156,8 @@ class UsedVehicleFinanceLoanDisbursementCapTests(TestCase):
         used_model = UsedVehicleModel.objects.create(code='UVM-LOAN', manufacturer=manufacturer, used_vehicle_name='Loan Test Model', sub_group=sub_group)
         register_no = UsedVehicleRegisterNo.objects.create(registration_no='UV-LOAN-001', used_vehicle=used_model)
         self.sale = UsedVehicleSale.objects.create(
-            customer=customer, delivery_date='2026-08-05', sale_amount=Decimal('60000'), vehicle_number=register_no,
+            customer=customer, delivery_date='2026-08-05', sale_amount=Decimal('60000'),
+            balance_amount=Decimal('60000'), vehicle_number=register_no,
         )
 
     def test_disbursement_exceeding_loan_amount_is_rejected(self):
@@ -181,6 +182,63 @@ class UsedVehicleFinanceLoanDisbursementCapTests(TestCase):
             sale=self.sale, bank_name='Test Bank', loan_amount=Decimal('50000'),
         )
         self.assertIsNone(loan.disbursement_amount)
+
+    def test_disbursement_exceeding_sale_balance_is_rejected(self):
+        # DEVIATIONS.md: the reference's before_save guard also caps
+        # disbursement against the linked Sale's balance_amount, not just
+        # loan_amount -- disbursing more than what's actually still owed on
+        # the sale is wrong even if it's within the sanctioned loan amount.
+        from used_vehicles.models import UsedVehicleFinanceLoan
+        self.sale.balance_amount = Decimal('40000')
+        self.sale.save(update_fields=['balance_amount'])
+        loan = UsedVehicleFinanceLoan(
+            sale=self.sale, bank_name='Test Bank', loan_amount=Decimal('50000'), disbursement_amount=Decimal('45000'),
+        )
+        with self.assertRaises(ValidationError):
+            loan.save()
+
+    def test_disbursement_within_sale_balance_is_accepted(self):
+        from used_vehicles.models import UsedVehicleFinanceLoan
+        self.sale.balance_amount = Decimal('40000')
+        self.sale.save(update_fields=['balance_amount'])
+        loan = UsedVehicleFinanceLoan.objects.create(
+            sale=self.sale, bank_name='Test Bank', loan_amount=Decimal('50000'), disbursement_amount=Decimal('35000'),
+        )
+        loan.refresh_from_db()
+        self.assertEqual(loan.disbursement_amount, Decimal('35000'))
+
+
+class UsedVehicleFinanceLoanSubmittableTests(TestCase):
+    """DEVIATIONS.md: reference's Used Vehicle Sales Finance is
+    is_submittable=1; UsedVehicleFinanceLoan was a plain models.Model with
+    no Draft/Submitted/Cancelled lifecycle at all."""
+
+    def setUp(self):
+        self.user = User.objects.create_superuser(username='loan_submit_admin', email='loansubmit@example.com', password='Test-Pass-123!')
+        customer = Customer.objects.create(full_name='UV Loan Submit Customer', phone='6000000020')
+        manufacturer = ManufacturingCompany.objects.create(name='Loan Submit Manufacturer')
+        sub_group = UsedVehicleSubGroup.objects.create(name='Loan Submit Sub Group')
+        used_model = UsedVehicleModel.objects.create(code='UVM-LOANSUB', manufacturer=manufacturer, used_vehicle_name='Loan Submit Model', sub_group=sub_group)
+        register_no = UsedVehicleRegisterNo.objects.create(registration_no='UV-LOANSUB-001', used_vehicle=used_model)
+        self.sale = UsedVehicleSale.objects.create(
+            customer=customer, delivery_date='2026-08-05', sale_amount=Decimal('60000'), vehicle_number=register_no,
+        )
+
+    def test_new_loan_starts_as_draft(self):
+        from used_vehicles.models import UsedVehicleFinanceLoan
+        loan = UsedVehicleFinanceLoan.objects.create(sale=self.sale, bank_name='Test Bank', loan_amount=Decimal('50000'))
+        self.assertEqual(loan.docstatus, UsedVehicleFinanceLoan.DocStatus.DRAFT)
+
+    def test_submit_then_cancel(self):
+        from used_vehicles.models import UsedVehicleFinanceLoan
+        loan = UsedVehicleFinanceLoan.objects.create(sale=self.sale, bank_name='Test Bank', loan_amount=Decimal('50000'))
+        loan.submit(self.user)
+        loan.refresh_from_db()
+        self.assertEqual(loan.docstatus, UsedVehicleFinanceLoan.DocStatus.SUBMITTED)
+
+        loan.cancel(self.user)
+        loan.refresh_from_db()
+        self.assertEqual(loan.docstatus, UsedVehicleFinanceLoan.DocStatus.CANCELLED)
 
 
 from used_vehicles.models import ManufacturingCompany as _ManufacturingCompany, UsedVehicleModel as _UsedVehicleModel
