@@ -699,3 +699,59 @@ class UsedVehiclePurchaseInvoiceGrandTotalRecomputeTests(TestCase):
         invoice.recompute_totals()
         invoice.refresh_from_db()
         self.assertEqual(invoice.grand_total, Decimal('50000'))
+
+
+class VehicleTransferMasterTests(TestCase):
+    """Tier 9 deep-parity-walk build-out: 'Vehicle Transfer Master' -- records
+    transferring a used vehicle to a dealer or the dealership's own purchase
+    (docs/audit/TIER9_DEEP_PARITY_FINDINGS.md)."""
+
+    def setUp(self):
+        self.user = User.objects.create_superuser(username='vtm_admin', email='vtmadmin@example.com', password='Test-Pass-123!')
+        manufacturer = ManufacturingCompany.objects.create(name='VTM Manufacturer')
+        sub_group = UsedVehicleSubGroup.objects.create(name='VTM Sub Group')
+        model = UsedVehicleModel.objects.create(
+            code='UVM-VTM', manufacturer=manufacturer, used_vehicle_name='VTM Model', sub_group=sub_group,
+        )
+        self.register_no = UsedVehicleRegisterNo.objects.create(
+            registration_no='VTM-REG-0001', used_vehicle=model, chassis_no='VTMCH0001', engine_no='VTMEN0001'
+        )
+
+    def test_own_purchase_naming_series_and_auto_fill(self):
+        from used_vehicles.models import VehicleTransferMaster
+        transfer = VehicleTransferMaster.objects.create(
+            date='2026-01-15', registration_number=self.register_no,
+            transfer_to=VehicleTransferMaster.TransferTo.OWN_PURCHASE,
+        )
+        self.assertEqual(transfer.naming_series, 'VEH-TRAN-PUR-')
+        self.assertEqual(transfer.chasis_number, 'VTMCH0001')
+        self.assertEqual(transfer.engine_number, 'VTMEN0001')
+        self.assertIsNone(transfer.dealer_name)
+
+    def test_dealer_transfer_naming_series_and_dealer_cleared_on_own_purchase(self):
+        from used_vehicles.models import VehicleTransferMaster
+        customer = Customer.objects.create(full_name='VTM Dealer Customer', phone='9000000030')
+        transfer = VehicleTransferMaster.objects.create(
+            date='2026-01-15', registration_number=self.register_no,
+            transfer_to=VehicleTransferMaster.TransferTo.DEALER, dealer_name=customer,
+        )
+        self.assertEqual(transfer.naming_series, 'VEH-TRAN-DEALER-')
+        self.assertEqual(transfer.dealer_name, customer)
+
+        transfer.transfer_to = VehicleTransferMaster.TransferTo.OWN_PURCHASE
+        transfer.save()
+        transfer.refresh_from_db()
+        self.assertIsNone(transfer.dealer_name)
+
+    def test_submit_and_amend(self):
+        from used_vehicles.models import VehicleTransferMaster
+        transfer = VehicleTransferMaster.objects.create(
+            date='2026-01-15', registration_number=self.register_no,
+            transfer_to=VehicleTransferMaster.TransferTo.OWN_PURCHASE,
+        )
+        transfer.submit(self.user)
+        self.assertEqual(transfer.docstatus, VehicleTransferMaster.DocStatus.SUBMITTED)
+        transfer.cancel(self.user)
+        amended = transfer.amend()
+        self.assertEqual(amended.amended_from_id, transfer.pk)
+        self.assertEqual(amended.docstatus, VehicleTransferMaster.DocStatus.DRAFT)

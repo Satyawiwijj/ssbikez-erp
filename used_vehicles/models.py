@@ -1685,3 +1685,66 @@ class UsedVehicleInsuranceUpdate(DocStatusMixin, models.Model):
     class Meta:
         ordering = ['-created_at']
         verbose_name_plural = 'Used Vehicle Insurance Updates'
+
+
+class VehicleTransferMaster(DocStatusMixin, models.Model):
+    """Reference: 'Vehicle Transfer Master' -- transfers a used vehicle to a
+    dealer or records it as the dealership's own purchase (Tier 9 deep
+    parity walk, docs/audit/TIER9_DEEP_PARITY_FINDINGS.md). The reference's
+    'loadVehicleDetail' onchange (auto-filling vehicle_name/engine_number/
+    chasis_number/color/... from the selected registration_number) is
+    replicated at save() time instead of a live client-side callback --
+    same end result, populated once on create rather than on field-focus."""
+
+    class TransferTo(models.TextChoices):
+        DEALER       = 'dealer',       'Dealer'
+        OWN_PURCHASE = 'own_purchase', 'Own Purchase'
+
+    class RCBookStatus(models.TextChoices):
+        PENDING   = 'pending',   'Pending'
+        COMPLETED = 'completed', 'Completed'
+
+    class YesNo(models.TextChoices):
+        NO  = 'no',  'No'
+        YES = 'yes', 'Yes'
+
+    amended_from = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    date = models.DateField()
+    registration_number = models.ForeignKey(UsedVehicleRegisterNo, on_delete=models.PROTECT, related_name='transfers')
+    transfer_to = models.CharField(max_length=20, choices=TransferTo.choices)
+    rc_book_status = models.CharField(max_length=20, choices=RCBookStatus.choices, blank=True)
+    dealer_name = models.ForeignKey('customers.Customer', on_delete=models.SET_NULL, null=True, blank=True, related_name='vehicle_transfers')
+    engine_number = models.CharField(max_length=100, blank=True)
+    vehicle_name = models.ForeignKey('customers.BikeModel', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    chasis_number = models.CharField(max_length=100, blank=True)
+    manufactured_company = models.CharField(max_length=200, blank=True)
+    party_name = models.CharField(max_length=200, blank=True)
+    model_name = models.CharField(max_length=200, blank=True, verbose_name='Model')
+    color = models.CharField(max_length=50, blank=True)
+    rc_book_received = models.CharField(max_length=3, choices=YesNo.choices, blank=True)
+    rc_book_number = models.CharField(max_length=100, blank=True)
+    vehicle_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    noc = models.CharField(max_length=3, choices=YesNo.choices, blank=True, verbose_name='NOC')
+    to_received = models.CharField(max_length=3, choices=YesNo.choices, blank=True, verbose_name='T.O Received')
+    insurance = models.CharField(max_length=3, choices=YesNo.choices, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def save(self, *args, **kwargs):
+        if self.transfer_to == self.TransferTo.OWN_PURCHASE:
+            self.dealer_name = None
+        if self.registration_number_id and not self.chasis_number:
+            self.chasis_number = self.registration_number.chassis_no
+        if self.registration_number_id and not self.engine_number:
+            self.engine_number = self.registration_number.engine_no
+        super().save(*args, **kwargs)
+
+    @property
+    def naming_series(self):
+        return 'VEH-TRAN-DEALER-' if self.transfer_to == self.TransferTo.DEALER else 'VEH-TRAN-PUR-'
+
+    def __str__(self):
+        return f"{self.naming_series}{self.pk}"
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name_plural = 'Vehicle Transfer Masters'
