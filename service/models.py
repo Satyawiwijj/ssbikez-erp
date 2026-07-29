@@ -1054,6 +1054,7 @@ class WaterWashDone(DocStatusMixin, models.Model):
 
 class BayInCreation(DocStatusMixin, models.Model):
     job_card     = models.ForeignKey(JobCard, on_delete=models.PROTECT, related_name='bay_in_entries')
+    branch       = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     mechanic     = models.ForeignKey(
         'masters.Supplier', on_delete=models.SET_NULL, null=True, blank=True,
         related_name='bay_in_entries', help_text='Filtered to supplier_group=Labor'
@@ -1074,6 +1075,7 @@ class BayInCreation(DocStatusMixin, models.Model):
 
 class BayOutCreation(DocStatusMixin, models.Model):
     job_card     = models.ForeignKey(JobCard, on_delete=models.PROTECT, related_name='bay_out_entries')
+    branch       = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     mechanic     = models.ForeignKey(
         'masters.Supplier', on_delete=models.SET_NULL, null=True, blank=True,
         related_name='bay_out_entries'
@@ -1117,6 +1119,7 @@ class OutworkEntryIssue(DocStatusMixin, models.Model):
         NO  = 'no',  'No'
 
     job_card    = models.ForeignKey(JobCard, on_delete=models.PROTECT, related_name='outwork_issues')
+    branch      = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     vendor_name = models.ForeignKey('masters.Supplier', on_delete=models.PROTECT, related_name='outwork_issues')
     godown      = models.ForeignKey('masters.Warehouse', on_delete=models.SET_NULL, null=True, blank=True, related_name='outwork_issues')
     gate_pass   = models.CharField(max_length=5, choices=GatePass.choices, blank=True)
@@ -1176,6 +1179,7 @@ class OutworkEntryReturn(DocStatusMixin, models.Model):
 
     outwork_issue     = models.ForeignKey(OutworkEntryIssue, on_delete=models.PROTECT, related_name='returns')
     job_card          = models.ForeignKey(JobCard, on_delete=models.PROTECT, related_name='outwork_returns')
+    branch            = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     rework            = models.BooleanField(default=False)
     payment_type      = models.CharField(max_length=20, choices=PaymentType.choices, blank=True)
     supplier          = models.ForeignKey('masters.Supplier', on_delete=models.SET_NULL, null=True, blank=True, related_name='outwork_returns')
@@ -1238,6 +1242,7 @@ class OutworkReturnSpareItem(models.Model):
 
 class LaborChargesAlteration(DocStatusMixin, models.Model):
     job_card      = models.ForeignKey(JobCard, on_delete=models.PROTECT, related_name='labor_alterations')
+    branch        = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     labours_name  = models.ForeignKey(
         'masters.Supplier', on_delete=models.SET_NULL, null=True, blank=True,
         related_name='labor_alterations', verbose_name='Labour Name (Spares Used Mechanic)'

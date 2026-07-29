@@ -395,6 +395,7 @@ class RegpayCreation(DocStatusMixin, models.Model):
     9a restructures it into a real header + RegpayCreationItem child table,
     moving vehicle_type onto each row per the reference's actual placement."""
     registration_area   = models.ForeignKey(RegistrationArea, on_delete=models.SET_NULL, null=True, blank=True, related_name='regpay_creations')
+    branch               = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     supplier            = models.ForeignKey('masters.Supplier', on_delete=models.SET_NULL, null=True, blank=True, related_name='regpay_creations')
     transaction_charges = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
     total_amount        = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True, help_text='Sum of item row amounts')
@@ -442,6 +443,7 @@ class RegpayCreationItem(models.Model):
 class NumberOrderEntryCreation(DocStatusMixin, models.Model):
     sales_order      = models.ForeignKey('sales.VehicleSalesOrder', on_delete=models.PROTECT, related_name='number_order_entries')
     agent            = models.ForeignKey('masters.Supplier', on_delete=models.PROTECT, related_name='number_order_entries')
+    branch           = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     registration_area = models.ForeignKey(RegistrationArea, on_delete=models.SET_NULL, null=True, blank=True, related_name='number_order_entries')
     application_type = models.CharField(max_length=20, default='NB')
     chassis_no       = models.CharField(max_length=100, blank=True)
@@ -462,6 +464,7 @@ class NumberReceiptEntryCreation(DocStatusMixin, models.Model):
         CASH = 'cash', 'Cash'
 
     order_entry  = models.ForeignKey(NumberOrderEntryCreation, on_delete=models.PROTECT, related_name='receipt_entries')
+    branch       = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     agent        = models.ForeignKey('masters.Supplier', on_delete=models.PROTECT, related_name='number_receipt_entries')
     payment_type = models.CharField(max_length=10, choices=PaymentType.choices, blank=True)
     rate         = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True, validators=[MinValueValidator(0)])

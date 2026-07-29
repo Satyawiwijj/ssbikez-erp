@@ -387,6 +387,22 @@ class BackfillRtoGstAmountsMigrationTests(TransactionTestCase):
         old_apps = executor.loader.project_state(self.migrate_from).apps
         OldNumberReceiptEntryCreation = old_apps.get_model('rto', 'NumberReceiptEntryCreation')
 
+        # This test physically rewinds the 'rto' app's DB schema mid-run via
+        # a raw MigrationExecutor. It must be restored to the latest
+        # migration state before this setUp() returns -- both so this
+        # test's own assertions (which query through the current, fully-
+        # migrated model classes) see a schema those classes actually
+        # match, and so every later test in the run that touches an rto
+        # table added/changed after migrate_to doesn't break with "no such
+        # column" (TransactionTestCase only truncates data between tests,
+        # it doesn't restore schema on its own). Wrapped in addCleanup too
+        # as a safety net in case a later step raises before reaching the
+        # final migrate() call below.
+        def _restore_latest_schema():
+            executor.loader.build_graph()
+            executor.migrate(executor.loader.graph.leaf_nodes('rto'))
+        self.addCleanup(_restore_latest_schema)
+
         # Simulate a real historical Submitted document from before Task 2's
         # fix: cgst/sgst stored as percentages (not the new amount fields,
         # which don't exist yet at this point in history), total computed
@@ -398,6 +414,15 @@ class BackfillRtoGstAmountsMigrationTests(TransactionTestCase):
 
         executor.loader.build_graph()
         executor.migrate(self.migrate_to)
+        # migrate_to (0010) is where the backfill under test completes, but
+        # any migrations added after it (e.g. later columns unrelated to
+        # this backfill) still need to be replayed before the test body
+        # runs, since the test body queries through the current live model
+        # classes, not the historical ones. Those later migrations don't
+        # touch cgst_amount/sgst_amount/igst_amount, so this doesn't affect
+        # what's under test.
+        executor.loader.build_graph()
+        executor.migrate(executor.loader.graph.leaf_nodes('rto'))
 
     def test_backfill_produces_nonzero_gst_amounts_matching_historical_total(self):
         doc = _NumberReceiptEntryCreation.objects.get(pk=self.old_row_pk)

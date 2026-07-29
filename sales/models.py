@@ -1020,6 +1020,7 @@ class VehicleAllotment(models.Model):
         on_delete=models.PROTECT,
         related_name='allotments'
     )
+    branch         = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     allotted_by    = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,

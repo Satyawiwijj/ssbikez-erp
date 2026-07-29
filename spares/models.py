@@ -730,6 +730,7 @@ class SparesIssueAlteration(models.Model):
     mechanic = models.ForeignKey(
         Supplier, on_delete=models.SET_NULL, null=True, blank=True, related_name='spares_issue_alterations'
     )
+    branch = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     quotation_no = models.CharField(max_length=100, blank=True)
     indivitual = models.BooleanField(default=True, verbose_name='Individual Discount')
     common_discount = models.IntegerField(default=0, blank=True, verbose_name='Common Discount')

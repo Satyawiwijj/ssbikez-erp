@@ -155,6 +155,50 @@ spot-review, and was reverted rather than committed — see
 `docs/audit/TIER9B_MAIN_NAV_FINDINGS.md` for the full methodology note on where automation was and
 wasn't trustworthy.
 
+**Correction 2026-07-29 — "Used Vehicle Spares Issue" was already covered, the new doctype built for
+it was a genuine duplicate**: while manually reviewing `Spares Issue Alteration`, found that
+`spares.SparesIssueAlteration` already has a `used_vehicle_job_card` FK alongside its new-vehicle
+`job_card` FK, a `clean()` validator enforcing exactly one is set, and is fully wired into real
+views/forms (`spares/views.py`, `spares/forms.py`) — this is the reference's "Used Vehicle Spares
+Issue" capability, already built, just not checked in the right app during the original Tier 9b
+pass (only `used_vehicles/models.py` was searched, not `spares/models.py`). The
+`used_vehicles.UsedVehicleSparesIssue`/`UsedVehicleSparesIssueItem` doctype built earlier the same
+day was a genuine duplicate — removed (0 real rows ever existed, migration cleanly reverses the
+table creation), and `PARITY_MATRIX.csv`'s 33 rows for this doctype corrected to point at
+`spares.SparesIssueAlteration` instead (25 Match, the rest genuinely Missing/N/A). This is exactly
+the kind of mistake this audit's own discipline exists to catch — recorded here rather than quietly
+fixed, since the earlier "Fixed" claim in this file and in `PARITY_SIGNOFF.md` was wrong and needed
+correcting, not just superseding.
+
+**18 more `PARITY_MATRIX.csv` rows fixed 2026-07-29 — a recurring `branch` gap**: manual review of
+`Outwork Entry Return`/`Spares Issue Alteration`/`Exchange Vehicle Dealer` surfaced the same missing
+`branch` field pattern already seen on `New Vehicle Delivery Note` and `Exchange Vehicle Master`.
+Checked every Tier 9b doctype's CSV rows for a `branch`-field gap and added it to every genuinely
+branch-scoped transaction document missing it: `Bay In/Out Creation`, `Labor Charges Alteration`,
+`Outwork Entry Issue`/`Return`, `Spares Issue Alteration`, `Sales Finance` (`billing.FinanceLoan`),
+`Vehicle Allotment`, `Used Vehicle Bay In/Out`, `Used Vehicle Job Card`, `Used Vehicle Labor Charge`,
+`Used Vehicle Outwork Entry Issue`/`Return`, `Used Vehicle Service Invoice`,
+`Number Order/Receipt Entry Creation`, `Regpay Creation`. Deliberately *not* added to
+`Vehicle Service Master` (a per-model catalog shared across all branches, not a per-branch
+transaction — adding `branch` there would be semantically wrong) or type-master doctypes like
+`AMC Types`/`RSA Types`/`Warranty Type` for the same reason. All additive/nullable, no
+existing-data migration risk.
+
+**A real pre-existing test-isolation bug surfaced (and fixed) by the `branch` migration above**:
+adding `branch` to `rto.NumberReceiptEntryCreation` broke
+`rto/tests.py::BackfillRtoGstAmountsMigrationTests`, which uses a raw `MigrationExecutor` to
+physically rewind the `rto` app's DB schema to migration 0007 and replay forward only to 0010 (to
+test a historical data-backfill migration in isolation), but never restored the schema to the
+latest migration state afterward. This was a real, previously-silent bug — this test always left
+the shared test DB's `rto` schema stuck at the 0010 shape, breaking any query through the current
+(fully-migrated) model classes made by this test itself or by any later test in the same run that
+touched an `rto` table changed after 0010. Nothing had triggered it before because no migration
+after 0010 had touched a column this test's own assertions read. Fixed by migrating forward to the
+latest schema at the end of `setUp()` (after the backfill-under-test completes, since later
+migrations don't touch the `cgst_amount`/`sgst_amount`/`igst_amount` fields being verified) plus an
+`addCleanup` safety net. Verified: `BackfillRtoGstAmountsMigrationTests` and the full `rto` app
+suite both pass in isolation and as part of the full run.
+
 **Not real gaps, recorded for completeness**: Sales Search / Service Search / Spares Search /
 Generate Service GST are reference UI search/report screens, not data-carrying doctypes — no Django
 model is the correct answer, same category as the already-excluded Excel to PDF Converter and Bulk

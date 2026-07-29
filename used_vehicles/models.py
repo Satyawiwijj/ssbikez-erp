@@ -904,6 +904,7 @@ class UsedVehicleJobCard(DocStatusMixin, models.Model):
         INVOICED         = 'invoiced',         'Invoiced'
 
     register_no          = models.ForeignKey(UsedVehicleRegisterNo, on_delete=models.PROTECT, related_name='job_cards')
+    branch               = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     service_advisor      = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='used_vehicle_job_cards_as_advisor')
     km                   = models.IntegerField(default=0, blank=True)
     customer_name        = models.CharField(max_length=200, blank=True)
@@ -947,6 +948,7 @@ def _advance_used_vehicle_job_card_status(job_card, new_status):
 
 class UsedVehicleBayIn(DocStatusMixin, models.Model):
     job_card     = models.ForeignKey(UsedVehicleJobCard, on_delete=models.PROTECT, related_name='bay_in_entries')
+    branch       = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     mechanic     = models.ForeignKey('masters.Supplier', on_delete=models.SET_NULL, null=True, blank=True, related_name='used_vehicle_bay_in_entries')
     vehicle_name = models.CharField(max_length=200, blank=True)
     register_no  = models.CharField(max_length=50, blank=True)
@@ -964,6 +966,7 @@ class UsedVehicleBayIn(DocStatusMixin, models.Model):
 
 class UsedVehicleBayOut(DocStatusMixin, models.Model):
     job_card       = models.ForeignKey(UsedVehicleJobCard, on_delete=models.PROTECT, related_name='bay_out_entries')
+    branch         = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     mechanic       = models.ForeignKey('masters.Supplier', on_delete=models.SET_NULL, null=True, blank=True, related_name='used_vehicle_bay_out_entries')
     vehicle_name   = models.CharField(max_length=200, blank=True)
     vehicle_number = models.CharField(max_length=50, blank=True)
@@ -1047,6 +1050,7 @@ class UsedVehicleOutworkEntryIssue(DocStatusMixin, models.Model):
         NO  = 'no',  'No'
 
     job_card    = models.ForeignKey(UsedVehicleJobCard, on_delete=models.PROTECT, related_name='outwork_issues')
+    branch      = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     vendor_name = models.ForeignKey('masters.Supplier', on_delete=models.PROTECT, related_name='used_vehicle_outwork_issues')
     godown      = models.ForeignKey('masters.Warehouse', on_delete=models.SET_NULL, null=True, blank=True, related_name='used_vehicle_outwork_issues')
     gate_pass   = models.CharField(max_length=5, choices=GatePass.choices, blank=True)
@@ -1101,6 +1105,7 @@ class UsedVehicleOutworkEntryReturn(DocStatusMixin, models.Model):
 
     outwork_issue  = models.ForeignKey(UsedVehicleOutworkEntryIssue, on_delete=models.PROTECT, related_name='returns')
     job_card       = models.ForeignKey(UsedVehicleJobCard, on_delete=models.PROTECT, related_name='outwork_returns')
+    branch         = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     rework         = models.BooleanField(default=False)
     payment_type   = models.CharField(max_length=20, choices=PaymentType.choices, blank=True)
     supplier       = models.ForeignKey('masters.Supplier', on_delete=models.SET_NULL, null=True, blank=True, related_name='used_vehicle_outwork_returns')
@@ -1146,6 +1151,7 @@ class UsedVehicleOutworkReturnDetail(models.Model):
 
 class UsedVehicleLaborCharge(DocStatusMixin, models.Model):
     job_card     = models.ForeignKey(UsedVehicleJobCard, on_delete=models.PROTECT, related_name='labor_charges')
+    branch       = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     labour_name  = models.ForeignKey('masters.Supplier', on_delete=models.SET_NULL, null=True, blank=True, related_name='used_vehicle_labor_charges', verbose_name='Labor Name (Spares Used Mechanic)')
     created_at   = models.DateTimeField(auto_now_add=True)
 
@@ -1218,6 +1224,7 @@ class UsedVehicleLaborSpareItem(models.Model):
 
 class UsedVehicleServiceInvoice(DocStatusMixin, models.Model):
     job_card        = models.OneToOneField(UsedVehicleJobCard, on_delete=models.PROTECT, related_name='service_invoice')
+    branch          = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     labor_total     = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
     spares_total    = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
     outwork_total   = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
@@ -1762,53 +1769,12 @@ class VehicleTransferMaster(DocStatusMixin, models.Model):
         verbose_name_plural = 'Vehicle Transfer Masters'
 
 
-class UsedVehicleSparesIssue(DocStatusMixin, models.Model):
-    """Reference: 'Used Vehicle Spares Issue' -- issuing spares against a
-    used-vehicle job card, distinct from the spares sub-tables already
-    present under Final Inspection/Outwork/Labor Charge (those record what
-    was *used* on a specific repair step; this is the standalone
-    issue-from-stock document the reference has as its own doctype). Tier
-    9b main-nav findings, docs/audit/TIER9B_MAIN_NAV_FINDINGS.md."""
-    job_card = models.ForeignKey(UsedVehicleJobCard, on_delete=models.PROTECT, related_name='spares_issues')
-    date = models.DateField()
-    godown = models.ForeignKey('masters.Warehouse', on_delete=models.PROTECT, related_name='+', verbose_name='Godown')
-    branch = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
-    mechanic = models.ForeignKey('masters.Supplier', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
-    quotation_no = models.CharField(max_length=100, blank=True, verbose_name='Quotation No')
-    party_name = models.CharField(max_length=200, blank=True, verbose_name='Party Name')
-    job_type = models.CharField(max_length=100, default='Service', verbose_name='Job Type')
-    phone_no = models.CharField(max_length=20, blank=True, verbose_name='Phone No')
-    individual_discount = models.BooleanField(default=False, verbose_name='Individual Discount')
-    common_discount = models.DecimalField(max_digits=5, decimal_places=2, default=0, verbose_name='Common Discount')
-    total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
-    updated_total = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
-    discount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    def __str__(self):
-        return f"USED-SPARES-ISS-{self.pk} — {self.job_card}"
-
-    class Meta:
-        ordering = ['-created_at']
-        verbose_name_plural = 'Used Vehicle Spares Issues'
-
-
-class UsedVehicleSparesIssueItem(models.Model):
-    issue = models.ForeignKey(UsedVehicleSparesIssue, on_delete=models.CASCADE, related_name='items')
-    item_code = models.ForeignKey('customers.BikeModel', on_delete=models.PROTECT, related_name='+', verbose_name='Item Code')
-    item_name = models.CharField(max_length=200)
-    quantity = models.IntegerField(default=0)
-    rack = models.ForeignKey('masters.Rack', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
-    bin = models.ForeignKey('masters.Bin', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
-    rate = models.DecimalField(max_digits=12, decimal_places=2, default=0)
-    total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
-    sgst = models.DecimalField(max_digits=5, decimal_places=2, default=0, verbose_name='SGST')
-    cgst = models.DecimalField(max_digits=5, decimal_places=2, default=0, verbose_name='CGST')
-    discount_percentage = models.DecimalField(max_digits=5, decimal_places=2, default=0)
-
-    def save(self, *args, **kwargs):
-        self.total = self.quantity * self.rate
-        super().save(*args, **kwargs)
-
-    def __str__(self):
-        return f"{self.item_name} x{self.quantity}"
+# NOTE: 'Used Vehicle Spares Issue' was briefly (2026-07-29) modeled here as a
+# new UsedVehicleSparesIssue/UsedVehicleSparesIssueItem doctype during the
+# Tier 9b pass, based on an incomplete check that only looked in this file.
+# It was removed the same day once spares.SparesIssueAlteration was found to
+# already cover this exact capability: it has a `used_vehicle_job_card` FK
+# (spares/models.py) alongside its new-vehicle `job_card` FK, a clean()
+# validator enforcing exactly one is set, and is fully wired into real
+# views/forms (spares/views.py, spares/forms.py) -- not a dangling field.
+# See docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for the correction record.

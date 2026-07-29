@@ -459,6 +459,7 @@ class FinanceLoan(models.Model):
         on_delete=models.PROTECT,
         related_name='loan'
     )
+    branch          = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     bank_name       = models.CharField(max_length=100)
     loan_amount     = models.DecimalField(max_digits=10, decimal_places=2)
     interest_rate   = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
