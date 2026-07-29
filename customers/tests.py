@@ -107,3 +107,15 @@ class VehicleStockCreateTests(TestCase):
         stock = VehicleStock.objects.get(chassis_no='VSCH0001')
         response = self.client.get(_reverse('customers:vehicle_stock_detail', args=[stock.pk]))
         self.assertEqual(response.status_code, 200)
+
+    def test_sub_group_round_trips_through_the_form(self):
+        # DEVIATIONS.md: masters.CustomerPrice.sub_group exists for price-list
+        # grouping but VehicleStock had no equivalent field at all.
+        response = self.client.post(_reverse('customers:vehicle_stock_create'), {
+            'bike_model': self.bike_model.pk, 'chassis_no': 'VSCH0002', 'stock_status': 'available',
+            'sub_group': 'Premium Scooter',
+        })
+        self.assertEqual(response.status_code, 302)
+        from customers.models import VehicleStock
+        stock = VehicleStock.objects.get(chassis_no='VSCH0002')
+        self.assertEqual(stock.sub_group, 'Premium Scooter')

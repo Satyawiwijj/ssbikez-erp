@@ -66,7 +66,7 @@ class VehicleStockForm(AccessibleFormMixin, forms.ModelForm):
     class Meta:
         model  = VehicleStock
         fields = ('bike_model', 'branch', 'engine_no', 'chassis_no',
-                  'color', 'stock_status', 'warehouse_location', 'purchase_date')
+                  'color', 'sub_group', 'stock_status', 'warehouse_location', 'purchase_date')
         widgets = {
             'purchase_date': forms.DateInput(attrs={'type': 'date'}),
         }

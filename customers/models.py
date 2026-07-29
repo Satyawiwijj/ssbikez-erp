@@ -98,6 +98,8 @@ class VehicleStock(models.Model):
     engine_no          = models.CharField(max_length=100, unique=True, blank=True, null=True)
     chassis_no         = models.CharField(max_length=100, unique=True, blank=True, null=True)
     color              = models.CharField(max_length=50, blank=True, null=True)
+    sub_group          = models.CharField(max_length=100, blank=True,
+                                           help_text='Matches masters.CustomerPrice.sub_group\'s free-text convention.')
     stock_status       = models.CharField(
         max_length=20,
         choices=StockStatus.choices,
