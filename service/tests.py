@@ -254,6 +254,36 @@ class ServiceEnquiryStatusHistoryTests(TestCase):
         enquiry.save()
         self.assertEqual(enquiry.status_history.count(), 0)
 
+    def test_service_invoice_tier9b_fields_round_trip(self):
+        # Tier 9b main-nav findings: Service Invoice snapshot/payment/claim
+        # fields the reference stores directly, previously entirely absent
+        # from service.ServiceInvoice. docs/audit/TIER9B_MAIN_NAV_FINDINGS.md.
+        from accounts.models import Branch, User
+        from masters.models import Account
+        from service.models import ServiceInvoice, ServiceInvoicePayment
+        advisor = User.objects.create_user(username='sinv_advisor', email='sinvadvisor@example.com', password='Test-Pass-123!')
+        job_card = _make_job_card(advisor, suffix='SINV9B')
+        branch = Branch.objects.create(branch_name='SINV9B Branch')
+        account = Account.objects.create(name='SINV9B Account')
+        invoice = ServiceInvoice.objects.create(
+            job_card=job_card, branch=branch, gst_category='Registered Regular',
+            customer_gstin='29ABCDE1234F1Z5', party_name='SINV9B Customer',
+            vehicle_no='TN01AB1234', spares_warranty=True,
+            payment_mode='bank', to_account=account, reference_no='REF-9B',
+            insurance_claim_amount=Decimal('1000'), warranty_claim_amount=Decimal('500'),
+        )
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.branch, branch)
+        self.assertEqual(invoice.customer_gstin, '29ABCDE1234F1Z5')
+        self.assertTrue(invoice.spares_warranty)
+        self.assertEqual(invoice.insurance_claim_amount, Decimal('1000'))
+
+        payment = ServiceInvoicePayment.objects.create(
+            invoice=invoice, payment_mode='cash', amount=Decimal('2000'), to_account=account,
+        )
+        self.assertEqual(invoice.service_invoice_payments.count(), 1)
+        self.assertEqual(payment.amount, Decimal('2000'))
+
     def test_status_master_is_auto_synced(self):
         # DEVIATIONS.md: reference resolves status against a configurable
         # master, not a fixed enum -- status_master is kept in sync

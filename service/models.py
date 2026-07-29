@@ -336,6 +336,43 @@ class ServiceInvoice(models.Model):
     invoice_date    = models.DateField(auto_now_add=True)
     created_at      = models.DateTimeField(auto_now_add=True)
 
+    # Tier 9b main-nav findings (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md):
+    # the reference stores these as direct snapshot/payment-tracking fields
+    # on the invoice; Django previously derived customer/vehicle info
+    # transitively through job_card -> customer_vehicle -> customer only.
+    # Added additively, all nullable/blank, no backfill risk. A change to
+    # the customer's name/GST after invoicing will no longer silently
+    # retro-change what a past invoice displays, once these snapshot
+    # fields are populated at creation time by the view layer.
+    branch = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    gst_category = models.CharField(max_length=50, blank=True)
+    customer_gstin = models.CharField(max_length=20, blank=True, verbose_name='Customer GSTIN')
+    party_name = models.CharField(max_length=200, blank=True, help_text='Customer name snapshot at invoice time')
+    mobile_no = models.CharField(max_length=20, blank=True, verbose_name='Mobile No')
+    email = models.EmailField(blank=True)
+    vehicle_name = models.CharField(max_length=200, blank=True, verbose_name='Vehicle Code')
+    vehicle_no = models.CharField(max_length=100, blank=True, verbose_name='Vehicle No')
+    chasis_no = models.CharField(max_length=100, blank=True, verbose_name='Chasis No')
+    spares_warranty = models.BooleanField(default=False, verbose_name='Spares Warranty Based Invoice')
+    # Payment tracking
+    payment_mode = models.CharField(max_length=10, blank=True, choices=[('cash', 'Cash'), ('bank', 'Bank')])
+    to_account = models.ForeignKey('masters.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='+', verbose_name='Bank Name')
+    reference_no = models.CharField(max_length=100, blank=True, verbose_name='Reference No')
+    reference_date = models.DateField(null=True, blank=True, verbose_name='Reference Date')
+    advance_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    payment_balance = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True, verbose_name='Payment Balance Amount')
+    payment_status = models.CharField(max_length=20, blank=True, default='Unpaid')
+    paid_status = models.CharField(max_length=20, blank=True, default='Pending', verbose_name='Customer Paid Status')
+    totally_paid_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    # Claims / fine / refund
+    fine_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    insurance_name = models.CharField(max_length=200, blank=True)
+    insurance_requested_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    insurance_claim_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True, verbose_name='Insurance Approved Amount')
+    warranty_claim_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    customer_refund_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    balance_refund_status = models.CharField(max_length=50, blank=True)
+
     class Meta:
         ordering = ['-created_at']
         verbose_name_plural = 'Service Invoices'
@@ -430,6 +467,23 @@ class ServiceInvoice(models.Model):
             'labor_total', 'spares_total', 'outwork_total',
             'subtotal', 'gst_amount', 'final_amount', 'discount_amount',
         ])
+
+
+class ServiceInvoicePayment(models.Model):
+    """Reference: 'Service Invoice Payment Table' -- multi-mode payment
+    receipts against one Service Invoice (a service invoice can be settled
+    across several cash/bank payments). Tier 9b main-nav findings,
+    docs/audit/TIER9B_MAIN_NAV_FINDINGS.md."""
+    invoice = models.ForeignKey(ServiceInvoice, on_delete=models.CASCADE, related_name='service_invoice_payments')
+    payment_mode = models.CharField(max_length=10, choices=[('cash', 'Cash'), ('bank', 'Bank')])
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    to_account = models.ForeignKey('masters.Account', on_delete=models.PROTECT, related_name='+', verbose_name='To Account')
+    ref_no = models.CharField(max_length=100, blank=True, verbose_name='Ref No')
+    ref_date = models.DateField(null=True, blank=True, verbose_name='Ref Date')
+    payment_done = models.BooleanField(default=False)
+
+    def __str__(self):
+        return f"{self.invoice} — {self.get_payment_mode_display()} Rs.{self.amount}"
 
 
 class LaborCharge(models.Model):
