@@ -130,6 +130,76 @@ class RBACNamespaceMiddlewareTests(TestCase):
             self.assertNotEqual(response.status_code, 403)
 
 
+class MultiRoleUnionTests(TestCase):
+    """DEVIATIONS.md: reference's User.roles is a many-to-many Table of Has
+    Role rows -- any user can hold several roles at once, effective
+    permissions being the union of all of them. accounts.User.role was a
+    single nullable FK -- a real job function spanning two ROLE_PERMISSIONS
+    buckets (e.g. both Cashier and Accounts) couldn't be modeled.
+
+    User.roles (new M2M) holds any ADDITIONAL roles beyond the legacy
+    single `role` FK, which stays the primary/backward-compatible role."""
+
+    def setUp(self):
+        # Cashier and Accounts have deliberately different, only
+        # partially-overlapping namespace lists (see ROLE_PERMISSIONS) --
+        # a real case a single role can't express.
+        self.cashier_role, _ = Role.objects.get_or_create(role_name='Cashier')
+        self.accounts_role, _ = Role.objects.get_or_create(role_name='Accounts')
+        self.user = User.objects.create_user(
+            username='multirole_user', email='multirole@example.com', password='Test-Pass-123!',
+            role=self.cashier_role,
+        )
+        self.client.force_login(self.user)
+
+    def test_single_primary_role_alone_behaves_exactly_as_before(self):
+        # No M2M roles assigned yet -- must match plain-Cashier behavior,
+        # the pre-existing single-role test above already covers this
+        # namespace-by-namespace; this just confirms effective_roles()
+        # itself returns exactly the primary role.
+        from accounts.permissions import effective_roles
+        self.assertEqual(effective_roles(self.user), {self.cashier_role})
+
+    def test_namespace_only_in_the_additional_role_becomes_reachable(self):
+        # 'sales' is in Cashier's list already; use a namespace Cashier
+        # does NOT have but Accounts also doesn't uniquely have either --
+        # pick one genuinely exclusive to a role Cashier lacks entirely.
+        # Cashier's list: billing, rto, customers, sales, vas, accounts, used_vehicles.
+        # 'spares' belongs to Spares/Floor Supervisor/etc, not Cashier or Accounts --
+        # use 'masters' instead, which Spares has but Cashier/Accounts don't; add
+        # a third role via M2M to prove the UNION, not just the primary+one-extra case.
+        spares_role, _ = Role.objects.get_or_create(role_name='Spares')
+
+        response = self.client.get(reverse('masters:supplier_list'))
+        self.assertEqual(response.status_code, 403, 'Cashier alone must not reach masters')
+
+        self.user.roles.add(spares_role)
+        response = self.client.get(reverse('masters:supplier_list'))
+        self.assertNotEqual(
+            response.status_code, 403,
+            'Adding Spares via the M2M roles field must grant its namespaces too (union)',
+        )
+
+    def test_module_permission_denial_on_one_role_is_overridden_by_another_roles_allow(self):
+        from accounts.models import ModulePermission
+        from accounts.permissions import user_can_perform
+        # Explicitly deny billing/edit for Cashier...
+        ModulePermission.objects.create(role=self.cashier_role, module='finance', can_edit=False)
+        self.assertFalse(user_can_perform(self.user, 'finance', 'edit'))
+
+        # ...but Accounts (added as a second role) has no override row, i.e.
+        # implicitly allowed -- the union must grant it.
+        self.user.roles.add(self.accounts_role)
+        self.assertTrue(user_can_perform(self.user, 'finance', 'edit'))
+
+    def test_manager_status_is_granted_if_any_effective_role_is_a_management_role(self):
+        from accounts.permissions import user_is_manager
+        self.assertFalse(user_is_manager(self.user), 'plain Cashier is not a management role')
+        manager_role, _ = Role.objects.get_or_create(role_name='Sales Manager')
+        self.user.roles.add(manager_role)
+        self.assertTrue(user_is_manager(self.user), 'Sales Manager via M2M must grant manager status')
+
+
 class LoginLockoutTests(TestCase):
     """accounts.views.login_view's brute-force lockout (round 6 finding)."""
 

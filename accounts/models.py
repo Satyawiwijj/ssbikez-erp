@@ -143,6 +143,18 @@ class User(AbstractUser):
         null=True, blank=True,
         related_name='users'
     )
+    roles  = models.ManyToManyField(
+        Role,
+        blank=True,
+        related_name='users_m2m',
+        help_text='Reference: User.roles is a Table of Has Role rows (many-to-many) -- any '
+                   'user can simultaneously hold several roles, with the effective permission '
+                   'set the union of all of them. `role` above (single FK) is kept as the '
+                   "primary/legacy role for full backward compatibility -- every existing "
+                   'single-role user keeps behaving identically. This field holds any '
+                   'ADDITIONAL roles beyond the primary one; see accounts.permissions.'
+                   'effective_roles() for how the two combine.',
+    )
     branch = models.ForeignKey(
         Branch,
         on_delete=models.SET_NULL,

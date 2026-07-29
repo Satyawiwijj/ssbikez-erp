@@ -53,11 +53,9 @@ class RolePermissionMiddleware:
         if not namespace or namespace == 'admin':
             return None
 
-        from accounts.permissions import ROLE_PERMISSIONS
+        from accounts.permissions import get_allowed_namespaces, effective_roles
 
-        role = getattr(request.user, 'role', None)
-        role_name = role.role_name if role else ''
-        allowed = ROLE_PERMISSIONS.get(role_name, [])
+        allowed = get_allowed_namespaces(request.user)
 
         if '*' in allowed:
             return None
@@ -65,10 +63,11 @@ class RolePermissionMiddleware:
             return None
 
         # Block — render branded 403
+        role_names = ', '.join(sorted(r.role_name for r in effective_roles(request.user)))
         try:
             html = render_to_string('403.html', {
                 'namespace': namespace,
-                'role_name': role_name or 'No Role',
+                'role_name': role_names or 'No Role',
             }, request=request)
         except Exception:
             html = '<h1>403 — Access Denied</h1>'

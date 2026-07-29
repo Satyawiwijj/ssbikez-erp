@@ -33,15 +33,35 @@ ROLE_PERMISSIONS = {
 ALWAYS_ALLOWED_NAMESPACES = {'admin'}
 
 
+def effective_roles(user):
+    """Every Role this user effectively holds -- the primary `user.role`
+    (legacy single FK, kept for full backward compatibility) plus any
+    additional roles in the `user.roles` many-to-many (DEVIATIONS.md:
+    reference's User.roles is a Table of Has Role rows -- any user can
+    hold several roles at once, effective permissions being the union of
+    all of them). A single-role user (the overwhelming common case, and
+    every user that existed before this field was added) has an empty
+    `roles` M2M and this returns exactly {user.role}, identical to the
+    old single-role behavior."""
+    if not user or not user.is_authenticated:
+        return set()
+    roles = set(user.roles.all())
+    if user.role_id:
+        roles.add(user.role)
+    return roles
+
+
 def get_allowed_namespaces(user):
-    """Return the list of namespaces the given user may access."""
+    """Return the list of namespaces the given user may access -- the
+    union of every effective role's namespace list."""
     if not user or not user.is_authenticated:
         return []
     if user.is_superuser:
         return ['*']
-    role = getattr(user, 'role', None)
-    role_name = role.role_name if role else ''
-    return ROLE_PERMISSIONS.get(role_name, [])
+    namespaces = set()
+    for role in effective_roles(user):
+        namespaces.update(ROLE_PERMISSIONS.get(role.role_name, []))
+    return list(namespaces)
 
 
 def user_can_access(user, namespace):
@@ -72,13 +92,14 @@ _OWNER_FIELDS = ('created_by', 'sales_executive', 'service_advisor', 'assigned_t
 
 
 def user_is_manager(user):
-    """True for superusers and roles trusted to manage everyone's records."""
+    """True for superusers and roles trusted to manage everyone's records --
+    true if ANY of the user's effective roles is a management role (union,
+    same as get_allowed_namespaces above)."""
     if not user or not user.is_authenticated:
         return False
     if user.is_superuser:
         return True
-    role = getattr(user, 'role', None)
-    return bool(role and role.role_name in MANAGEMENT_ROLES)
+    return any(role.role_name in MANAGEMENT_ROLES for role in effective_roles(user))
 
 
 def user_owns(user, obj):
@@ -124,24 +145,30 @@ def user_can_perform(user, module, action):
     True if `user` may perform `action` ('view'/'create'/'edit'/'delete')
     within `module` (a ModulePermission.MODULE_CHOICES key).
 
-    Superusers always pass. Absence of a ModulePermission row for the
-    user's role + module means "allowed" (only an explicit False on the
-    matching field narrows access) — consistent with can_see_module.
+    Superusers always pass. Absence of a ModulePermission row for a given
+    role + module means "allowed" for that role (only an explicit False
+    on the matching field narrows access) — consistent with
+    can_see_module. For a multi-role user, permission is granted if ANY
+    effective role grants it (union — same most-permissive-wins model as
+    get_allowed_namespaces/user_is_manager above): a role with no
+    override row, or an override explicitly True, wins over another role
+    that explicitly denies.
     """
     if not user or not user.is_authenticated:
         return False
     if user.is_superuser:
         return True
-    role = getattr(user, 'role', None)
-    if not role:
+    roles = effective_roles(user)
+    if not roles:
         return False
 
     from accounts.models import ModulePermission
-    override = ModulePermission.objects.filter(role=role, module=module).first()
-    if override is None:
-        return True
     field = _ACTION_FIELD.get(action, 'can_view')
-    return getattr(override, field, True)
+    for role in roles:
+        override = ModulePermission.objects.filter(role=role, module=module).first()
+        if override is None or getattr(override, field, True):
+            return True
+    return False
 
 
 def require_module_action(module, action):
