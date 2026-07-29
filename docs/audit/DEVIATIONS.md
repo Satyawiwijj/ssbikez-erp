@@ -367,3 +367,15 @@ tools) by grep and confirmed those are genuinely absent, not further mapping mis
   `FuelSupplierPayment`/its 2 child tables), `masters/migrations/0023_fuelfillpurpose.py`,
   `accounts/migrations/0021_...py`,
   `accounts/tests.py::FuelSlipVoucherPaymentChainTests`.
+
+- [x] **Add New Spares — doctype was never mapped in the original Tier 9b automated pass; already
+  fully covered by spares.SparesItem, no code changes needed** — 16 rows corrected from
+  false-Missing to `Match`/`Deviation`: `category`/`spare_category`→`category`,
+  `hsn_code`→`hsn_sac`, `item_code`/`item_name`/`part_number`/`brand`/`uom`/`item_group` all
+  match directly, `rack_bin_details`→`rack_bins` (`ItemRackBin.related_name`). `disable`
+  (semantic inverse of the existing `is_active`) and `naming_series`/`gst` (already covered —
+  `item_code` auto-generates a `SP-#####` series in `save()`; GST is already split into more
+  precise `cgst`/`sgst` fields) recorded as `Deviation`. Two real gaps remain genuinely open,
+  documented not built: `helmet_rate`/`helmet_code`/`helmet_name` — the reference form appears to
+  double as a helmet-catalog entry point, a distinct concern from generic spares that would
+  conflate two unrelated masters if force-added to `SparesItem`.

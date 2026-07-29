@@ -103,27 +103,27 @@ Ssbikez,AMC,amended_from,Link,no,Amended From,vas,AMCPackage,docstatus/amended_f
 Ssbikez,Add AMC Stock,column_break_mswd,Column Break,no,,,,,,
 Ssbikez,Add AMC Stock,column_break_zjyz,Column Break,no,,,,,,
 Ssbikez,Add AMC Stock,section_break_ziaz,Section Break,no,,,,,,
-Ssbikez,Add New Spares,disable,Check,no,Disable,n/a,,,Missing,"No dedicated Django model identified for ""Add New Spares"" (confirmed by app-wide grep) -- see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md"
+Ssbikez,Add New Spares,disable,Check,no,Disable,spares,SparesItem,,Deviation,2026-07-29 Tier 9b re-review: semantic inverse of the existing is_active field (disable=True == is_active=False)
 Ssbikez,Add New Spares,section_break_fmg7p,Section Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
-Ssbikez,Add New Spares,category,Select,yes,Category,n/a,,,Missing,"No dedicated Django model identified for ""Add New Spares"" (confirmed by app-wide grep) -- see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md"
-Ssbikez,Add New Spares,brand,Data,no,Brand,n/a,,,Missing,"No dedicated Django model identified for ""Add New Spares"" (confirmed by app-wide grep) -- see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md"
-Ssbikez,Add New Spares,hsn_code,Link,yes,HSN Code,n/a,,,Missing,"No dedicated Django model identified for ""Add New Spares"" (confirmed by app-wide grep) -- see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md"
-Ssbikez,Add New Spares,helmet_rate,Currency,no,Helmet Rate,n/a,,,Missing,"No dedicated Django model identified for ""Add New Spares"" (confirmed by app-wide grep) -- see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md"
+Ssbikez,Add New Spares,category,Select,yes,Category,spares,SparesItem,category,Match,spares.SparesItem.category (2026-07-29 Tier 9b re-review: doctype was never mapped in the original automated pass -- corrected)
+Ssbikez,Add New Spares,brand,Data,no,Brand,spares,SparesItem,brand,Match,spares.SparesItem.brand (2026-07-29 Tier 9b re-review: doctype was never mapped in the original automated pass -- corrected)
+Ssbikez,Add New Spares,hsn_code,Link,yes,HSN Code,spares,SparesItem,hsn_sac,Match,spares.SparesItem.hsn_sac (2026-07-29 Tier 9b re-review: doctype was never mapped in the original automated pass -- corrected)
+Ssbikez,Add New Spares,helmet_rate,Currency,no,Helmet Rate,spares,SparesItem,,Missing,"2026-07-29 Tier 9b re-review: Real gap: SparesItem has no helmet-specific fields -- the reference form appears to double as a helmet-catalog entry point, a distinct concern from generic spares."
 Ssbikez,Add New Spares,column_break_cnsfd,Column Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
-Ssbikez,Add New Spares,item_code,Data,no,Item Code,n/a,,,Missing,"No dedicated Django model identified for ""Add New Spares"" (confirmed by app-wide grep) -- see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md"
-Ssbikez,Add New Spares,helmet_code,Data,no,Helmet Code,n/a,,,Missing,"No dedicated Django model identified for ""Add New Spares"" (confirmed by app-wide grep) -- see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md"
-Ssbikez,Add New Spares,part_number,Data,no,Part Number,n/a,,,Missing,"No dedicated Django model identified for ""Add New Spares"" (confirmed by app-wide grep) -- see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md"
-Ssbikez,Add New Spares,naming_series,Select,no,Naming Series,n/a,,,Missing,"No dedicated Django model identified for ""Add New Spares"" (confirmed by app-wide grep) -- see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md"
+Ssbikez,Add New Spares,item_code,Data,no,Item Code,spares,SparesItem,item_code,Match,spares.SparesItem.item_code (2026-07-29 Tier 9b re-review: doctype was never mapped in the original automated pass -- corrected)
+Ssbikez,Add New Spares,helmet_code,Data,no,Helmet Code,spares,SparesItem,,Missing,2026-07-29 Tier 9b re-review: Real gap: same helmet-catalog overlap as helmet_rate.
+Ssbikez,Add New Spares,part_number,Data,no,Part Number,spares,SparesItem,part_number,Match,spares.SparesItem.part_number (2026-07-29 Tier 9b re-review: doctype was never mapped in the original automated pass -- corrected)
+Ssbikez,Add New Spares,naming_series,Select,no,Naming Series,spares,SparesItem,,Deviation,"2026-07-29 Tier 9b re-review: item_code is already auto-generated (SP-##### series) in save(), no separate naming-series field needed"
 Ssbikez,Add New Spares,column_break_utqmd,Column Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
-Ssbikez,Add New Spares,item_name,Data,no,Item Name,n/a,,,Missing,"No dedicated Django model identified for ""Add New Spares"" (confirmed by app-wide grep) -- see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md"
-Ssbikez,Add New Spares,spare_category,Link,no,Spare Category,n/a,,,Missing,"No dedicated Django model identified for ""Add New Spares"" (confirmed by app-wide grep) -- see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md"
-Ssbikez,Add New Spares,helmet_name,Data,no,Helmet Name,n/a,,,Missing,"No dedicated Django model identified for ""Add New Spares"" (confirmed by app-wide grep) -- see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md"
+Ssbikez,Add New Spares,item_name,Data,no,Item Name,spares,SparesItem,item_name,Match,spares.SparesItem.item_name (2026-07-29 Tier 9b re-review: doctype was never mapped in the original automated pass -- corrected)
+Ssbikez,Add New Spares,spare_category,Link,no,Spare Category,spares,SparesItem,category,Match,spares.SparesItem.category (2026-07-29 Tier 9b re-review: doctype was never mapped in the original automated pass -- corrected)
+Ssbikez,Add New Spares,helmet_name,Data,no,Helmet Name,spares,SparesItem,,Missing,2026-07-29 Tier 9b re-review: Real gap: same helmet-catalog overlap as helmet_rate.
 Ssbikez,Add New Spares,column_break_enw6p,Column Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
-Ssbikez,Add New Spares,uom,Link,yes,UOM,n/a,,,Missing,"No dedicated Django model identified for ""Add New Spares"" (confirmed by app-wide grep) -- see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md"
-Ssbikez,Add New Spares,gst,Int,no,GST,n/a,,,Missing,"No dedicated Django model identified for ""Add New Spares"" (confirmed by app-wide grep) -- see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md"
-Ssbikez,Add New Spares,item_group,Data,no,Item Group,n/a,,,Missing,"No dedicated Django model identified for ""Add New Spares"" (confirmed by app-wide grep) -- see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md"
+Ssbikez,Add New Spares,uom,Link,yes,UOM,spares,SparesItem,uom,Match,spares.SparesItem.uom (2026-07-29 Tier 9b re-review: doctype was never mapped in the original automated pass -- corrected)
+Ssbikez,Add New Spares,gst,Int,no,GST,spares,SparesItem,,Deviation,"2026-07-29 Tier 9b re-review: Django splits GST into separate cgst/sgst fields (sgst/cgst on SparesItem) -- more precise than a single combined percentage, not a gap"
+Ssbikez,Add New Spares,item_group,Data,no,Item Group,spares,SparesItem,item_group,Match,spares.SparesItem.item_group (2026-07-29 Tier 9b re-review: doctype was never mapped in the original automated pass -- corrected)
 Ssbikez,Add New Spares,section_break_s5ecq,Section Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
-Ssbikez,Add New Spares,rack_bin_details,Table,no,Rack Bin Details,n/a,,,Missing,"No dedicated Django model identified for ""Add New Spares"" (confirmed by app-wide grep) -- see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md"
+Ssbikez,Add New Spares,rack_bin_details,Table,no,Rack Bin Details,spares,SparesItem,rack_bins,Match,spares.SparesItem.rack_bins (ItemRackBin.related_name) (2026-07-29 Tier 9b re-review: doctype was never mapped in the original automated pass -- corrected)
 Ssbikez,Add New Vehicle,disable,Check,no,Disable,n/a,,,Missing,"No dedicated Django model identified for ""Add New Vehicle"" (confirmed by app-wide grep) -- see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md"
 Ssbikez,Add New Vehicle,section_break_ucrfc,Section Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
 Ssbikez,Add New Vehicle,item_code,Data,yes,Item Code,n/a,,,Missing,"No dedicated Django model identified for ""Add New Vehicle"" (confirmed by app-wide grep) -- see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md"
