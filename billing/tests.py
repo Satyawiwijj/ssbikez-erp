@@ -651,6 +651,98 @@ class GeneralLedgerFilterTests(_TestCase):
         self.assertEqual(account_names, {'Sales'})
 
 
+class SubmitCancelPermissionDistinctFromEditTests(_TestCase):
+    """DEVIATIONS.md: reference's DocPerm grants submit/cancel as
+    permissions distinct from edit; every DocStatusMixin submit()/cancel()
+    action in this app was previously gated only by the same 'edit' flag
+    as an ordinary field edit."""
+
+    def setUp(self):
+        from accounts.models import Role, ModulePermission
+        self.role = Role.objects.create(role_name='Accounts')
+        # Edit is allowed, Submit is explicitly denied -- distinct flags.
+        ModulePermission.objects.create(role=self.role, module='finance', can_edit=True, can_submit=False)
+        self.user = _User.objects.create(username='no_submit_user', email='nosubmit@example.com', role=self.role)
+        self.user.set_password('Test-Pass-123!')
+        self.user.save()
+        self.client.force_login(self.user)
+        order = _make_order('SUBMITPERM1')
+        from billing.models import Invoice
+        self.invoice = Invoice.objects.create(
+            sales_order=order, invoice_number='SUBMITPERM-INV-0001', subtotal=_Decimal('10000'),
+            final_amount=_Decimal('10000'), invoice_date='2026-08-01',
+        )
+
+    def test_submit_blocked_when_can_submit_is_off_even_though_can_edit_is_on(self):
+        response = self.client.post(_reverse('billing:invoice_submit', args=[self.invoice.pk]))
+        self.assertEqual(response.status_code, 403)
+        self.invoice.refresh_from_db()
+        self.assertEqual(self.invoice.docstatus, self.invoice.DocStatus.DRAFT)
+
+
+class IfOwnerPermissionTests(_TestCase):
+    """DEVIATIONS.md: ModulePermission.if_owner was recorded on the model
+    (this pass) but never wired into any permission check -- record
+    ownership was handled by a separate, differently-scoped helper
+    (user_owns()) not connected to require_module_action at all. Uses
+    sales.VehicleSalesOrder (has a recognised owner field,
+    sales_executive) rather than Invoice, which has no owner-field
+    concept at all -- user_owns() correctly falls back to True for any
+    model with no owner field, so if_owner has nothing to restrict there."""
+
+    def setUp(self):
+        from accounts.models import Role, ModulePermission, User
+        self.role = Role.objects.create(role_name='Sales Executive')
+        ModulePermission.objects.create(role=self.role, module='sales', if_owner=True)
+        self.owner = User.objects.create(username='owner_user', email='owneruser@example.com', role=self.role)
+        self.owner.set_password('Test-Pass-123!')
+        self.owner.save()
+        self.other = User.objects.create(username='other_user', email='otheruser@example.com', role=self.role)
+        self.other.set_password('Test-Pass-123!')
+        self.other.save()
+
+        from customers.models import Customer
+        from sales.models import VehicleSalesOrder
+        customer = Customer.objects.create(full_name='If Owner Test Customer', phone='9000000700')
+        self.order = VehicleSalesOrder.objects.create(
+            customer=customer, booking_amount=_Decimal('1000'), total_amount=_Decimal('50000'),
+            sales_executive=self.owner,
+        )
+
+    def test_owner_can_perform_on_their_own_order(self):
+        from accounts.permissions import user_can_perform_on_object
+        self.assertTrue(user_can_perform_on_object(self.owner, 'sales', 'edit', self.order))
+
+    def test_non_owner_is_blocked_when_if_owner_is_set(self):
+        from accounts.permissions import user_can_perform_on_object
+        self.assertFalse(user_can_perform_on_object(self.other, 'sales', 'edit', self.order))
+
+    def test_manager_role_bypasses_if_owner(self):
+        from accounts.models import Role, User
+        from accounts.permissions import user_can_perform_on_object
+        manager_role = Role.objects.create(role_name='Sales Manager')
+        manager = User.objects.create(username='mgr_user', email='mgruser@example.com', role=manager_role)
+        self.assertTrue(
+            user_can_perform_on_object(manager, 'sales', 'edit', self.order),
+            'a management role must bypass if_owner, same as user_owns() already does for its other callers',
+        )
+
+    def test_if_owner_has_no_effect_on_a_model_with_no_owner_field(self):
+        # Invoice has no created_by/sales_executive/service_advisor/
+        # assigned_to field at all -- user_owns() falls back to True for
+        # it, so if_owner correctly has nothing to restrict there.
+        from accounts.models import ModulePermission
+        from accounts.permissions import user_can_perform_on_object
+        ModulePermission.objects.create(role=self.role, module='finance', if_owner=True)
+        order2 = _make_order('IFOWNERINV1')
+        from billing.models import Invoice
+        invoice = Invoice.objects.create(
+            sales_order=order2, invoice_number='IFOWNER-INV-0001', subtotal=_Decimal('10000'),
+            final_amount=_Decimal('10000'), invoice_date='2026-08-01',
+        )
+        self.assertTrue(user_can_perform_on_object(self.other, 'finance', 'view', invoice))
+
+
 class JournalEntryDisplayPermissionTests(_TestCase):
     """Uses the 'Accounts' role name (present in accounts.permissions.
     ROLE_PERMISSIONS with 'billing' namespace access) rather than an

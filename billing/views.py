@@ -198,9 +198,19 @@ def invoice_md_reject(request, pk):
 
 @login_required
 @require_POST
-@require_module_action('finance', 'edit')
+@require_module_action('finance', 'submit')
 def invoice_submit(request, pk):
+    from accounts.permissions import user_can_perform_on_object
     invoice = get_object_or_404(Invoice, pk=pk)
+    # Reference: DocPerm's if_owner flag restricts submit to only records
+    # the role owns -- @require_module_action above already confirmed the
+    # role can submit *something* in this module; this object-aware check
+    # additionally enforces if_owner against this specific invoice
+    # (DEVIATIONS.md: if_owner was recorded on ModulePermission but never
+    # actually wired into any permission check before this).
+    if not user_can_perform_on_object(request.user, 'finance', 'submit', invoice):
+        from django.http import HttpResponseForbidden
+        return HttpResponseForbidden('<h1>403 — Access Denied</h1><p>You may only submit invoices you own.</p>')
     if invoice.md_approval_requested and not invoice.md_approved:
         messages.error(request, 'MD approval is required before submitting this invoice.')
         return redirect('billing:invoice_detail', pk=pk)
@@ -215,7 +225,7 @@ def invoice_submit(request, pk):
 
 @login_required
 @require_POST
-@require_module_action('finance', 'edit')
+@require_module_action('finance', 'cancel')
 def invoice_cancel(request, pk):
     from accounts.permissions import user_is_manager
     invoice = get_object_or_404(Invoice, pk=pk)

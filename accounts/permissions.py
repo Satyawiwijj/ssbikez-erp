@@ -137,13 +137,19 @@ _ACTION_FIELD = {
     'create': 'can_create',
     'edit':   'can_edit',
     'delete': 'can_delete',
+    'submit': 'can_submit',
+    'cancel': 'can_cancel',
 }
 
 
 def user_can_perform(user, module, action):
     """
-    True if `user` may perform `action` ('view'/'create'/'edit'/'delete')
-    within `module` (a ModulePermission.MODULE_CHOICES key).
+    True if `user` may perform `action`
+    ('view'/'create'/'edit'/'delete'/'submit'/'cancel') within `module`
+    (a ModulePermission.MODULE_CHOICES key). Reference: DocPerm grants
+    submit/cancel as permissions distinct from edit -- previously every
+    DocStatusMixin submit()/cancel() action in this app was gated only by
+    the same 'edit' flag as an ordinary field edit.
 
     Superusers always pass. Absence of a ModulePermission row for a given
     role + module means "allowed" for that role (only an explicit False
@@ -169,6 +175,45 @@ def user_can_perform(user, module, action):
         if override is None or getattr(override, field, True):
             return True
     return False
+
+
+def user_can_perform_on_object(user, module, action, obj):
+    """
+    Object-aware variant of user_can_perform(): also enforces
+    ModulePermission.if_owner (reference: DocPerm's if_owner flag) when
+    any of the user's effective-role overrides for this module has it
+    set -- restricting them to only records they personally own, checked
+    via the existing user_owns() ownership helper above (DEVIATIONS.md:
+    if_owner was recorded on ModulePermission but never actually wired
+    into any permission check).
+
+    Superusers and managers (user_is_manager) bypass if_owner, same as
+    user_owns() already does for its other callers -- a management role
+    with if_owner checked would be a contradictory configuration, not a
+    real restriction to honor.
+    """
+    if not user_can_perform(user, module, action):
+        return False
+    if user.is_superuser or user_is_manager(user):
+        return True
+
+    from accounts.models import ModulePermission
+    roles = effective_roles(user)
+    # if_owner applies only if EVERY effective role that has an override
+    # row for this module sets it -- a role with no override, or one that
+    # explicitly leaves if_owner unset, grants unrestricted access for
+    # that role, and the union (most-permissive-wins) already established
+    # by user_can_perform applies here too.
+    restricting_roles = [
+        ModulePermission.objects.filter(role=role, module=module).first()
+        for role in roles
+    ]
+    restricting_roles = [r for r in restricting_roles if r is not None]
+    if not restricting_roles:
+        return True
+    if any(not r.if_owner for r in restricting_roles):
+        return True
+    return user_owns(user, obj)
 
 
 def require_module_action(module, action):

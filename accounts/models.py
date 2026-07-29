@@ -450,6 +450,27 @@ class ModulePermission(models.Model):
     can_create  = models.BooleanField(default=True, verbose_name='Create')
     can_edit    = models.BooleanField(default=True, verbose_name='Edit')
     can_delete  = models.BooleanField(default=True, verbose_name='Delete')
+    can_submit  = models.BooleanField(
+        default=True, verbose_name='Submit',
+        help_text='Reference: DocPerm has a distinct submit permission from edit. Applies to '
+                   'DocStatusMixin document submit() transitions in this module.',
+    )
+    can_cancel  = models.BooleanField(
+        default=True, verbose_name='Cancel',
+        help_text='Reference: DocPerm has a distinct cancel permission from edit.',
+    )
+    if_owner    = models.BooleanField(
+        default=False, verbose_name='Only records I own',
+        help_text="Reference: DocPerm's if_owner flag -- restricts this role's access in this "
+                   'module to only records they personally created/are assigned to. Checked via '
+                   'accounts.permissions.user_owns() -- see user_can_perform_on_object().',
+    )
+    permission_level = models.PositiveSmallIntegerField(
+        default=0,
+        help_text='Reference: DocPerm has a numeric permission level (0-9) for field-level '
+                   'restriction. Not yet wired into any field-level check -- recorded for '
+                   'future use, matching the reference schema shape.',
+    )
     updated_at  = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -462,6 +483,9 @@ class ModulePermission(models.Model):
             label for label, val in (
                 ('Display', self.can_view), ('Create', self.can_create),
                 ('Edit', self.can_edit), ('Delete', self.can_delete),
+                ('Submit', self.can_submit), ('Cancel', self.can_cancel),
             ) if val
         ) or 'No access'
+        if self.if_owner:
+            flags += ' (own records only)'
         return f"{self.role} — {self.get_module_display()}: {flags}"
