@@ -688,3 +688,23 @@ class InsuranceClaimAndEstimationTier9bTests(TestCase):
         self.assertEqual(claim.docstatus, InsuranceClaim.DocStatus.SUBMITTED)
         self.assertTrue(claim.is_cashless)
         self.assertEqual(claim.insurance_sanction_amount, Decimal('4500'))
+
+
+class FinalInspectionTier9bFieldsTests(TestCase):
+    """Tier 9b main-nav findings: Final Inspection's out_work_remarks +
+    total fields (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)."""
+
+    def test_new_fields_round_trip(self):
+        from accounts.models import User
+        from service.models import FinalInspection
+        advisor = User.objects.create_user(username='fi9b_advisor', email='fi9badvisor@example.com', password='Test-Pass-123!')
+        job_card = _make_job_card(advisor, suffix='FI9B')
+        inspection = FinalInspection.objects.create(
+            job_card=job_card, final_inspection_remarks='All clear',
+            out_work_remarks='Painted at vendor', spares_total_amount=Decimal('500'),
+            labour_total_amount=Decimal('300'), outwork_total_amount=Decimal('200'),
+        )
+        inspection.refresh_from_db()
+        self.assertEqual(inspection.out_work_remarks, 'Painted at vendor')
+        self.assertEqual(inspection.spares_total_amount, Decimal('500'))
+        self.assertEqual(inspection.outwork_total_amount, Decimal('200'))

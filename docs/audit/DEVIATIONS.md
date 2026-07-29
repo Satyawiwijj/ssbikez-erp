@@ -199,6 +199,28 @@ migrations don't touch the `cgst_amount`/`sgst_amount`/`igst_amount` fields bein
 `addCleanup` safety net. Verified: `BackfillRtoGstAmountsMigrationTests` and the full `rto` app
 suite both pass in isolation and as part of the full run.
 
+**Exchange Vehicle Dealer — 16 CSV rows corrected 2026-07-29**: manual review found
+`sales.ExchangeVehicleDealer` already genuinely thorough — `branch`/`hp_endorsement`/
+`insurance_received` present on the header, and `manufacturing_company`/`chasis_no`/`model`/
+`colour`/`year_of_making`/`remarks`/`party_name` deliberately dropped from the header (a
+documented, confirmed Frappe artifact where the reference duplicates these fields on both the
+header and the child table — same precedent already established for `RTOPayment`/
+`RegpayCreation`). The real per-vehicle fields (`engine_number`/`registration_number`/
+`rc_book_received`/`rc_book_number`/`vehicle_amount`/`to_received`/`noc`/`party_name`/`color`) all
+exist on `ExchangeVehicleDealerItem`. All 16 were false-Missing from the automated pass not seeing
+child-table fields; corrected to Match/Deliberate-difference, no code changes needed. — [x]
+- [x] **Final Inspection — no out_work_remarks or spares/labour/outwork total fields** —
+  Missing: `service.FinalInspection` had `job_card`/`rework`/`vehicle_name`/`chasis_number`/
+  `mechanic_name`/`register_number`/`final_inspection_remarks`/`revisit` but no `out_work_remarks`
+  or the 3 total-amount fields the reference tracks. — Fixed 2026-07-29: all 4 added additively.
+  **Not attempted**: the reference's `complaints_table`/`supervisor_recomment`/`labor_charges`/
+  `spares_used`/`out_work_entry_lists` child tables — a point-in-time QC snapshot of what was
+  checked/used at the final-inspection checkpoint. `JobCard` already tracks labor charges, spares
+  issues, and outwork entries directly, and `ServiceInvoice` aggregates totals from those same
+  sources — whether the reference's separate snapshot tables add real value beyond what's already
+  tracked, or are redundant with it, wasn't resolved this pass. Recorded as a real, acknowledged
+  open gap, not silently dropped. See `service/tests.py::FinalInspectionTier9bFieldsTests`.
+
 **Not real gaps, recorded for completeness**: Sales Search / Service Search / Spares Search /
 Generate Service GST are reference UI search/report screens, not data-carrying doctypes — no Django
 model is the correct answer, same category as the already-excluded Excel to PDF Converter and Bulk

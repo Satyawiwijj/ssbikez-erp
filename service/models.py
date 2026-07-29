@@ -1103,6 +1103,19 @@ class FinalInspection(DocStatusMixin, models.Model):
     register_number          = models.CharField(max_length=50, blank=True)
     final_inspection_remarks = models.TextField()
     revisit                  = models.BooleanField(default=False)
+    # Tier 9b main-nav findings (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md).
+    # NOTE: the reference's complaints_table/supervisor_recomment/
+    # labor_charges/spares_used/out_work_entry_lists child tables (a QC
+    # snapshot of what was checked/used at the final-inspection checkpoint)
+    # are NOT duplicated here -- JobCard already tracks labor charges,
+    # spares issues, and outwork entries directly, and ServiceInvoice
+    # aggregates totals from those same sources. A real, acknowledged
+    # remaining gap if the reference's intent is a point-in-time inspection
+    # snapshot distinct from the live job card state, not fixed this pass.
+    out_work_remarks         = models.TextField(blank=True, verbose_name='Bay Out Remarks')
+    spares_total_amount      = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    labour_total_amount      = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    outwork_total_amount     = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
     created_at               = models.DateTimeField(auto_now_add=True)
 
     class Meta:
