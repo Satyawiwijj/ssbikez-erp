@@ -1492,3 +1492,37 @@ def auto_create_customer_vehicle(sender, instance, created, update_fields, **kwa
 
     except Exception as exc:
         logger.error("auto_create_customer_vehicle failed for order %s: %s", instance.pk, exc)
+
+
+# ---------------------------------------------------------------------------
+# Fitting Out Work -- new-vehicle pre-delivery fitting work sent to an
+# external supplier, distinct from service.OutworkEntry (job-card repair
+# outwork). Tier 9 deep parity walk, docs/audit/TIER9_DEEP_PARITY_FINDINGS.md.
+# ---------------------------------------------------------------------------
+
+class FittingOutWork(DocStatusMixin, models.Model):
+    posting_date = models.DateField()
+    sales_order = models.ForeignKey(VehicleSalesOrder, on_delete=models.PROTECT, related_name='fitting_out_works')
+    outwork_to = models.ForeignKey('masters.Supplier', on_delete=models.PROTECT, related_name='fitting_out_works', verbose_name='Outwork To')
+    vehicle = models.ForeignKey('customers.BikeModel', on_delete=models.PROTECT, related_name='+')
+    vehicle_allotment = models.ForeignKey(VehicleAllotment, on_delete=models.PROTECT, related_name='fitting_out_works')
+    expected_in = models.DateField(verbose_name='Expected In')
+    created_at = models.DateTimeField(auto_now_add=True)
+    amended_from = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+
+    def __str__(self):
+        return f"VHL-OUT-WRK-{self.pk} | {self.outwork_to}"
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name_plural = 'Fitting Out Works'
+
+
+class FittingOutWorkItem(models.Model):
+    fitting_out_work = models.ForeignKey(FittingOutWork, on_delete=models.CASCADE, related_name='items')
+    item_code = models.ForeignKey('customers.BikeModel', on_delete=models.PROTECT, related_name='+', verbose_name='Item Code')
+    item_name = models.CharField(max_length=200)
+    qty = models.DecimalField(max_digits=10, decimal_places=2)
+
+    def __str__(self):
+        return f"{self.item_name} x{self.qty}"

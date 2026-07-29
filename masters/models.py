@@ -1319,3 +1319,22 @@ class DealerPriceCreationFieldsStatus(models.Model):
 
     class Meta:
         verbose_name_plural = 'Dealer Price Creation Fields Statuses'
+
+
+class OutworkEntryIssueMaster(models.Model):
+    """Reference: 'Outwork Entry Issue Master' -- catalog of possible outwork
+    issue types with actual/bill amount + GST, distinct from
+    service.OutworkEntryIssue (a transactional document)."""
+    disabled = models.BooleanField(default=False)
+    work_name = models.CharField(max_length=200, unique=True, verbose_name='Work Name')
+    actual_amount = models.DecimalField(max_digits=12, decimal_places=2)
+    bill_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    gst_percentage = models.DecimalField(max_digits=5, decimal_places=2, verbose_name='GST')
+    hsn_code = models.CharField(max_length=20, blank=True, verbose_name='HSN Code')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.work_name
+
+    class Meta:
+        ordering = ['work_name']

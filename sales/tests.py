@@ -775,3 +775,48 @@ class SalesOrderCustomerPriceCrossCheckTests(TestCase):
         customer = _make_customer('cpx4')
         form = VehicleSalesOrderForm(data=self._payload(customer, vehicle, total_amount='123456'))
         self.assertTrue(form.is_valid(), form.errors)
+
+
+class FittingOutWorkTests(TestCase):
+    """Tier 9 deep-parity-walk build-out: 'Fitting Out Work' -- new-vehicle
+    pre-delivery fitting work sent to an external supplier, distinct from
+    service.OutworkEntry (job-card repair outwork). docs/audit/
+    TIER9_DEEP_PARITY_FINDINGS.md."""
+
+    def setUp(self):
+        from masters.models import Supplier
+        from sales.models import VehicleAllotment
+        self.user = User.objects.create_superuser(username='fow_admin', email='fowadmin@example.com', password='Test-Pass-123!')
+        self.bike_model = BikeModel.objects.create(brand='FOW Brand', model_name='FOW Model', ex_showroom_price=Decimal('80000'))
+        self.vehicle = VehicleStock.objects.create(bike_model=self.bike_model, chassis_no='FOWCH0001')
+        customer = _make_customer('fow')
+        self.order = VehicleSalesOrder.objects.create(
+            customer=customer, booking_amount=Decimal('1000'), total_amount=Decimal('80000'), vehicle=self.vehicle,
+        )
+        self.allotment = VehicleAllotment.objects.create(sales_order=self.order, vehicle=self.vehicle)
+        self.supplier = Supplier.objects.create(supplier_name='FOW Fitting Vendor')
+
+    def test_create_with_items_and_submit(self):
+        from sales.models import FittingOutWork, FittingOutWorkItem
+        work = FittingOutWork.objects.create(
+            posting_date='2026-01-10', sales_order=self.order, outwork_to=self.supplier,
+            vehicle=self.bike_model, vehicle_allotment=self.allotment, expected_in='2026-01-15',
+        )
+        item = FittingOutWorkItem.objects.create(
+            fitting_out_work=work, item_code=self.bike_model, item_name='Alloy Wheel', qty=Decimal('2')
+        )
+        self.assertEqual(work.items.count(), 1)
+        self.assertEqual(item.qty, Decimal('2'))
+        work.submit(self.user)
+        self.assertEqual(work.docstatus, FittingOutWork.DocStatus.SUBMITTED)
+
+
+class OutworkEntryIssueMasterTests(TestCase):
+
+    def test_create(self):
+        from masters.models import OutworkEntryIssueMaster
+        obj = OutworkEntryIssueMaster.objects.create(
+            work_name='Chrome Plating', actual_amount=Decimal('500'), gst_percentage=Decimal('18')
+        )
+        self.assertEqual(str(obj), 'Chrome Plating')
+        self.assertFalse(obj.disabled)

@@ -10,7 +10,7 @@ from .models import (SparesCategory, Supplier, Warehouse, Rack, Bin, VehicleType
                       AllChasisNoList, DiscountPriceMaster, DiscountItemPrice,
                       DealerPriceMaster, DealerPriceCreation, DealerPriceCreationFieldsStatus,
                       DealerMotorCycleSpares, DealerPremiumScooterSpares, DealerScooterSpares,
-                      DealerPriceChildDatas)
+                      DealerPriceChildDatas, OutworkEntryIssueMaster)
 
 # Tier 9 simple settings/masters -- registered generically, no custom list views needed
 for _model in (BankDraftType, ChargesIndirectIncome, ChasisNoDigitMaster, DateMaster,
@@ -21,7 +21,7 @@ for _model in (BankDraftType, ChargesIndirectIncome, ChasisNoDigitMaster, DateMa
                StockLiquidationPlan, DeliveryNoteFeedbackQuestion, AllChasisNoList,
                DiscountPriceMaster, DiscountItemPrice, DealerPriceMaster, DealerPriceCreation,
                DealerPriceCreationFieldsStatus, DealerMotorCycleSpares, DealerPremiumScooterSpares,
-               DealerScooterSpares, DealerPriceChildDatas):
+               DealerScooterSpares, DealerPriceChildDatas, OutworkEntryIssueMaster):
     admin.site.register(_model)
 
 
