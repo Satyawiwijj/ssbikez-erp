@@ -379,6 +379,54 @@ class Payment(models.Model):
         return entry
 
 
+class PaymentAllocation(models.Model):
+    """Reference: Customer Payment's 'customer_items' child table --
+    ref_docname/allocate_amount/balance_amount per line, letting one
+    receipt allocate across several outstanding invoices. DEVIATIONS.md:
+    billing.Payment.invoice was a single mandatory FK to exactly one
+    Invoice, with no way to record one payment against multiple invoices
+    or a partial allocation split across documents.
+
+    Additive, not a restructure of Payment: Payment.invoice/.amount
+    remain the payment's primary invoice and total amount received
+    (unchanged behavior, GL posting untouched) -- this table records any
+    ADDITIONAL invoices the same lump-sum payment also settles. A cashier
+    collecting one amount against several open invoices for the same
+    customer records Payment against the first invoice, then adds a
+    PaymentAllocation row per additional invoice covered.
+    """
+    payment          = models.ForeignKey(Payment, on_delete=models.CASCADE, related_name='additional_allocations')
+    invoice          = models.ForeignKey('Invoice', on_delete=models.PROTECT, related_name='payment_allocations')
+    allocated_amount = models.DecimalField(max_digits=10, decimal_places=2)
+
+    def clean(self):
+        from decimal import Decimal
+        from django.core.exceptions import ValidationError
+        if self.invoice_id and self.payment_id and self.invoice_id == self.payment.invoice_id:
+            raise ValidationError({
+                'invoice': "This is already the payment's primary invoice -- no separate allocation row needed."
+            })
+        if self.payment_id:
+            already_allocated = self.payment.additional_allocations.exclude(pk=self.pk).aggregate(
+                t=models.Sum('allocated_amount')
+            )['t'] or Decimal('0')
+            if already_allocated + (self.allocated_amount or Decimal('0')) > self.payment.amount:
+                raise ValidationError({
+                    'allocated_amount': f"Total allocated (₹{already_allocated + (self.allocated_amount or Decimal('0'))}) "
+                                        f"cannot exceed the payment's total amount (₹{self.payment.amount})."
+                })
+
+    def save(self, *args, **kwargs):
+        self.clean()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.payment} → {self.invoice} — Rs.{self.allocated_amount}"
+
+    class Meta:
+        verbose_name_plural = 'Payment Allocations'
+
+
 class InsurancePolicy(models.Model):
     sales_order    = models.ForeignKey(
         'sales.VehicleSalesOrder',

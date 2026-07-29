@@ -463,6 +463,69 @@ class RefundAdvanceCreateTests(_TestCase):
         self.assertTrue(RefundAdvance.objects.filter(customer=self.customer).exists())
 
 
+class PaymentMultiInvoiceAllocationTests(_TestCase):
+    """DEVIATIONS.md: reference's Customer Payment lets one receipt
+    allocate across several outstanding invoices via a customer_items
+    child table; billing.Payment was a single mandatory FK to exactly
+    one Invoice, with no way to record one payment against multiple
+    invoices or a partial allocation split across documents."""
+
+    def setUp(self):
+        self.user = _User.objects.create_superuser(username='alloc_admin', email='allocadmin@example.com', password='Test-Pass-123!')
+        self.client.force_login(self.user)
+        from billing.models import Invoice, Payment
+        order1 = _make_order('ALLOC1')
+        order2 = _make_order('ALLOC2')
+        self.invoice1 = Invoice.objects.create(
+            sales_order=order1, invoice_number='ALLOC-INV-0001', subtotal=_Decimal('20000'),
+            final_amount=_Decimal('20000'), invoice_date='2026-08-01',
+        )
+        self.invoice2 = Invoice.objects.create(
+            sales_order=order2, invoice_number='ALLOC-INV-0002', subtotal=_Decimal('15000'),
+            final_amount=_Decimal('15000'), invoice_date='2026-08-01',
+        )
+        self.payment = Payment.objects.create(
+            invoice=self.invoice1, amount=_Decimal('35000'), payment_method='cash', payment_status='pending',
+        )
+
+    def test_allocate_part_of_a_payment_to_a_second_invoice(self):
+        response = self.client.post(_reverse('billing:payment_allocation_create', args=[self.payment.pk]), {
+            'invoice': self.invoice2.pk, 'allocated_amount': '15000',
+        })
+        self.assertEqual(response.status_code, 302)
+        from billing.models import PaymentAllocation
+        allocation = PaymentAllocation.objects.get(payment=self.payment, invoice=self.invoice2)
+        self.assertEqual(allocation.allocated_amount, _Decimal('15000'))
+
+    def test_cannot_allocate_more_than_the_payment_total(self):
+        from billing.models import PaymentAllocation
+        from django.core.exceptions import ValidationError
+        allocation = PaymentAllocation(payment=self.payment, invoice=self.invoice2, allocated_amount=_Decimal('40000'))
+        with self.assertRaises(ValidationError):
+            allocation.save()
+
+    def test_cannot_allocate_the_primary_invoice_again(self):
+        from billing.models import PaymentAllocation
+        from django.core.exceptions import ValidationError
+        allocation = PaymentAllocation(payment=self.payment, invoice=self.invoice1, allocated_amount=_Decimal('1000'))
+        with self.assertRaises(ValidationError):
+            allocation.save()
+
+    def test_multiple_allocations_cannot_together_exceed_payment_total(self):
+        from billing.models import PaymentAllocation
+        from django.core.exceptions import ValidationError
+        from billing.models import Invoice
+        order3 = _make_order('ALLOC3')
+        invoice3 = Invoice.objects.create(
+            sales_order=order3, invoice_number='ALLOC-INV-0003', subtotal=_Decimal('5000'),
+            final_amount=_Decimal('5000'), invoice_date='2026-08-01',
+        )
+        PaymentAllocation.objects.create(payment=self.payment, invoice=self.invoice2, allocated_amount=_Decimal('15000'))
+        second = PaymentAllocation(payment=self.payment, invoice=invoice3, allocated_amount=_Decimal('25000'))
+        with self.assertRaises(ValidationError):
+            second.save()
+
+
 class SupplierPaymentTests(_TestCase):
     """DEVIATIONS.md: reference's Supplier Payment doctype tracks payments
     made TO suppliers against outstanding purchase documents; nothing

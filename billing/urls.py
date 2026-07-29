@@ -24,6 +24,7 @@ urlpatterns = [
 
     # Payment
     path('payments/create/',            views.payment_create, name='payment_create'),
+    path('payments/<int:payment_pk>/allocate/', views.payment_allocation_create, name='payment_allocation_create'),
     path('payments/<int:pk>/edit/',     views.payment_update, name='payment_update'),
     path('invoices/<int:invoice_pk>/payments/', views.payment_list, name='payment_list'),
 

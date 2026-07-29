@@ -392,3 +392,16 @@ SupplierPaymentAllocationFormSet = inlineformset_factory(
     SupplierPayment, SupplierPaymentAllocation,
     form=SupplierPaymentAllocationForm, extra=1, can_delete=True,
 )
+
+
+# ===========================================================================
+# Payment multi-invoice allocation (DEVIATIONS.md 2026-07-29)
+# ===========================================================================
+
+from .models import PaymentAllocation
+
+
+class PaymentAllocationForm(AccessibleFormMixin, forms.ModelForm):
+    class Meta:
+        model = PaymentAllocation
+        fields = ('invoice', 'allocated_amount')

@@ -185,6 +185,12 @@
                       <i class="fas fa-file-pdf me-1"></i>
                       Receipt
                   </a>
+                  <a href="{% url 'billing:payment_allocation_create' pay.pk %}"
+                    class="btn btn-ghost btn-sm"
+                    title="Allocate part of this payment to another invoice">
+                      <i class="fas fa-share-alt me-1"></i>
+                      Allocate
+                  </a>
               </div>
           </td>
         </tr>

@@ -2,6 +2,7 @@ from decimal import Decimal
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
@@ -267,6 +268,28 @@ def payment_create(request):
         messages.success(request, 'Payment recorded successfully.')
         return redirect('billing:invoice_detail', pk=payment.invoice_id)
     return render(request, 'billing/payment_form.html', {'form': form, 'title': 'Add Payment'})
+
+
+@login_required
+@require_module_action('finance', 'create')
+def payment_allocation_create(request, payment_pk):
+    """DEVIATIONS.md: lets one Payment also settle additional invoices
+    beyond its primary Payment.invoice -- the multi-invoice allocation
+    capability the reference's customer_items child table provides."""
+    from .forms import PaymentAllocationForm
+    payment = get_object_or_404(Payment, pk=payment_pk)
+    form = PaymentAllocationForm(request.POST or None, initial={} if request.method == 'POST' else None)
+    if request.method == 'POST' and form.is_valid():
+        allocation = form.save(commit=False)
+        allocation.payment = payment
+        try:
+            allocation.save()
+            log_action(request, 'Payment Allocation', 'create', allocation.pk)
+            messages.success(request, f'Allocated ₹{allocation.allocated_amount} to {allocation.invoice}.')
+        except ValidationError as e:
+            messages.error(request, '; '.join(e.messages) if hasattr(e, 'messages') else str(e))
+        return redirect('billing:invoice_detail', pk=payment.invoice_id)
+    return render(request, 'billing/payment_allocation_form.html', {'form': form, 'payment': payment})
 
 
 @login_required

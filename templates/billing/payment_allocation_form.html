@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+
+{% block title %}Allocate Payment — SSBikez ERP{% endblock %}
+{% block page_title %}Allocate Payment to Another Invoice{% endblock %}
+
+{% block topbar_actions %}
+<button form="allocation-form" class="btn btn-sm btn-primary"><i class="fas fa-save me-1"></i>Save</button>
+<a href="{% url 'billing:invoice_detail' payment.invoice_id %}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i>Back</a>
+{% endblock %}
+
+{% block content %}
+
+<nav class="breadcrumb-bar">
+    <a href="{% url 'accounts:dashboard' %}">Home</a>
+    <span class="bc-sep">/</span>
+    <span class="bc-current">Allocate Payment</span>
+</nav>
+
+<div class="card form-card">
+    <div class="card-header">
+        <i class="fas fa-receipt me-2"></i>{{ payment.payment_number|default:payment }} — Total ₹{{ payment.amount }}
+    </div>
+    <div class="card-body">
+        <p class="text-muted">
+            Allocate part of this payment to another outstanding invoice for the same customer,
+            beyond its primary invoice ({{ payment.invoice }}).
+        </p>
+        <form method="post" id="allocation-form" novalidate>
+            {% csrf_token %}
+            {% if form.non_field_errors %}<div class="alert alert-danger mb-3">{{ form.non_field_errors }}</div>{% endif %}
+            <div class="row g-3">
+                {% for field in form %}
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">{{ field.label }}{% if field.field.required %}<span class="text-danger">*</span>{% endif %}</label>
+                    {{ field }}
+                    {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors.0 }}</div>{% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}
