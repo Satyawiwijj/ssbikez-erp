@@ -131,7 +131,21 @@ scoping doc's own header count of "84" and its list's actual item count differ b
 counting slip in that earlier pass, not a missed doctype; every name in the list itself has now
 been checked).
 
-## Recommendation
+## Update 2026-07-29 — all Missing items built
+
+The recommendation below was written when this pass's discipline was to flag high-effort/uncertain
+items for a product decision rather than build speculatively. That changed: full parity with the
+reference test server was set as the explicit standard to hold, superseding the case-by-case
+judgment calls below. **All 41 Missing items from Batches 1-5 were subsequently built** in a
+dedicated Tier 9 fix pass, each independently TDD'd, each migration additive (new tables or
+nullable/blank fields — no destructive changes, no backfill risk on existing data), full regression
+suite re-run green after every batch. Final state: 386/386 unit tests, 12/12 e2e passing. See
+`docs/audit/DEVIATIONS.md`'s Tier 9 entry and `docs/audit/PARITY_SIGNOFF.md` for the final summary.
+The two items originally called out below as needing a product decision were built like everything
+else — the recommendation below is kept as a record of the reasoning at the time, not as a
+still-open question.
+
+## Original recommendation (superseded, kept for context)
 
 Of the 40 Missing items found in Tiers 9a+9b (3 spot-check + 8 + 19 + 34 batches), the two with
 real business-impact candidates are:
