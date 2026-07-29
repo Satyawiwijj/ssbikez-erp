@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}{{ payment.payment_number }} — SSBikez ERP{% endblock %}
+{% block page_title %}Supplier Payment{% endblock %}
+{% block topbar_actions %}
+{% if payment.docstatus == 0 %}
+<form method="post" action="{% url 'billing:supplier_payment_submit' payment.pk %}" style="display:inline;">{% csrf_token %}<button class="btn btn-primary btn-sm" type="submit">Submit</button></form>
+{% elif payment.docstatus == 1 %}
+<form method="post" action="{% url 'billing:supplier_payment_cancel' payment.pk %}" style="display:inline;">{% csrf_token %}<button class="btn btn-outline-danger btn-sm" type="submit" onclick="return confirm('Cancel?');">Cancel</button></form>
+{% endif %}
+<a href="{% url 'billing:supplier_payment_list' %}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i>Back</a>
+{% endblock %}
+{% block content %}
+<nav class="breadcrumb-bar">
+    <a href="{% url 'accounts:dashboard' %}">Home</a><span class="bc-sep">/</span>
+    <a href="{% url 'billing:supplier_payment_list' %}">Supplier Payments</a><span class="bc-sep">/</span>
+    <span class="bc-current">{{ payment.payment_number }}</span>
+</nav>
+<div class="card">
+    <div class="card-header">
+        <span class="card-title"><i class="fas fa-hand-holding-usd me-2"></i>{{ payment.payment_number }}</span>
+        {% if payment.docstatus == 0 %}<span class="badge" style="background:#e5e7eb;color:#374151;">Draft</span>
+        {% elif payment.docstatus == 1 %}<span class="badge" style="background:#dcfce7;color:#166534;">Submitted</span>
+        {% elif payment.docstatus == 2 %}<span class="badge" style="background:#fee2e2;color:#991b1b;">Cancelled</span>{% endif %}
+    </div>
+    <dl class="detail-list">
+        <div class="detail-row"><dt>Supplier</dt><dd style="font-weight:600;">{{ payment.supplier }}</dd></div>
+        <div class="detail-row"><dt>Payment Date</dt><dd>{{ payment.payment_date|date:"d M Y" }}</dd></div>
+        <div class="detail-row"><dt>Account</dt><dd>{{ payment.account }}</dd></div>
+        <div class="detail-row"><dt>Amount</dt><dd>₹ {{ payment.amount }}</dd></div>
+        <div class="detail-row"><dt>Remarks</dt><dd>{{ payment.remarks|default:"—" }}</dd></div>
+    </dl>
+</div>
+<div class="card" style="margin-top:16px;">
+    <div class="card-header"><span class="card-title">Purchase Invoices Settled</span></div>
+    <table class="table">
+        <thead><tr><th>Purchase Invoice</th><th>Allocated Amount</th></tr></thead>
+        <tbody>
+        {% for a in payment.allocations.all %}
+            <tr><td>{{ a.purchase_invoice }}</td><td>₹ {{ a.allocated_amount }}</td></tr>
+        {% empty %}
+            <tr><td colspan="2" class="empty-state">No invoices allocated.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

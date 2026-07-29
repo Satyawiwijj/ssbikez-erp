@@ -475,6 +475,104 @@ from django.conf import settings
 
 
 # ---------------------------------------------------------------------------
+# Supplier Payment / Accounts Payable (DEVIATIONS.md 2026-07-29)
+#
+# Reference's Supplier Payment doctype tracks payments made TO suppliers
+# against outstanding purchase documents (Supplier Pay Child allocation
+# table, cash/bank split, account resolution). Nothing on the Django side
+# recorded or tracked what's actually been paid to a supplier against
+# spares.PurchaseInvoice -- there was no accounts-payable ledger at all.
+# ---------------------------------------------------------------------------
+
+class SupplierPayment(DocStatusMixin, models.Model):
+    payment_number = models.CharField(max_length=30, unique=True, blank=True, editable=False)
+    supplier       = models.ForeignKey('masters.Supplier', on_delete=models.PROTECT, related_name='payments_made')
+    payment_date   = models.DateField()
+    account        = models.ForeignKey(
+        'masters.Account', on_delete=models.PROTECT, related_name='supplier_payments',
+        help_text='Cash/Bank account the payment was made from.',
+    )
+    amount         = models.DecimalField(max_digits=12, decimal_places=2)
+    remarks        = models.TextField(blank=True)
+    created_by     = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    created_at     = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-payment_date', '-created_at']
+        verbose_name_plural = 'Supplier Payments'
+
+    def save(self, *args, **kwargs):
+        if not self.payment_number:
+            from django.db import transaction
+            with transaction.atomic():
+                last = SupplierPayment.objects.select_for_update().order_by('-id').values_list('payment_number', flat=True).first()
+                next_seq = 1
+                if last and last.startswith('SUP-PAY-'):
+                    try:
+                        next_seq = int(last.rsplit('-', 1)[-1]) + 1
+                    except ValueError:
+                        pass
+                self.payment_number = f'SUP-PAY-{next_seq:05d}'
+                super().save(*args, **kwargs)
+        else:
+            super().save(*args, **kwargs)
+
+    def submit(self, user):
+        from decimal import Decimal
+        from django.db import transaction
+        with transaction.atomic():
+            super().submit(user)
+            self.post_journal_entry()
+            for allocation in self.allocations.select_related('purchase_invoice'):
+                invoice = allocation.purchase_invoice
+                total_allocated = invoice.supplier_payment_allocations.aggregate(
+                    t=models.Sum('allocated_amount')
+                )['t'] or Decimal('0')
+                if total_allocated >= invoice.grand_total:
+                    invoice.payment_status = 'Paid'
+                    invoice.save(update_fields=['payment_status'])
+
+    def post_journal_entry(self):
+        """Dr Accounts Payable / Cr Cash-or-Bank -- paying a supplier
+        reduces both what we owe them (a liability) and our cash/bank
+        (an asset). Same idempotency-guard pattern as Payment/Invoice."""
+        if hasattr(self, 'journal_entry'):
+            return self.journal_entry
+        from masters.models import Account
+        payable, _ = Account.objects.get_or_create(name='Accounts Payable')
+        entry = JournalEntry.objects.create(
+            entry_date=self.payment_date,
+            description=f'Auto-posted: Supplier Payment {self.payment_number} to {self.supplier}',
+            reference=self.payment_number,
+            reference_doctype='billing.SupplierPayment',
+            reference_docname=str(self.pk),
+            source_supplier_payment=self,
+            approve=True, docstatus=JournalEntry.DocStatus.SUBMITTED,
+        )
+        JournalEntryLine.objects.create(entry=entry, account=payable, debit=self.amount)
+        JournalEntryLine.objects.create(entry=entry, account=self.account, credit=self.amount)
+        return entry
+
+    def __str__(self):
+        return f"{self.payment_number} | {self.supplier} — Rs.{self.amount}"
+
+
+class SupplierPaymentAllocation(models.Model):
+    """Reference: 'Supplier Pay Child' -- one purchase document per row,
+    letting a single Supplier Payment settle several outstanding
+    PurchaseInvoices at once (or partially settle one)."""
+    payment          = models.ForeignKey(SupplierPayment, on_delete=models.CASCADE, related_name='allocations')
+    purchase_invoice = models.ForeignKey('spares.PurchaseInvoice', on_delete=models.PROTECT, related_name='supplier_payment_allocations')
+    allocated_amount = models.DecimalField(max_digits=12, decimal_places=2)
+
+    def __str__(self):
+        return f"{self.payment} | {self.purchase_invoice} — Rs.{self.allocated_amount}"
+
+    class Meta:
+        verbose_name_plural = 'Supplier Payment Allocations'
+
+
+# ---------------------------------------------------------------------------
 # GAP 18 — Refunds & Advances
 # ---------------------------------------------------------------------------
 
@@ -566,6 +664,9 @@ class JournalEntry(DocStatusMixin, models.Model):
     )
     source_payment       = models.OneToOneField(
         'Payment', on_delete=models.SET_NULL, null=True, blank=True, related_name='journal_entry'
+    )
+    source_supplier_payment = models.OneToOneField(
+        'SupplierPayment', on_delete=models.SET_NULL, null=True, blank=True, related_name='journal_entry'
     )
     created_at          = models.DateTimeField(auto_now_add=True)
 

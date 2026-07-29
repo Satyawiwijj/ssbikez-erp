@@ -358,3 +358,37 @@ InvoiceItemFormSet = inlineformset_factory(
     Invoice, InvoiceItem,
     form=InvoiceItemLineForm, extra=1, can_delete=True,
 )
+
+
+# ===========================================================================
+# Supplier Payment / Accounts Payable (DEVIATIONS.md 2026-07-29)
+# ===========================================================================
+
+from .models import SupplierPayment, SupplierPaymentAllocation
+
+
+class SupplierPaymentForm(AccessibleFormMixin, forms.ModelForm):
+    class Meta:
+        model = SupplierPayment
+        fields = ('supplier', 'payment_date', 'account', 'amount', 'remarks')
+        widgets = {
+            'payment_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+            'remarks':      forms.Textarea(attrs={'rows': 2, 'class': 'form-control'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from masters.models import Account
+        self.fields['account'].queryset = Account.objects.filter(is_active=True)
+
+
+class SupplierPaymentAllocationForm(AccessibleFormMixin, forms.ModelForm):
+    class Meta:
+        model = SupplierPaymentAllocation
+        fields = ('purchase_invoice', 'allocated_amount')
+
+
+SupplierPaymentAllocationFormSet = inlineformset_factory(
+    SupplierPayment, SupplierPaymentAllocation,
+    form=SupplierPaymentAllocationForm, extra=1, can_delete=True,
+)

@@ -463,6 +463,67 @@ class RefundAdvanceCreateTests(_TestCase):
         self.assertTrue(RefundAdvance.objects.filter(customer=self.customer).exists())
 
 
+class SupplierPaymentTests(_TestCase):
+    """DEVIATIONS.md: reference's Supplier Payment doctype tracks payments
+    made TO suppliers against outstanding purchase documents; nothing
+    recorded or tracked what's actually been paid to a supplier at all --
+    no accounts-payable ledger on the Django side."""
+
+    def setUp(self):
+        self.user = _User.objects.create_superuser(username='sp_admin', email='spadmin@example.com', password='Test-Pass-123!')
+        self.client.force_login(self.user)
+        from masters.models import Supplier, Account
+        from spares.models import PurchaseInvoice
+        self.supplier = Supplier.objects.create(supplier_name='SP Test Supplier')
+        self.cash = Account.objects.get(name='Cash')
+        self.invoice = PurchaseInvoice.objects.create(supplier=self.supplier, date='2026-08-01', grand_total=_Decimal('10000'))
+
+    def test_create_supplier_payment_with_allocation(self):
+        response = self.client.post(_reverse('billing:supplier_payment_create'), {
+            'supplier': self.supplier.pk, 'payment_date': '2026-08-05', 'account': self.cash.pk, 'amount': '10000',
+            'allocations-TOTAL_FORMS': '1', 'allocations-INITIAL_FORMS': '0',
+            'allocations-MIN_NUM_FORMS': '0', 'allocations-MAX_NUM_FORMS': '1000',
+            'allocations-0-purchase_invoice': self.invoice.pk, 'allocations-0-allocated_amount': '10000',
+        })
+        self.assertEqual(response.status_code, 302)
+        from billing.models import SupplierPayment
+        payment = SupplierPayment.objects.get(supplier=self.supplier)
+        self.assertTrue(payment.payment_number.startswith('SUP-PAY-'))
+        self.assertEqual(payment.docstatus, SupplierPayment.DocStatus.DRAFT)
+        self.assertEqual(payment.allocations.count(), 1)
+
+    def test_submit_posts_journal_entry_and_marks_invoice_paid(self):
+        from billing.models import SupplierPayment, SupplierPaymentAllocation
+        payment = SupplierPayment.objects.create(
+            supplier=self.supplier, payment_date='2026-08-05', account=self.cash, amount=_Decimal('10000'),
+        )
+        SupplierPaymentAllocation.objects.create(payment=payment, purchase_invoice=self.invoice, allocated_amount=_Decimal('10000'))
+
+        payment.submit(self.user)
+        payment.refresh_from_db()
+        self.assertEqual(payment.docstatus, SupplierPayment.DocStatus.SUBMITTED)
+
+        self.assertTrue(hasattr(payment, 'journal_entry'))
+        entry = payment.journal_entry
+        self.assertEqual(entry.docstatus, entry.DocStatus.SUBMITTED)
+        self.assertEqual(entry.lines.get(account__name='Accounts Payable').debit, _Decimal('10000.00'))
+        self.assertEqual(entry.lines.get(account__name='Cash').credit, _Decimal('10000.00'))
+
+        self.invoice.refresh_from_db()
+        self.assertEqual(self.invoice.payment_status, 'Paid')
+
+    def test_partial_allocation_does_not_mark_invoice_paid(self):
+        from billing.models import SupplierPayment, SupplierPaymentAllocation
+        payment = SupplierPayment.objects.create(
+            supplier=self.supplier, payment_date='2026-08-05', account=self.cash, amount=_Decimal('4000'),
+        )
+        SupplierPaymentAllocation.objects.create(payment=payment, purchase_invoice=self.invoice, allocated_amount=_Decimal('4000'))
+        payment.submit(self.user)
+
+        self.invoice.refresh_from_db()
+        self.assertNotEqual(self.invoice.payment_status, 'Paid')
+
+
 class JournalEntryLineAccountMasterTests(_TestCase):
     """DEVIATIONS.md: JournalEntryLine.account was a free-text CharField --
     a stray typo would silently split a ledger balance across two rows

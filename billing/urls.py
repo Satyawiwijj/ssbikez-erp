@@ -64,6 +64,13 @@ urlpatterns = [
     path('journal/<int:pk>/cancel/', views.journal_entry_cancel, name='journal_entry_cancel'),
     path('ledger/', views.general_ledger, name='general_ledger'),
 
+    # Supplier Payment / Accounts Payable
+    path('supplier-payments/', views.supplier_payment_list, name='supplier_payment_list'),
+    path('supplier-payments/create/', views.supplier_payment_create, name='supplier_payment_create'),
+    path('supplier-payments/<int:pk>/', views.supplier_payment_detail, name='supplier_payment_detail'),
+    path('supplier-payments/<int:pk>/submit/', views.supplier_payment_submit, name='supplier_payment_submit'),
+    path('supplier-payments/<int:pk>/cancel/', views.supplier_payment_cancel, name='supplier_payment_cancel'),
+
     # GAP 27 — Payment Receipt PDF
     path('payment/<int:pk>/receipt/', pdf_views.payment_receipt_pdf, name='payment_receipt_pdf'),
 ]

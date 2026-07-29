@@ -11,8 +11,9 @@ from django.views.decorators.http import require_POST
 
 from accounts.permissions import require_module_action
 
-from .forms import JournalEntryForm, JournalEntryLineFormSet, RefundAdvanceForm
-from .models import Invoice, JournalEntry, JournalEntryLine, Payment, RefundAdvance
+from .forms import (JournalEntryForm, JournalEntryLineFormSet, RefundAdvanceForm,
+                    SupplierPaymentForm, SupplierPaymentAllocationFormSet)
+from .models import Invoice, JournalEntry, JournalEntryLine, Payment, RefundAdvance, SupplierPayment
 
 
 # --- GAP 16: Payment Reconciliation ----------------------------------------
@@ -275,3 +276,70 @@ def general_ledger(request):
         'to_date': to_date or '',
         'selected_account': account_filter,
     })
+
+
+# ---------------------------------------------------------------------------
+# Supplier Payment / Accounts Payable
+# ---------------------------------------------------------------------------
+
+@login_required
+@require_module_action('finance', 'view')
+def supplier_payment_list(request):
+    payments = SupplierPayment.objects.select_related('supplier', 'account').order_by('-payment_date')[:300]
+    return render(request, 'billing/supplier_payment_list.html', {'payments': payments})
+
+
+@login_required
+@require_module_action('finance', 'view')
+def supplier_payment_detail(request, pk):
+    payment = get_object_or_404(
+        SupplierPayment.objects.select_related('supplier', 'account').prefetch_related('allocations__purchase_invoice'),
+        pk=pk,
+    )
+    return render(request, 'billing/supplier_payment_detail.html', {'payment': payment})
+
+
+@login_required
+@require_module_action('finance', 'create')
+def supplier_payment_create(request):
+    form = SupplierPaymentForm(request.POST or None)
+    formset = SupplierPaymentAllocationFormSet(request.POST or None, prefix='allocations')
+    if request.method == 'POST' and form.is_valid() and formset.is_valid():
+        from django.db import transaction
+        with transaction.atomic():
+            obj = form.save(commit=False)
+            obj.created_by = request.user
+            obj.save()
+            formset.instance = obj
+            formset.save()
+        messages.success(request, f'{obj.payment_number} created as Draft.')
+        return redirect('billing:supplier_payment_detail', pk=obj.pk)
+    return render(request, 'billing/supplier_payment_form.html', {
+        'form': form, 'formset': formset, 'title': 'New Supplier Payment',
+    })
+
+
+@login_required
+@require_POST
+@require_module_action('finance', 'edit')
+def supplier_payment_submit(request, pk):
+    payment = get_object_or_404(SupplierPayment, pk=pk)
+    try:
+        payment.submit(request.user)
+        messages.success(request, f'{payment.payment_number} submitted and posted to the ledger.')
+    except ValueError as e:
+        messages.error(request, str(e))
+    return redirect('billing:supplier_payment_detail', pk=pk)
+
+
+@login_required
+@require_POST
+@require_module_action('finance', 'edit')
+def supplier_payment_cancel(request, pk):
+    payment = get_object_or_404(SupplierPayment, pk=pk)
+    try:
+        payment.cancel(request.user)
+        messages.success(request, f'{payment.payment_number} cancelled.')
+    except ValueError as e:
+        messages.error(request, str(e))
+    return redirect('billing:supplier_payment_detail', pk=pk)
