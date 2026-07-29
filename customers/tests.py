@@ -119,3 +119,37 @@ class VehicleStockCreateTests(TestCase):
         from customers.models import VehicleStock
         stock = VehicleStock.objects.get(chassis_no='VSCH0002')
         self.assertEqual(stock.sub_group, 'Premium Scooter')
+
+
+class CustomerHistoryLogChildTablesTests(TestCase):
+    """Tier 9 deep-parity-walk build-out: Customer Address History, Customer
+    Call Logs, Customer Mobile Numbers -- append-only log tables keyed to a
+    Customer (docs/audit/TIER9_DEEP_PARITY_FINDINGS.md)."""
+
+    def setUp(self):
+        from customers.models import Customer
+        self.customer = Customer.objects.create(full_name='History Test Customer', phone='9000000010')
+
+    def test_address_history_entry(self):
+        from customers.models import CustomerAddressHistory
+        entry = CustomerAddressHistory.objects.create(
+            customer=self.customer, changed_on='2026-01-15', address='Old address, Coimbatore'
+        )
+        self.assertEqual(self.customer.address_history.count(), 1)
+        self.assertIn('Old address', entry.address)
+
+    def test_call_log_entry(self):
+        from customers.models import CustomerCallLog
+        entry = CustomerCallLog.objects.create(
+            customer=self.customer, unique_id='CALL-001', call_from='9876543210', bill_sec='120'
+        )
+        self.assertEqual(self.customer.call_logs.count(), 1)
+        self.assertEqual(entry.bill_sec, '120')
+
+    def test_mobile_number_entry(self):
+        from customers.models import CustomerMobileNumber
+        entry = CustomerMobileNumber.objects.create(
+            customer=self.customer, changed_on='2026-01-15', mobile_no='9123456780'
+        )
+        self.assertEqual(self.customer.mobile_numbers.count(), 1)
+        self.assertEqual(entry.mobile_no, '9123456780')

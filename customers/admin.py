@@ -1,6 +1,7 @@
 from django.contrib import admin
 
-from .models import BikeModel, Customer, VehicleStock
+from .models import (BikeModel, Customer, VehicleStock,
+                      CustomerAddressHistory, CustomerCallLog, CustomerMobileNumber)
 
 
 @admin.register(Customer)
@@ -24,3 +25,23 @@ class VehicleStockAdmin(admin.ModelAdmin):
     list_filter   = ('stock_status', 'branch')
     readonly_fields = ('created_at',)
     autocomplete_fields = ('bike_model',)
+
+
+@admin.register(CustomerAddressHistory)
+class CustomerAddressHistoryAdmin(admin.ModelAdmin):
+    list_display  = ('customer', 'changed_on')
+    list_filter   = ('changed_on',)
+    autocomplete_fields = ('customer',)
+
+
+@admin.register(CustomerCallLog)
+class CustomerCallLogAdmin(admin.ModelAdmin):
+    list_display  = ('customer', 'call_from', 'start_time', 'bill_sec')
+    search_fields = ('unique_id', 'call_from')
+    autocomplete_fields = ('customer',)
+
+
+@admin.register(CustomerMobileNumber)
+class CustomerMobileNumberAdmin(admin.ModelAdmin):
+    list_display  = ('customer', 'mobile_no', 'changed_on')
+    autocomplete_fields = ('customer',)

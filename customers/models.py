@@ -210,6 +210,63 @@ class VehicleMasterSettingsItem(models.Model):
         verbose_name_plural = 'Vehicle Master Settings Items'
 
 
+# ---------------------------------------------------------------------------
+# Tier 9 deep parity walk -- Customer history/log child tables, each a simple
+# append-only record keyed to a Customer (reference_erp_spec/27_not_in_main_nav.md).
+# ---------------------------------------------------------------------------
+
+class CustomerAddressHistory(models.Model):
+    """Reference: 'Customer Address History' -- a log of previous addresses,
+    kept separate from Customer.address (the current one)."""
+    customer = models.ForeignKey(Customer, on_delete=models.CASCADE, related_name='address_history')
+    changed_on = models.DateField(null=True, blank=True, verbose_name='Date')
+    address = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.customer} — {self.changed_on}"
+
+    class Meta:
+        ordering = ['-changed_on']
+        verbose_name_plural = 'Customer Address Histories'
+
+
+class CustomerCallLog(models.Model):
+    """Reference: 'Customer Call Logs' -- click-to-dial telephony integration
+    call record. `audio_file`/`audio` (a play-audio button) are stored as a
+    plain URL field -- no telephony vendor integration in this app to
+    generate or serve the recording itself."""
+    customer = models.ForeignKey(Customer, on_delete=models.CASCADE, related_name='call_logs')
+    unique_id = models.CharField(max_length=100, blank=True, verbose_name='Unique ID')
+    call_from = models.CharField(max_length=20, blank=True)
+    bill_sec = models.CharField(max_length=20, blank=True, verbose_name='Bill Sec')
+    start_time = models.DateTimeField(null=True, blank=True)
+    audio_file_url = models.URLField(blank=True, verbose_name='Audio File')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.customer} — {self.start_time or self.unique_id}"
+
+    class Meta:
+        ordering = ['-start_time']
+
+
+class CustomerMobileNumber(models.Model):
+    """Reference: 'Customer Mobile Numbers' -- a log of additional/previous
+    mobile numbers for a customer, kept separate from Customer.phone
+    (the current primary one)."""
+    customer = models.ForeignKey(Customer, on_delete=models.CASCADE, related_name='mobile_numbers')
+    changed_on = models.DateField(null=True, blank=True, verbose_name='Date')
+    mobile_no = models.CharField(max_length=20, blank=True, verbose_name='Mobile No')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.customer} — {self.mobile_no}"
+
+    class Meta:
+        ordering = ['-changed_on']
+
+
 @receiver(post_save, sender=VehicleMasterSettings)
 def on_vehicle_master_settings_submitted(sender, instance, **kwargs):
     if instance.docstatus != VehicleMasterSettings.DocStatus.SUBMITTED:
