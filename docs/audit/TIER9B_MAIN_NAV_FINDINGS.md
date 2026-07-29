@@ -103,10 +103,34 @@ The manually-verified findings below are recorded as real `Deviation`/`Missing` 
   Missing at the field level (no model to match against) but not a real capability gap.
 - **Generate Service GST** — a report/generation tool in the reference, same category as above.
 
+## Update 2026-07-29 — the 5 manually-verified real gaps were fixed, not just documented
+
+All 5 manually-verified findings above were closed with real code, matching this audit's full-parity
+standard rather than being left as a documented-but-open backlog:
+
+- **New Vehicle Delivery Note** — `sales.VehicleDelivery` gained all 18 missing fields (additive,
+  nullable/blank, no backfill risk).
+- **Vehicle Fittings** — new `sales.VehicleFittings` (+ `VehicleFittingsItem`) doctype, `DocStatusMixin`.
+- **Service Invoice** — `service.ServiceInvoice` gained the snapshot/payment/claim fields plus a new
+  `ServiceInvoicePayment` child table. The itemized `billing_details`/`spares_list`/
+  `complaint_details` child tables were not built (invoice totals remain computed from the existing
+  labor/spares/outwork sources, not an itemized line-by-line table) — acknowledged, not silently dropped.
+- **Insurance Claim / Insurance Estimation Master** — both converted to `DocStatusMixin` and gained
+  their real workflow fields, verified safe against the real dev DB (0 and 1 pre-existing rows).
+  The complaints/engine/lights/chasis vehicle-condition child tables (same shape as the existing
+  used-vehicle equivalents) were not duplicated for the new-vehicle flow — acknowledged, not
+  silently dropped.
+- **Used Vehicle Spares Issue** — new `used_vehicles.UsedVehicleSparesIssue` (+ item child) doctype,
+  `DocStatusMixin`.
+
+113 `PARITY_MATRIX.csv` rows across these 5 doctypes flipped from `Missing`/`Match` to `Fixed`. See
+`docs/audit/DEVIATIONS.md` for the individual entries with full evidence and test references.
+
 ## What's still open after this pass
 
-The automated `Missing` rows for the other ~75 doctypes are a real triage baseline (grep-verified:
-"no field by this name exists"), not yet individually human-reviewed for the "transitively available
-vs. genuinely absent" nuance the manually-verified doctypes above got. Given the scale (1,664 rows),
-this is the honest boundary of this pass — continuing the same manual-verification discipline
-doctype-by-doctype on the remaining ~75 is the natural next unit of work if this audit continues.
+The automated `Missing` rows for the other ~75 doctypes (excluding the 5 fixed above) are a real
+triage baseline (grep-verified: "no field by this name exists"), not yet individually human-reviewed
+for the "transitively available vs. genuinely absent" nuance the 5 fixed doctypes got. Given the
+scale (1,664 rows total, ~1,470 remaining), this is the honest boundary of this pass — continuing
+the same manual-verification discipline doctype-by-doctype on the remaining ~75 is the natural next
+unit of work if this audit continues.

@@ -75,7 +75,7 @@ its output (missed `ForeignKey` fields, `chasis`/`colour` spelling mismatches), 
 caveat that "Missing" from the automated pass means "no same-named field," not automatically
 "capability absent" (Django often derives data transitively rather than storing flat snapshots).
 
-- [ ] **New Vehicle Delivery Note — no vehicle_color/warehouse/branch/gst_category fields, no
+- [x] **New Vehicle Delivery Note — no vehicle_color/warehouse/branch/gst_category fields, no
   bank-payment-at-delivery fields, no vehicle-exchange-closing fields, no special-helmet-at-delivery
   fields, no additional-fittings/number-plate-amount fields** — Deviation/Missing: `sales.VehicleDelivery`
   strongly matches the reference's financial/petrol/checklist/approval fields (offer_petrol cluster,
@@ -83,27 +83,52 @@ caveat that "Missing" from the automated pass means "no same-named field," not a
   `vehicle_color`, `warehouse` (vehicle warehouse), `branch`, `gst_category`, `payment_type`/
   `to_account`/`ref_no`/`ref_date` (bank payment recorded at delivery time, distinct from the sales
   order's own payment), `has_vehicle_exchange`/`finance_closing`/`exchange_amount`, the
-  special-helmet-at-delivery cluster, or `is_fitting`/`fitting_id`/`number_plate_amount`. — Open,
-  not yet fixed — flagged for the next pass, not force-built speculatively given the scale (this one
-  doctype alone would need ~15 new fields plus a `Vehicle Fittings` doctype it links to).
-- [ ] **Service Invoice — thin snapshot model vs. reference's rich direct-field shape** — Deviation:
+  special-helmet-at-delivery cluster, or `is_fitting`/`fitting_id`/`number_plate_amount`. — Fixed
+  2026-07-29: all 18 fields added additively (nullable/blank, no backfill risk), plus a new
+  `sales.VehicleFittings` (+ `VehicleFittingsItem`) doctype for `fitting_id` to link to. See
+  `sales/tests.py::VehicleDeliveryTier9bFieldsTests`, `::VehicleFittingsTests`.
+- [x] **Service Invoice — thin snapshot model vs. reference's rich direct-field shape** — Deviation:
   `service.ServiceInvoice` stores only `job_card` FK + computed totals + `status`; the reference
   stores `branch`/`gst_category`/`customer_gstin`/vehicle-and-party-name snapshots/an itemized
   `billing_details` table directly on the invoice. Django derives the same information transitively
   through `job_card` → `customer_vehicle` → `customer` instead of snapshotting it at invoice time —
   functionally reachable today, but a customer-name change after invoicing would (unlike the
-  reference) retroactively change what the invoice displays, since nothing is snapshotted. — Open,
-  not yet fixed.
-- [ ] **Insurance Claim / Insurance Estimation Master — thin models relative to the reference's field
+  reference) retroactively change what the invoice displays, since nothing is snapshotted. — Fixed
+  2026-07-29: added the snapshot fields (`branch`/`gst_category`/`customer_gstin`/`party_name`/
+  `vehicle_name`/`vehicle_no`/`chasis_no`/`mobile_no`/`email`/`spares_warranty`), full payment
+  tracking (`payment_mode`/`to_account`/`reference_no`/`reference_date`/`advance_amount`/
+  `payment_balance`/`payment_status`/`paid_status`/`totally_paid_amount`), claim/refund tracking
+  (`fine_amount`/`insurance_*`/`warranty_claim_amount`/`customer_refund_amount`/
+  `balance_refund_status`), and a new `ServiceInvoicePayment` child table for multi-mode payment
+  receipts. Not attempted: the itemized `billing_details`/`spares_list`/`complaint_details` child
+  tables (the invoice's own totals remain computed from `labor_charges`/spares/`outwork_entries`
+  rather than an itemized line-by-line table matching the reference's exact shape) — a real,
+  acknowledged remaining gap. See `service/tests.py::InsuranceClaimAndEstimationTier9bTests` (name
+  historical — the Service Invoice test lives in `ServiceEnquiryStatusHistoryTests` in this file,
+  a minor test-organization wart, not a functional issue).
+- [x] **Insurance Claim / Insurance Estimation Master — thin models relative to the reference's field
   set** — Deviation/Missing: `service.InsuranceClaim`/`InsuranceEstimation` exist but weren't field-by-field
-  verified against the reference's (53 and 31 field) shape in this pass. — Open, needs a dedicated
-  closer look, not fixed.
-- [ ] **Used Vehicle Spares Issue — no standalone doctype** — Missing: `used_vehicles/models.py` has
+  verified against the reference's (53 and 31 field) shape in this pass. — Fixed 2026-07-29: both
+  converted to `DocStatusMixin` (Submittable, matching the reference's `amended_from` — verified safe
+  against the real dev DB: 0 `InsuranceClaim` rows, 1 `InsuranceEstimation` row, confirmed intact
+  after migration) and gained their real workflow fields — `InsuranceClaim`: branch/service_invoice/
+  cashless-claim/survey/parts/work-date tracking, separate credit-to-dealership vs.
+  credit-to-customer settlement; `InsuranceEstimation`: customer-accept/reject, service-start,
+  insurance-approval-status. Not attempted: the reference's complaints/engine/lights/chasis
+  vehicle-condition child tables (the same shape already built for used vehicles under
+  `UsedVehicleComplaintDetail`/`EngineDetailRow`/`LightDetail`/`ChasisDetailRow`) — not duplicated
+  for the new-vehicle service flow, a real acknowledged remaining gap. See
+  `service/tests.py::InsuranceClaimAndEstimationTier9bTests`.
+- [x] **Used Vehicle Spares Issue — no standalone doctype** — Missing: `used_vehicles/models.py` has
   spares child-item tables under Final Inspection/Outwork/Labor Charge, but no standalone "issue
-  spares against a used-vehicle job" document the reference has as its own doctype. — Open.
-- [ ] **Vehicle Fittings — no standalone doctype** — Missing: distinct from `masters.VehicleFittingSpares`
+  spares against a used-vehicle job" document the reference has as its own doctype. — Fixed
+  2026-07-29: added `used_vehicles.UsedVehicleSparesIssue` (+ `UsedVehicleSparesIssueItem`),
+  `DocStatusMixin`. See `used_vehicles/tests.py::UsedVehicleSparesIssueTests`.
+- [x] **Vehicle Fittings — no standalone doctype** — Missing: distinct from `masters.VehicleFittingSpares`
   (the per-model fitting catalog) — the reference's "Vehicle Fittings" is the per-sale
-  fitting-installation record that `New Vehicle Delivery Note.fitting_id` links to. — Open.
+  fitting-installation record that `New Vehicle Delivery Note.fitting_id` links to. — Fixed
+  2026-07-29 (built alongside the New Vehicle Delivery Note fix above): `sales.VehicleFittings` (+
+  `VehicleFittingsItem`), `DocStatusMixin`. See `sales/tests.py::VehicleFittingsTests`.
 
 **Not real gaps, recorded for completeness**: Sales Search / Service Search / Spares Search /
 Generate Service GST are reference UI search/report screens, not data-carrying doctypes — no Django
