@@ -399,6 +399,13 @@ class VehicleSalesOrder(DocStatusMixin, models.Model):
         related_name='sales_orders', verbose_name='Sales Finance'
     )
     gst_category    = models.CharField(max_length=30, blank=True)
+    phone_number    = models.CharField(
+        max_length=20, blank=True,
+        help_text="Point-in-time snapshot of the customer's phone at order creation -- "
+                   "unlike gst_category (which must always stay tax-accurate and resyncs "
+                   "on every save), this deliberately does NOT resync if the customer's "
+                   "phone is edited later.",
+    )
     delivery_date   = models.DateField(null=True, blank=True, verbose_name='Expected Delivery Date')
 
     # Special Helmet section
@@ -472,6 +479,8 @@ class VehicleSalesOrder(DocStatusMixin, models.Model):
     def save(self, *args, **kwargs):
         if self.customer_id:
             self.gst_category = self.customer.gst_category
+            if not self.phone_number:
+                self.phone_number = self.customer.phone
         if not self.order_number:
             with transaction.atomic():
                 last = VehicleSalesOrder.objects.select_for_update().order_by('-id').values_list('order_number', flat=True).first()

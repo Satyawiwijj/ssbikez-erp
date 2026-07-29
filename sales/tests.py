@@ -624,6 +624,36 @@ class SalesOrderGSTCategoryResyncTests(TestCase):
         self.assertEqual(order.gst_category, 'Unregistered')
 
 
+class SalesOrderPhoneNumberSnapshotTests(TestCase):
+    """DEVIATIONS.md: VehicleSalesOrder had no phone_number field at all --
+    only ever available live via customer.phone, so the order kept no
+    point-in-time snapshot if the customer's phone was later edited."""
+
+    def test_phone_number_is_captured_from_customer_on_create(self):
+        from customers.models import Customer
+        from sales.models import VehicleSalesOrder
+
+        customer = Customer.objects.create(full_name='Phone Snapshot Customer', phone='9000000210')
+        order = VehicleSalesOrder.objects.create(customer=customer, booking_amount=Decimal('1000'), total_amount=Decimal('50000'))
+        self.assertEqual(order.phone_number, '9000000210')
+
+    def test_phone_number_snapshot_does_not_change_when_customer_phone_is_later_edited(self):
+        from customers.models import Customer
+        from sales.models import VehicleSalesOrder
+
+        customer = Customer.objects.create(full_name='Phone Snapshot Customer Two', phone='9000000211')
+        order = VehicleSalesOrder.objects.create(customer=customer, booking_amount=Decimal('1000'), total_amount=Decimal('50000'))
+
+        customer.phone = '9000000999'
+        customer.save()
+        order.save()
+        order.refresh_from_db()
+
+        # A snapshot, unlike gst_category (which must always be tax-accurate),
+        # deliberately does NOT resync -- it records the number at order time.
+        self.assertEqual(order.phone_number, '9000000211')
+
+
 class SalesOrderPerBranchEnquiryRequirednessTests(TestCase):
 
     def test_enquiry_required_when_branch_does_not_allow_skipping_it(self):
