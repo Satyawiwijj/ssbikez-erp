@@ -1,6 +1,6 @@
 from django.contrib import admin
 from .models import (SparesCategory, Supplier, Warehouse, Rack, Bin, VehicleType, NormalHelmetMaster,
-                      ServiceTypeMaster, ServiceFeedbackQuestion)
+                      ServiceTypeMaster, ServiceFeedbackQuestion, Account, ModeOfPayment)
 
 
 @admin.register(SparesCategory)
@@ -58,3 +58,16 @@ class ServiceFeedbackQuestionAdmin(admin.ModelAdmin):
     list_display = ['question_text', 'question_type', 'display_order', 'is_active']
     list_filter = ['question_type', 'is_active']
     search_fields = ['question_text']
+
+
+@admin.register(Account)
+class AccountAdmin(admin.ModelAdmin):
+    list_display = ['name', 'account_type', 'is_active']
+    list_filter = ['account_type', 'is_active']
+    search_fields = ['name']
+
+
+@admin.register(ModeOfPayment)
+class ModeOfPaymentAdmin(admin.ModelAdmin):
+    list_display = ['name', 'is_active']
+    search_fields = ['name']

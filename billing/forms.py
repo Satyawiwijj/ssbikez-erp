@@ -314,12 +314,17 @@ class JournalEntryLineForm(AccessibleFormMixin, forms.ModelForm):
         model = JournalEntryLine
         fields = ('account', 'party_type', 'party', 'debit', 'credit')
         widgets = {
-            'account':    forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Account name'}),
+            'account':    forms.Select(attrs={'class': 'form-select'}),
             'party_type': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Customer, Supplier'}),
             'party':      forms.TextInput(attrs={'class': 'form-control'}),
             'debit':      forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
             'credit':     forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from masters.models import Account
+        self.fields['account'].queryset = Account.objects.filter(is_active=True)
 
 
 JournalEntryLineFormSet = inlineformset_factory(

@@ -151,6 +151,53 @@ class ServiceFeedbackQuestion(models.Model):
         verbose_name_plural = 'Service Feedback Questions'
 
 
+class Account(models.Model):
+    """Reference's Chart of Accounts ('Account' doctype) -- resolves
+    account_from/account_to (Supplier Payment, Customer Payment, Ledger
+    Creation) as Link fields. DEVIATIONS.md: billing.JournalEntryLine.account
+    was a free-text CharField with no master-data validation at all -- a
+    stray "Accounts Receivable" vs "Accounts receivable" typo would
+    silently split a ledger balance across two rows with no validation
+    catching it."""
+    class AccountType(models.TextChoices):
+        ASSET     = 'asset',     'Asset'
+        LIABILITY = 'liability', 'Liability'
+        INCOME    = 'income',    'Income'
+        EXPENSE   = 'expense',   'Expense'
+        EQUITY    = 'equity',    'Equity'
+
+    name         = models.CharField(max_length=200, unique=True)
+    account_type = models.CharField(max_length=20, choices=AccountType.choices, blank=True)
+    is_active    = models.BooleanField(default=True)
+    created_at   = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        ordering = ['name']
+        verbose_name_plural = 'Accounts'
+
+
+class ModeOfPayment(models.Model):
+    """Reference's 'Mode of Payment' master, resolved by pay_mode Link
+    fields across Supplier/Customer Payment. Distinct from
+    billing.Payment.payment_method (a fixed TextChoices already -- no
+    typo risk there, so not replaced by this) -- this master exists for
+    the accounts-payable/multi-invoice-allocation work that references
+    pay_mode directly."""
+    name       = models.CharField(max_length=100, unique=True)
+    is_active  = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        ordering = ['name']
+        verbose_name_plural = 'Modes of Payment'
+
+
 class ServiceTypeMaster(models.Model):
     """Reference's 'Service Types' master, Linked from Service Appointment
     Booking.service. DEVIATIONS.md: Django's ServiceAppointment.service_type

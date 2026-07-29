@@ -146,8 +146,11 @@ class Invoice(DocStatusMixin, models.Model):
             # (JournalEntry.submit()) is for journal_entry_create only.
             approve=True, docstatus=JournalEntry.DocStatus.SUBMITTED,
         )
-        JournalEntryLine.objects.create(entry=entry, account='Accounts Receivable', debit=self.final_amount)
-        JournalEntryLine.objects.create(entry=entry, account='Sales Revenue', credit=self.final_amount)
+        from masters.models import Account
+        receivable, _ = Account.objects.get_or_create(name='Accounts Receivable')
+        sales_revenue, _ = Account.objects.get_or_create(name='Sales Revenue')
+        JournalEntryLine.objects.create(entry=entry, account=receivable, debit=self.final_amount)
+        JournalEntryLine.objects.create(entry=entry, account=sales_revenue, credit=self.final_amount)
         return entry
 
     # Marker written to JournalEntry.reference_number on a reversal entry so
@@ -358,7 +361,10 @@ class Payment(models.Model):
                 parsed = parse_datetime(str(self.payment_date)) or parse_date(str(self.payment_date))
                 if parsed:
                     entry_date = parsed.date() if hasattr(parsed, 'date') else parsed
-        account = 'Cash' if self.payment_method == self.Method.CASH else 'Bank'
+        from masters.models import Account
+        cash_or_bank_name = 'Cash' if self.payment_method == self.Method.CASH else 'Bank'
+        cash_or_bank, _ = Account.objects.get_or_create(name=cash_or_bank_name)
+        receivable, _ = Account.objects.get_or_create(name='Accounts Receivable')
         entry = JournalEntry.objects.create(
             entry_date=entry_date,
             description=f'Auto-posted on payment: {self.invoice.invoice_number}',
@@ -368,8 +374,8 @@ class Payment(models.Model):
             source_payment=self,
             approve=True, docstatus=JournalEntry.DocStatus.SUBMITTED,
         )
-        JournalEntryLine.objects.create(entry=entry, account=account, debit=self.amount)
-        JournalEntryLine.objects.create(entry=entry, account='Accounts Receivable', credit=self.amount)
+        JournalEntryLine.objects.create(entry=entry, account=cash_or_bank, debit=self.amount)
+        JournalEntryLine.objects.create(entry=entry, account=receivable, credit=self.amount)
         return entry
 
 
@@ -594,7 +600,12 @@ class JournalEntry(DocStatusMixin, models.Model):
 
 class JournalEntryLine(models.Model):
     entry      = models.ForeignKey(JournalEntry, on_delete=models.CASCADE, related_name='lines')
-    account    = models.CharField(max_length=200, db_index=True)
+    account    = models.ForeignKey(
+        'masters.Account', on_delete=models.PROTECT, related_name='journal_lines',
+        help_text='Reference: a Link to the Chart of Accounts. Was a free-text CharField -- '
+                   'a stray typo would silently split a ledger balance across two rows with '
+                   'nothing catching it.',
+    )
     party_type = models.CharField(max_length=100, blank=True)
     party      = models.CharField(max_length=200, blank=True)
     debit      = models.DecimalField(max_digits=12, decimal_places=2, default=0)

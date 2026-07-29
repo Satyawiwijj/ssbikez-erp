@@ -239,12 +239,15 @@ class JournalEntryCreateTests(_TestCase):
 
     def test_create_balanced_entry(self):
         from datetime import date
+        from masters.models import Account
+        cash = Account.objects.get(name='Cash')
+        sales = Account.objects.get(name='Sales')
         payload = {
             'entry_date': date.today().isoformat(), 'description': 'Test balanced entry',
             'lines-TOTAL_FORMS': '2', 'lines-INITIAL_FORMS': '0',
             'lines-MIN_NUM_FORMS': '0', 'lines-MAX_NUM_FORMS': '1000',
-            'lines-0-account': 'Cash', 'lines-0-debit': '1000', 'lines-0-credit': '0',
-            'lines-1-account': 'Sales', 'lines-1-debit': '0', 'lines-1-credit': '1000',
+            'lines-0-account': cash.pk, 'lines-0-debit': '1000', 'lines-0-credit': '0',
+            'lines-1-account': sales.pk, 'lines-1-debit': '0', 'lines-1-credit': '1000',
         }
         response = self.client.post(_reverse('billing:journal_entry_create'), payload)
         self.assertEqual(response.status_code, 302)
@@ -252,12 +255,15 @@ class JournalEntryCreateTests(_TestCase):
         self.assertTrue(JournalEntry.objects.filter(description='Test balanced entry').exists())
 
     def test_unbalanced_entry_is_rejected(self):
+        from masters.models import Account
+        cash = Account.objects.get(name='Cash')
+        sales = Account.objects.get(name='Sales')
         payload = {
             'entry_date': '2020-01-01', 'description': 'Unbalanced entry',
             'lines-TOTAL_FORMS': '2', 'lines-INITIAL_FORMS': '0',
             'lines-MIN_NUM_FORMS': '0', 'lines-MAX_NUM_FORMS': '1000',
-            'lines-0-account': 'Cash', 'lines-0-debit': '1000', 'lines-0-credit': '0',
-            'lines-1-account': 'Sales', 'lines-1-debit': '0', 'lines-1-credit': '500',
+            'lines-0-account': cash.pk, 'lines-0-debit': '1000', 'lines-0-credit': '0',
+            'lines-1-account': sales.pk, 'lines-1-debit': '0', 'lines-1-credit': '500',
         }
         response = self.client.post(_reverse('billing:journal_entry_create'), payload)
         self.assertEqual(response.status_code, 200)
@@ -277,9 +283,12 @@ class JournalEntryApprovalGateTests(_TestCase):
 
     def _make_balanced_entry(self, approve=False):
         from billing.models import JournalEntry, JournalEntryLine
+        from masters.models import Account
+        cash, _ = Account.objects.get_or_create(name='Cash')
+        sales, _ = Account.objects.get_or_create(name='Sales')
         entry = JournalEntry.objects.create(entry_date='2026-08-01', description='Approval gate test', approve=approve)
-        JournalEntryLine.objects.create(entry=entry, account='Cash', debit=_Decimal('1000'))
-        JournalEntryLine.objects.create(entry=entry, account='Sales', credit=_Decimal('1000'))
+        JournalEntryLine.objects.create(entry=entry, account=cash, debit=_Decimal('1000'))
+        JournalEntryLine.objects.create(entry=entry, account=sales, credit=_Decimal('1000'))
         return entry
 
     def test_new_entry_starts_as_draft(self):
@@ -354,8 +363,8 @@ class InvoiceCancelReversesJournalEntryTests(_TestCase):
             reference_docname=str(self.invoice.pk),
         ).exclude(pk=original_entry.pk).first()
         self.assertIsNotNone(reversal, 'Expected a reversing JournalEntry after cancel')
-        self.assertEqual(reversal.lines.get(account='Accounts Receivable').credit, _Decimal('50000.00'))
-        self.assertEqual(reversal.lines.get(account='Sales Revenue').debit, _Decimal('50000.00'))
+        self.assertEqual(reversal.lines.get(account__name='Accounts Receivable').credit, _Decimal('50000.00'))
+        self.assertEqual(reversal.lines.get(account__name='Sales Revenue').debit, _Decimal('50000.00'))
 
     def test_cancel_twice_does_not_double_reverse(self):
         self.invoice.submit(self.user)
@@ -417,8 +426,8 @@ class PaymentReconciliationPostsJournalEntryTests(_TestCase):
         self.assertEqual(payment.payment_status, Payment.PaymentStatus.COMPLETED)
         self.assertTrue(hasattr(payment, 'journal_entry'))
         entry = payment.journal_entry
-        self.assertEqual(entry.lines.get(account='Cash').debit, _Decimal('30000.00'))
-        self.assertEqual(entry.lines.get(account='Accounts Receivable').credit, _Decimal('30000.00'))
+        self.assertEqual(entry.lines.get(account__name='Cash').debit, _Decimal('30000.00'))
+        self.assertEqual(entry.lines.get(account__name='Accounts Receivable').credit, _Decimal('30000.00'))
 
     def test_reconciling_twice_does_not_double_post(self):
         from billing.models import JournalEntry, Payment
@@ -454,22 +463,54 @@ class RefundAdvanceCreateTests(_TestCase):
         self.assertTrue(RefundAdvance.objects.filter(customer=self.customer).exists())
 
 
+class JournalEntryLineAccountMasterTests(_TestCase):
+    """DEVIATIONS.md: JournalEntryLine.account was a free-text CharField --
+    a stray typo would silently split a ledger balance across two rows
+    with nothing catching it. Now a Link against masters.Account."""
+
+    def test_account_is_a_real_master_link_not_free_text(self):
+        from billing.models import JournalEntry, JournalEntryLine
+        from masters.models import Account
+        entry = JournalEntry.objects.create(entry_date='2026-08-01', description='Account FK test')
+        cash = Account.objects.get(name='Cash')
+        line = JournalEntryLine.objects.create(entry=entry, account=cash, debit=_Decimal('500'))
+        line.refresh_from_db()
+        self.assertEqual(line.account_id, cash.pk)
+        self.assertIsInstance(line.account, Account)
+
+    def test_account_cannot_be_deleted_while_lines_reference_it(self):
+        # PROTECT on_delete -- deleting a Chart-of-Accounts row that's
+        # already used in a posted ledger line must not silently orphan it.
+        from django.db.models import ProtectedError
+        from billing.models import JournalEntry, JournalEntryLine
+        from masters.models import Account
+        entry = JournalEntry.objects.create(entry_date='2026-08-01', description='Account protect test')
+        temp_account = Account.objects.create(name='Temp Protect Test Account')
+        JournalEntryLine.objects.create(entry=entry, account=temp_account, debit=_Decimal('500'))
+        with self.assertRaises(ProtectedError):
+            temp_account.delete()
+
+
 class GeneralLedgerFilterTests(_TestCase):
 
     def setUp(self):
         self.user = _User.objects.create_superuser(username='gl_filter_admin', email='glfilter@example.com', password='Test-Pass-123!')
         self.client.force_login(self.user)
         from billing.models import JournalEntry, JournalEntryLine
+        from masters.models import Account
+        cash, _ = Account.objects.get_or_create(name='Cash')
+        bank, _ = Account.objects.get_or_create(name='Bank')
+        self.sales, _ = Account.objects.get_or_create(name='Sales')
         # general_ledger() only counts Submitted entries (approval gate,
         # DEVIATIONS.md) -- these fixtures must be Submitted, not the
         # unapproved Draft default, or they'd never appear in the ledger.
         old = JournalEntry.objects.create(entry_date='2020-01-01', description='Old entry', reference='OLD-1', approve=True)
-        JournalEntryLine.objects.create(entry=old, account='Cash', debit=_Decimal('100'))
-        JournalEntryLine.objects.create(entry=old, account='Sales', credit=_Decimal('100'))
+        JournalEntryLine.objects.create(entry=old, account=cash, debit=_Decimal('100'))
+        JournalEntryLine.objects.create(entry=old, account=self.sales, credit=_Decimal('100'))
         old.submit(self.user)
         recent = JournalEntry.objects.create(entry_date='2026-08-01', description='Recent entry', reference='RECENT-1', approve=True)
-        JournalEntryLine.objects.create(entry=recent, account='Bank', debit=_Decimal('200'))
-        JournalEntryLine.objects.create(entry=recent, account='Sales', credit=_Decimal('200'))
+        JournalEntryLine.objects.create(entry=recent, account=bank, debit=_Decimal('200'))
+        JournalEntryLine.objects.create(entry=recent, account=self.sales, credit=_Decimal('200'))
         recent.submit(self.user)
 
     def test_date_range_filter_excludes_entries_outside_range(self):
@@ -480,7 +521,7 @@ class GeneralLedgerFilterTests(_TestCase):
         self.assertNotIn('Cash', account_names)
 
     def test_account_filter_shows_only_the_selected_account(self):
-        response = self.client.get(_reverse('billing:general_ledger'), {'account': 'Sales'})
+        response = self.client.get(_reverse('billing:general_ledger'), {'account': self.sales.pk})
         self.assertEqual(response.status_code, 200)
         account_names = {a['name'] for a in response.context['accounts']}
         self.assertEqual(account_names, {'Sales'})

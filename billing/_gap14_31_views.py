@@ -239,7 +239,7 @@ def general_ledger(request):
     # reported balances just because it exists in the database.
     lines = JournalEntryLine.objects.filter(
         entry__docstatus=JournalEntry.DocStatus.SUBMITTED
-    ).select_related('entry').order_by('account', 'entry__entry_date')
+    ).select_related('entry', 'account').order_by('account__name', 'entry__entry_date')
 
     from_date = request.GET.get('from_date')
     to_date = request.GET.get('to_date')
@@ -250,12 +250,12 @@ def general_ledger(request):
     if to_date:
         lines = lines.filter(entry__entry_date__lte=to_date)
     if account_filter:
-        lines = lines.filter(account=account_filter)
+        lines = lines.filter(account_id=account_filter)
 
     accounts = {}
     for line in lines:
-        a = accounts.setdefault(line.account, {
-            'name': line.account, 'debit': Decimal('0'),
+        a = accounts.setdefault(line.account_id, {
+            'name': line.account.name, 'debit': Decimal('0'),
             'credit': Decimal('0'), 'entries': [],
         })
         a['debit']  += line.debit
@@ -265,9 +265,8 @@ def general_ledger(request):
         a['balance'] = a['debit'] - a['credit']
     accounts_list = sorted(accounts.values(), key=lambda x: x['name'])
 
-    all_accounts = list(
-        JournalEntryLine.objects.order_by('account').values_list('account', flat=True).distinct()
-    )
+    from masters.models import Account
+    all_accounts = list(Account.objects.filter(is_active=True).order_by('name'))
 
     return render(request, 'billing/general_ledger.html', {
         'accounts': accounts_list,
