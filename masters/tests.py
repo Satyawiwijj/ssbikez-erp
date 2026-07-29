@@ -411,3 +411,88 @@ class Tier9SimpleMastersTests(TestCase):
         )
         self.assertEqual(header.discount_details.count(), 1)
         self.assertEqual(detail.overall_total, Decimal('50000'))
+
+
+class DealerPricingClusterTests(TestCase):
+    """Tier 9 deep-parity-walk build-out: the 10-doctype dealer wholesale
+    pricing/fittings/spares cluster (docs/audit/TIER9_DEEP_PARITY_FINDINGS.md
+    Batch 3) -- a distinct B2B dealer sales channel, separate from the
+    already-existing masters.DealerPriceList (matches the reference's
+    separate 'Dealer Price List' output doctype) and sales.Dealer/
+    ExchangeVehicleDealer (exchange-vehicle trade-in only)."""
+
+    def setUp(self):
+        from accounts.models import Branch
+        from customers.models import BikeModel, Customer
+        from sales.models import Dealer
+        from masters.models import Warehouse
+        self.bike_model = BikeModel.objects.create(brand='DealerTest', model_name='DT100', ex_showroom_price=Decimal('80000'))
+        self.customer = Customer.objects.create(full_name='Wholesale Customer', phone='9000000020')
+        warehouse = Warehouse.objects.create(name='Dealer Cluster Warehouse')
+        branch = Branch.objects.create(branch_name='Dealer Cluster Branch')
+        self.dealer = Dealer.objects.create(
+            dealer_name='Test Wholesale Dealer', mobile_number='9000000021', warehouse=warehouse, branch=branch
+        )
+
+    def test_dealer_price_master_with_child_rows(self):
+        from masters.models import DealerPriceMaster, DealerMasterChildTable
+        master = DealerPriceMaster.objects.create(dealer_name=self.customer)
+        row = DealerMasterChildTable.objects.create(master=master, item=self.bike_model, amount=1000)
+        self.assertEqual(master.dealer_master_table.count(), 1)
+        self.assertEqual(row.amount, 1000)
+
+    def test_dealer_price_creation_with_fittings_children(self):
+        from masters.models import (DealerPriceCreation, DealerMotorCycleFittings,
+                                     DealerPremiumScooterFittings, DealerScooterFittings, DealerOthersChildTable)
+        creation = DealerPriceCreation.objects.create(
+            dealer_name=self.customer, fittings=True, iym=True, iym_percentage=Decimal('2.5')
+        )
+        fitting = DealerMotorCycleFittings.objects.create(
+            price_creation=creation, item_code=self.bike_model, item_name='Mirror Set', quantity=2, rate=Decimal('150')
+        )
+        self.assertEqual(fitting.total, Decimal('300'))
+        DealerPremiumScooterFittings.objects.create(
+            price_creation=creation, item_code=self.bike_model, item_name='Seat Cover', quantity=1, rate=Decimal('500')
+        )
+        DealerScooterFittings.objects.create(
+            price_creation=creation, item_code=self.bike_model, item_name='Grip Set', quantity=1, rate=Decimal('100')
+        )
+        other = DealerOthersChildTable.objects.create(price_creation=creation, amount=Decimal('250'))
+        self.assertEqual(creation.motor_cycle_fittings.count(), 1)
+        self.assertEqual(creation.premium_scooter_fittings.count(), 1)
+        self.assertEqual(creation.scooter_fittings.count(), 1)
+        self.assertEqual(creation.others_table.count(), 1)
+        self.assertEqual(other.amount, Decimal('250'))
+
+    def test_dealer_spares_price_rows_autocompute_total(self):
+        from masters.models import DealerMotorCycleSpares, DealerPremiumScooterSpares, DealerScooterSpares
+        mc = DealerMotorCycleSpares.objects.create(
+            dealer_name=self.dealer, model_code=self.bike_model, model_name='DT100',
+            item_code=self.bike_model, item_name='Brake Pad', quantity=4, rate=Decimal('75')
+        )
+        self.assertEqual(mc.total, Decimal('300'))
+        ps = DealerPremiumScooterSpares.objects.create(
+            dealer_name=self.dealer, model_code=self.bike_model, quantity=2, rate=Decimal('50')
+        )
+        self.assertEqual(ps.total, Decimal('100'))
+        ss = DealerScooterSpares.objects.create(
+            dealer_name=self.dealer, model_code=self.bike_model, model_name='DT100', quantity=3, rate=Decimal('20')
+        )
+        self.assertEqual(ss.total, Decimal('60'))
+
+    def test_dealer_price_child_datas(self):
+        from masters.models import DealerPriceChildDatas
+        row = DealerPriceChildDatas.objects.create(
+            dealer_name=self.dealer, model_name='DT100', amount=Decimal('75000'),
+            discount=Decimal('2000'), mrp=Decimal('78000')
+        )
+        self.assertEqual(row.mrp, Decimal('78000'))
+
+    def test_dealer_price_creation_fields_status(self):
+        from masters.models import DealerPriceCreationFieldsStatus
+        status = DealerPriceCreationFieldsStatus.objects.create(
+            dealer_name=self.dealer, model_code=self.bike_model, model_name='DT100',
+            ex_show_room=Decimal('80000'), iym_status=True, iym_percentage=Decimal('2.5')
+        )
+        self.assertTrue(status.iym_status)
+        self.assertEqual(status.ex_show_room, Decimal('80000'))

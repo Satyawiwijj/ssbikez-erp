@@ -1017,3 +1017,305 @@ class DiscountItemPriceDetail(models.Model):
 
     def __str__(self):
         return f"{self.header} — {self.percentage}%"
+
+
+# ---------------------------------------------------------------------------
+# Dealer wholesale pricing/fittings/spares cluster (Tier 9 deep parity walk).
+# A distinct B2B dealer sales channel from masters.DealerPriceList above
+# (which matches the reference's separate 'Dealer Price List' doctype -- the
+# per-dealer computed price output) and from sales.Dealer/ExchangeVehicleDealer
+# (scoped to exchange-vehicle trade-in handling only). This cluster models the
+# reference's rule-input side: per-dealer discount/charge toggles and the
+# fittings/spares catalogs used to compute per-model dealer pricing.
+#
+# The reference's 'Dealer Price Creation'/'Model Series Generate Form'
+# 'Generate' button computation is NOT ported -- only the client-side trigger
+# is documented in the extracted spec, not the server method body that does
+# the actual math. Django captures every input/output field the reference
+# persists; recomputing totals from a guessed formula would risk silently
+# wrong numbers on a real pricing document, worse than leaving it manual.
+# ---------------------------------------------------------------------------
+
+class DealerMasterChildTable(models.Model):
+    """Reference: 'Dealer Master Child Table' -- line items of DealerPriceMaster."""
+    master = models.ForeignKey('DealerPriceMaster', on_delete=models.CASCADE, related_name='dealer_master_table')
+    item = models.ForeignKey('customers.BikeModel', on_delete=models.PROTECT, related_name='+', verbose_name='Types')
+    amount = models.IntegerField(null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.item} — {self.amount}"
+
+
+class DealerPriceMaster(models.Model):
+    """Reference: 'Dealer Price Master' -- header + DealerMasterChildTable rows."""
+    dealer_name = models.ForeignKey('customers.Customer', on_delete=models.PROTECT, related_name='dealer_price_masters')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Dealer Price Master — {self.dealer_name}"
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class DealerOthersChildTable(models.Model):
+    """Reference: 'Dealer Others Child Table' -- misc named charge amounts."""
+    type = models.ForeignKey(VehicleType, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    dealer_label = models.CharField(max_length=200, blank=True, verbose_name='Dealer')
+    model_label = models.CharField(max_length=200, blank=True, verbose_name='Model')
+    price_creation = models.ForeignKey('DealerPriceCreation', on_delete=models.CASCADE, null=True, blank=True,
+                                        related_name='others_table')
+
+    def __str__(self):
+        return f"{self.type} — {self.amount}"
+
+
+def _dealer_fitting_str(self):
+    return f"{self.item_name} x{self.quantity} @ {self.rate} = {self.total}"
+
+
+class DealerMotorCycleFittings(models.Model):
+    """Reference: 'Dealer Motor Cycle Fittings' -- fitting line item, child of
+    DealerPriceCreation.motor_cycle_fittings."""
+    price_creation = models.ForeignKey('DealerPriceCreation', on_delete=models.CASCADE, related_name='motor_cycle_fittings')
+    item_code = models.ForeignKey('customers.BikeModel', on_delete=models.PROTECT, related_name='+', verbose_name='Item Code')
+    item_name = models.CharField(max_length=200)
+    quantity = models.IntegerField(default=0)
+    rate = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    dealer_name = models.CharField(max_length=200, blank=True)
+    model_name = models.CharField(max_length=200, blank=True)
+
+    __str__ = _dealer_fitting_str
+
+    def save(self, *args, **kwargs):
+        self.total = self.quantity * self.rate
+        super().save(*args, **kwargs)
+
+
+class DealerPremiumScooterFittings(models.Model):
+    """Reference: 'Dealer Premium Scooter Fittings' -- same shape as
+    DealerMotorCycleFittings above, child of DealerPriceCreation.premium_scooter_fittings."""
+    price_creation = models.ForeignKey('DealerPriceCreation', on_delete=models.CASCADE, related_name='premium_scooter_fittings')
+    item_code = models.ForeignKey('customers.BikeModel', on_delete=models.PROTECT, related_name='+', verbose_name='Item Code')
+    item_name = models.CharField(max_length=200)
+    quantity = models.IntegerField(default=0)
+    rate = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    dealer_name = models.CharField(max_length=200, blank=True)
+    model_name = models.CharField(max_length=200, blank=True)
+
+    __str__ = _dealer_fitting_str
+
+    def save(self, *args, **kwargs):
+        self.total = self.quantity * self.rate
+        super().save(*args, **kwargs)
+
+
+class DealerScooterFittings(models.Model):
+    """Reference: 'Dealer Scooter Fittings' -- referenced as a Table-type
+    field (scooter_fittings) on Dealer Price Creation but has no standalone
+    field-table entry of its own in the extracted spec; same shape as its two
+    sibling Fittings tables above, by direct analogy."""
+    price_creation = models.ForeignKey('DealerPriceCreation', on_delete=models.CASCADE, related_name='scooter_fittings')
+    item_code = models.ForeignKey('customers.BikeModel', on_delete=models.PROTECT, related_name='+', verbose_name='Item Code')
+    item_name = models.CharField(max_length=200)
+    quantity = models.IntegerField(default=0)
+    rate = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    dealer_name = models.CharField(max_length=200, blank=True)
+    model_name = models.CharField(max_length=200, blank=True)
+
+    __str__ = _dealer_fitting_str
+
+    def save(self, *args, **kwargs):
+        self.total = self.quantity * self.rate
+        super().save(*args, **kwargs)
+
+
+def _dealer_spares_str(self):
+    return f"{self.dealer_name} — {self.model_name} — {self.item_name}"
+
+
+class DealerMotorCycleSpares(models.Model):
+    """Reference: 'Dealer Motor Cycle Spares' -- standalone per-dealer/model
+    spares price row (not a child table of Dealer Price Creation in the
+    extracted spec -- generated output, same shape convention as
+    masters.DealerPriceList)."""
+    dealer_name = models.ForeignKey('sales.Dealer', on_delete=models.PROTECT, related_name='motor_cycle_spares')
+    model_code = models.ForeignKey('customers.BikeModel', on_delete=models.PROTECT, related_name='+', verbose_name='Model Code')
+    model_name = models.CharField(max_length=200)
+    sub_group = models.CharField(max_length=100, blank=True)
+    color = models.CharField(max_length=50, blank=True)
+    item_code = models.ForeignKey('customers.BikeModel', on_delete=models.PROTECT, related_name='+', verbose_name='Item Code')
+    item_name = models.CharField(max_length=200, blank=True)
+    quantity = models.IntegerField(default=0)
+    rate = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    __str__ = _dealer_spares_str
+
+    def save(self, *args, **kwargs):
+        self.total = self.quantity * self.rate
+        super().save(*args, **kwargs)
+
+    class Meta:
+        verbose_name_plural = 'Dealer Motor Cycle Spares'
+
+
+class DealerPremiumScooterSpares(models.Model):
+    """Reference: 'Dealer Premium Scooter Spares' -- same shape as
+    DealerMotorCycleSpares above."""
+    dealer_name = models.ForeignKey('sales.Dealer', on_delete=models.PROTECT, related_name='premium_scooter_spares')
+    model_code = models.ForeignKey('customers.BikeModel', on_delete=models.PROTECT, related_name='+', verbose_name='Model Code')
+    model_name = models.CharField(max_length=200, blank=True)
+    sub_group = models.CharField(max_length=100, blank=True)
+    color = models.CharField(max_length=50, blank=True)
+    item_code = models.ForeignKey('customers.BikeModel', on_delete=models.PROTECT, null=True, blank=True,
+                                   related_name='+', verbose_name='Item Code')
+    item_name = models.CharField(max_length=200, blank=True)
+    quantity = models.IntegerField(default=0)
+    rate = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    __str__ = _dealer_spares_str
+
+    def save(self, *args, **kwargs):
+        self.total = self.quantity * self.rate
+        super().save(*args, **kwargs)
+
+    class Meta:
+        verbose_name_plural = 'Dealer Premium Scooter Spares'
+
+
+class DealerScooterSpares(models.Model):
+    """Reference: 'Dealer Scooter Spares' -- same shape as DealerMotorCycleSpares above."""
+    dealer_name = models.ForeignKey('sales.Dealer', on_delete=models.PROTECT, related_name='scooter_spares')
+    model_code = models.ForeignKey('customers.BikeModel', on_delete=models.PROTECT, related_name='+', verbose_name='Model Code')
+    model_name = models.CharField(max_length=200)
+    sub_group = models.CharField(max_length=100, blank=True)
+    color = models.CharField(max_length=50, blank=True)
+    item_code = models.ForeignKey('customers.BikeModel', on_delete=models.PROTECT, null=True, blank=True,
+                                   related_name='+', verbose_name='Item Code')
+    item_name = models.CharField(max_length=200, blank=True)
+    quantity = models.IntegerField(default=0)
+    rate = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    __str__ = _dealer_spares_str
+
+    def save(self, *args, **kwargs):
+        self.total = self.quantity * self.rate
+        super().save(*args, **kwargs)
+
+    class Meta:
+        verbose_name_plural = 'Dealer Scooter Spares'
+
+
+class DealerPriceChildDatas(models.Model):
+    """Reference: 'Dealer Price Child Datas' -- another per-dealer/model
+    price-output row shape (amount/discount/mrp), standalone per the
+    extracted spec (no parent Table-type field references it directly)."""
+    dealer_name = models.ForeignKey('sales.Dealer', on_delete=models.PROTECT, related_name='price_child_datas')
+    model_code = models.ForeignKey('customers.BikeModel', on_delete=models.PROTECT, null=True, blank=True, related_name='+')
+    model_name = models.CharField(max_length=200)
+    sub_group = models.CharField(max_length=100, blank=True)
+    type = models.ForeignKey('customers.BikeModel', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    color = models.CharField(max_length=50, blank=True)
+    idx = models.IntegerField(null=True, blank=True)
+    amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    discount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    mrp = models.DecimalField(max_digits=12, decimal_places=2, default=0, verbose_name='MRP')
+    id_name = models.CharField(max_length=100, blank=True, verbose_name='ID Name')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.dealer_name} — {self.model_name} — {self.amount}"
+
+    class Meta:
+        verbose_name_plural = 'Dealer Price Child Datas'
+
+
+class DealerPriceCreation(models.Model):
+    """Reference: 'Dealer Price Creation' -- the main per-dealer pricing rule
+    record: a large set of Check toggles gating optional charge amounts, plus
+    3 Fittings child tables. The 'Generate' button's actual price-list-row
+    creation logic is not ported (see cluster-level docstring above) --
+    masters.DealerPriceList/DealerPriceItem remain the way computed dealer
+    price-list rows actually get created in this app today."""
+    dealer_name = models.ForeignKey('customers.Customer', on_delete=models.PROTECT, related_name='dealer_price_creations')
+    all_fields = models.BooleanField(default=False, verbose_name='All Fields')
+    partial_update = models.BooleanField(default=False, verbose_name='Partial Update')
+    iym = models.BooleanField(default=False, verbose_name='IYM')
+    iym_percentage = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    discount = models.BooleanField(default=False)
+    discount_percentage = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    rto_extra_charge = models.BooleanField(default=False, verbose_name='RTO Extra Charge')
+    rto_extra_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True, verbose_name='RTO Extra Amount')
+    ltrt_percentage = models.BooleanField(default=False, verbose_name='LTRT Percentage')
+    charge_1 = models.BooleanField(default=False, verbose_name='Charge 1')
+    charge_1_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    charge_2 = models.BooleanField(default=False, verbose_name='Charge 2')
+    charge_2_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    charge_3 = models.BooleanField(default=False, verbose_name='Charge 3')
+    charge_3_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    has_insurance = models.BooleanField(default=False, verbose_name='Has Insurance')
+    pdi_other = models.BooleanField(default=False, verbose_name='PDI Other')
+    has_constant_amount = models.BooleanField(default=False, verbose_name='Has Constant Amount')
+    pdi_constant_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    pdi_discount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True, verbose_name='PDI Discount')
+    fittings = models.BooleanField(default=False)
+    pp_amounts = models.BooleanField(default=False, verbose_name='Protection Plus Amount')
+    rsa_amount = models.BooleanField(default=False, verbose_name='RSA Amount')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Dealer Price Creation — {self.dealer_name}"
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class DealerPriceCreationFieldsStatus(models.Model):
+    """Reference: 'Dealer Price Creation Fields Status' -- a per-dealer/model
+    snapshot of which DealerPriceCreation toggles were active when the
+    pricing rule was last resolved for that specific model/color."""
+    dealer_name = models.ForeignKey('sales.Dealer', on_delete=models.PROTECT, related_name='price_creation_field_status')
+    model_code = models.ForeignKey('customers.BikeModel', on_delete=models.PROTECT, related_name='+')
+    model_name = models.CharField(max_length=200)
+    sub_group = models.CharField(max_length=100, blank=True)
+    color = models.CharField(max_length=50, blank=True)
+    ex_show_room = models.DecimalField(max_digits=12, decimal_places=2, default=0, verbose_name='Ex Show Room')
+    iym_status = models.BooleanField(default=False, verbose_name='IYM Status')
+    iym_percentage = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    discount_status = models.BooleanField(default=False)
+    discount_percentage = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    rto_status = models.BooleanField(default=False, verbose_name='RTO Status')
+    rto_extra_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    ltrt_percent_status = models.BooleanField(default=False, verbose_name='LTRT Percent Status')
+    charge_1_status = models.BooleanField(default=False)
+    charge_1_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    charge_2_status = models.BooleanField(default=False)
+    charge_2_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    charge_3_status = models.BooleanField(default=False)
+    charge_3_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    has_insurance_status = models.BooleanField(default=False)
+    pdi_others_status = models.BooleanField(default=False, verbose_name='PDI Others Status')
+    has_constant_amount_status = models.BooleanField(default=False)
+    pdi_constant_amount = models.BooleanField(default=False)
+    pdi_discount = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    fittings_status = models.BooleanField(default=False)
+    pp_amount_status = models.BooleanField(default=False, verbose_name='PP Amount Status')
+    rsa_amount_status = models.BooleanField(default=False, verbose_name='RSA Amount Status')
+    id_name = models.CharField(max_length=100, blank=True, verbose_name='ID Name')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.dealer_name} — {self.model_name} ({self.color})"
+
+    class Meta:
+        verbose_name_plural = 'Dealer Price Creation Fields Statuses'
