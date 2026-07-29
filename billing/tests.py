@@ -193,6 +193,34 @@ class PaymentCRUDTests(_TestCase):
         self.assertTrue(Payment.objects.filter(invoice=self.invoice, amount=_Decimal('20000')).exists())
 
 
+class PaymentNamingSeriesTests(_TestCase):
+    """DEVIATIONS.md: reference uses a configurable naming series
+    (CUS-PAY-/SUP-PAY-); Django displayed PAY-{pk} from the auto integer
+    primary key. This app only has customer-side Payment today (no
+    Supplier Payment model yet), so CUS-PAY- is the only prefix in play."""
+
+    def setUp(self):
+        from billing.models import Invoice
+        order = _make_order('NAMESERIES1')
+        self.invoice = Invoice.objects.create(
+            sales_order=order, invoice_number='NAMESERIES-INV-0001', subtotal=_Decimal('50000'),
+            final_amount=_Decimal('50000'), invoice_date='2026-08-01',
+        )
+
+    def test_payment_number_uses_cus_pay_prefix(self):
+        from billing.models import Payment
+        payment = Payment.objects.create(invoice=self.invoice, amount=_Decimal('1000'), payment_status='pending')
+        self.assertTrue(payment.payment_number.startswith('CUS-PAY-'))
+
+    def test_payment_number_increments(self):
+        from billing.models import Payment
+        first = Payment.objects.create(invoice=self.invoice, amount=_Decimal('1000'), payment_status='pending')
+        second = Payment.objects.create(invoice=self.invoice, amount=_Decimal('2000'), payment_status='pending')
+        first_seq = int(first.payment_number.rsplit('-', 1)[-1])
+        second_seq = int(second.payment_number.rsplit('-', 1)[-1])
+        self.assertEqual(second_seq, first_seq + 1)
+
+
 class JournalEntryCreateTests(_TestCase):
 
     def setUp(self):

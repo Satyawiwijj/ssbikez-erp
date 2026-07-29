@@ -265,6 +265,7 @@ class Payment(models.Model):
         on_delete=models.PROTECT,
         related_name='payments'
     )
+    payment_number        = models.CharField(max_length=30, unique=True, blank=True, editable=False)
     payment_method        = models.CharField(
         max_length=50,
         choices=Method.choices,
@@ -286,7 +287,7 @@ class Payment(models.Model):
         verbose_name_plural = 'Payments'
 
     def __str__(self):
-        return f"PAY-{self.pk} | {self.invoice.invoice_number} — {self.payment_method} Rs.{self.amount}"
+        return f"{self.payment_number or f'PAY-{self.pk}'} | {self.invoice.invoice_number} — {self.payment_method} Rs.{self.amount}"
 
     def save(self, *args, **kwargs):
         # Same is_new-then-super().save()-then-post-effects shape as
@@ -295,7 +296,24 @@ class Payment(models.Model):
         # docstring) -- any save() that leaves this Payment COMPLETED attempts
         # to post, and post_journal_entry()'s own idempotency guard makes
         # repeated saves (or a Pending -> Completed transition) safe.
-        super().save(*args, **kwargs)
+        if not self.payment_number:
+            # CUS-PAY- prefix: this model only ever represents a payment
+            # received FROM a customer -- there's no Supplier Payment model
+            # yet (see DEVIATIONS.md accounts-payable gap), so SUP-PAY- has
+            # no call site to use it today.
+            from django.db import transaction
+            with transaction.atomic():
+                last = Payment.objects.select_for_update().order_by('-id').values_list('payment_number', flat=True).first()
+                next_seq = 1
+                if last and last.startswith('CUS-PAY-'):
+                    try:
+                        next_seq = int(last.rsplit('-', 1)[-1]) + 1
+                    except ValueError:
+                        pass
+                self.payment_number = f'CUS-PAY-{next_seq:05d}'
+                super().save(*args, **kwargs)
+        else:
+            super().save(*args, **kwargs)
         if self.payment_status == self.PaymentStatus.COMPLETED:
             self.post_journal_entry()
 
