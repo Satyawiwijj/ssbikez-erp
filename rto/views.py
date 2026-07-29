@@ -127,8 +127,8 @@ def form20_print(request, pk):
     # when the submitted Form20Creation recorded different numbers.
     form20_creation = (
         rto.sales_order.form20_creations
-        .filter(docstatus=Form20Creation.DocStatus.SUBMITTED)
-        .order_by('-created_at')
+        .filter(form20__docstatus=Form20Creation.DocStatus.SUBMITTED)
+        .order_by('-id')
         .first()
     )
     engine_no = (form20_creation.engine_no if form20_creation and form20_creation.engine_no

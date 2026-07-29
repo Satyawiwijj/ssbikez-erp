@@ -11,11 +11,12 @@ from django.views.decorators.http import require_POST
 from accounts.audit import log_action
 from accounts.permissions import require_module_action
 
-from .forms import (Form20CreationForm, NumberOrderEntryCreationForm,
+from .forms import (Form20CreationForm, Form20CreationItemFormSet, NumberOrderEntryCreationForm,
                     NumberPlateIssueForm, NumberReceiptEntryCreationForm,
                     RCBookCreationForm, RCBookIssueForm, RCBookIssueItemFormSet,
                     RCHandOverForm, RegisterNumberMasterForm, RegistrationAreaForm,
-                    RegistrationNoCreationForm, RegpayCreationForm, RegpayCreationItemFormSet,
+                    RegistrationNoCreationForm, RegistrationNoCreationItemFormSet,
+                    RegpayCreationForm, RegpayCreationItemFormSet,
                     RegPayBaseAmountForm, RTOPaymentForm, RTOPaymentItemFormSet)
 from .models import (Form20Creation, NumberOrderEntryCreation, NumberPlateIssue,
                      NumberReceiptEntryCreation, RCBookCreation, RCBookIssue,
@@ -143,23 +144,33 @@ def rc_hand_over_cancel(request, pk):
 
 @login_required
 def form20_creation_detail(request, pk):
-    obj = get_object_or_404(Form20Creation.objects.select_related('sales_order__customer'), pk=pk)
+    obj = get_object_or_404(
+        Form20Creation.objects.prefetch_related('items__sales_order__customer'), pk=pk,
+    )
     return render(request, 'rto/form20_creation_detail.html', {'obj': obj})
 
 
 @login_required
 @require_module_action('rto', 'create')
 def form20_creation_create(request):
-    initial = {}
-    if request.GET.get('order'):
-        initial['sales_order'] = request.GET['order']
-    form = Form20CreationForm(request.POST or None, initial=initial)
-    if request.method == 'POST' and form.is_valid():
+    form = Form20CreationForm(request.POST or None)
+    if request.method == 'POST':
+        formset = Form20CreationItemFormSet(request.POST, prefix='items')
+    else:
+        initial = [{'sales_order': request.GET['order']}] if request.GET.get('order') else None
+        formset = Form20CreationItemFormSet(prefix='items', initial=initial)
+        if initial:
+            formset.extra = 1
+    if request.method == 'POST' and form.is_valid() and formset.is_valid():
         obj = form.save()
+        formset.instance = obj
+        formset.save()
         log_action(request, 'Form 20 Creation', 'create', obj.pk)
         messages.success(request, f'FORM20-{obj.pk} created.')
         return redirect('rto:form20_creation_detail', pk=obj.pk)
-    return render(request, 'rto/form20_creation_form.html', {'form': form, 'title': 'New Form 20 Creation'})
+    return render(request, 'rto/form20_creation_form.html', {
+        'form': form, 'formset': formset, 'title': 'New Form 20 Creation',
+    })
 
 
 @login_required
@@ -196,23 +207,33 @@ def form20_creation_cancel(request, pk):
 
 @login_required
 def registration_no_creation_detail(request, pk):
-    obj = get_object_or_404(RegistrationNoCreation.objects.select_related('sales_order__customer'), pk=pk)
+    obj = get_object_or_404(
+        RegistrationNoCreation.objects.prefetch_related('items__sales_order__customer'), pk=pk,
+    )
     return render(request, 'rto/registration_no_creation_detail.html', {'obj': obj})
 
 
 @login_required
 @require_module_action('rto', 'create')
 def registration_no_creation_create(request):
-    initial = {}
-    if request.GET.get('order'):
-        initial['sales_order'] = request.GET['order']
-    form = RegistrationNoCreationForm(request.POST or None, initial=initial)
-    if request.method == 'POST' and form.is_valid():
+    form = RegistrationNoCreationForm(request.POST or None)
+    if request.method == 'POST':
+        formset = RegistrationNoCreationItemFormSet(request.POST, prefix='items')
+    else:
+        initial = [{'sales_order': request.GET['order']}] if request.GET.get('order') else None
+        formset = RegistrationNoCreationItemFormSet(prefix='items', initial=initial)
+        if initial:
+            formset.extra = 1
+    if request.method == 'POST' and form.is_valid() and formset.is_valid():
         obj = form.save()
+        formset.instance = obj
+        formset.save()
         log_action(request, 'Registration No Creation', 'create', obj.pk)
         messages.success(request, f'REGNO-{obj.pk} created.')
         return redirect('rto:registration_no_creation_detail', pk=obj.pk)
-    return render(request, 'rto/registration_no_creation_form.html', {'form': form, 'title': 'New Registration No Creation'})
+    return render(request, 'rto/registration_no_creation_form.html', {
+        'form': form, 'formset': formset, 'title': 'New Registration No Creation',
+    })
 
 
 @login_required

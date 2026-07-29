@@ -23,11 +23,26 @@
         {% elif obj.docstatus == 2 %}<span class="badge" style="background:#fee2e2;color:#991b1b;">Cancelled</span>{% endif %}
     </div>
     <dl class="detail-list">
-        <div class="detail-row"><dt>Sales Order</dt><dd style="font-weight:600;">{{ obj.sales_order }}</dd></div>
         <div class="detail-row"><dt>Registration Area</dt><dd>{{ obj.registration_area|default:"—" }}</dd></div>
-        <div class="detail-row"><dt>Application No</dt><dd>{{ obj.application_no|default:"—" }}</dd></div>
-        <div class="detail-row"><dt>Engine No / Frame No</dt><dd>{{ obj.engine_no|default:"—" }} / {{ obj.frame_no|default:"—" }}</dd></div>
         <div class="detail-row"><dt>Created</dt><dd>{{ obj.created_at|date:"d M Y" }}</dd></div>
     </dl>
+</div>
+<div class="card" style="margin-top:16px;">
+    <div class="card-header"><span class="card-title">Vehicles</span></div>
+    <table class="table">
+        <thead><tr><th>Sales Order</th><th>Application No</th><th>Engine No</th><th>Frame No</th></tr></thead>
+        <tbody>
+        {% for item in obj.items.all %}
+            <tr>
+                <td>{{ item.sales_order }}</td>
+                <td>{{ item.application_no|default:"—" }}</td>
+                <td>{{ item.engine_no|default:"—" }}</td>
+                <td>{{ item.frame_no|default:"—" }}</td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="4" class="empty-state">No vehicles in this batch.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
 </div>
 {% endblock %}

@@ -4,10 +4,11 @@ from django import forms
 from accounts.forms import AccessibleFormMixin
 from django.forms import inlineformset_factory
 
-from .models import (Form20Creation, NumberOrderEntryCreation, NumberPlateIssue,
+from .models import (Form20Creation, Form20CreationItem, NumberOrderEntryCreation, NumberPlateIssue,
                      NumberPlateOrder, NumberReceiptEntryCreation, RCBook, RCBookCreation,
                      RCBookIssue, RCBookIssueItem, RCHandOver, RegisterNumberMaster,
-                     RegistrationArea, RegistrationNoCreation, RegpayCreation, RegpayCreationItem,
+                     RegistrationArea, RegistrationNoCreation, RegistrationNoCreationItem,
+                     RegpayCreation, RegpayCreationItem,
                      RegPayBaseAmount, RTOPayment, RTOPaymentItem, RTORegistration)
 
 REGISTRATION_NUMBER_PATTERN = r'^[A-Z]{2}\d{1,2}[A-Z]{1,3}\d{1,4}$'
@@ -184,24 +185,46 @@ class RCHandOverForm(AccessibleFormMixin, forms.ModelForm):
 
 
 class Form20CreationForm(AccessibleFormMixin, forms.ModelForm):
+    """Header form -- DEVIATIONS.md: restructured 2026-07-29 from a
+    one-row-per-vehicle shape into a real header + Form20CreationItem child
+    table (Form20CreationItemFormSet below), matching the reference's
+    header-plus-'Form 20 Party'-child-table batch document, the same shape
+    RTOPayment/RegpayCreation were restructured to match in Phase 9a."""
     class Meta:
         model  = Form20Creation
-        fields = ('sales_order', 'registration_area', 'engine_no', 'frame_no', 'application_no')
+        fields = ('registration_area',)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['registration_area'].required = True
+
+
+class Form20CreationItemForm(AccessibleFormMixin, forms.ModelForm):
+    class Meta:
+        model  = Form20CreationItem
+        fields = ('sales_order', 'engine_no', 'frame_no', 'application_no')
+
+
+Form20CreationItemFormSet = inlineformset_factory(
+    Form20Creation, Form20CreationItem, form=Form20CreationItemForm, extra=1, can_delete=True
+)
 
 
 class RegistrationNoCreationForm(AccessibleFormMixin, forms.ModelForm):
+    """Header form -- same restructure as Form20CreationForm above."""
     class Meta:
         model  = RegistrationNoCreation
-        fields = ('sales_order', 'form20', 'registration_area', 'reg_no',
-                  'frame_no', 'engine_no', 'status', 'remark')
+        fields = ('registration_area',)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['registration_area'].required = True
+
+
+class RegistrationNoCreationItemForm(AccessibleFormMixin, forms.ModelForm):
+    class Meta:
+        model  = RegistrationNoCreationItem
+        fields = ('sales_order', 'form20', 'reg_no', 'frame_no', 'engine_no', 'status', 'remark')
 
     def clean(self):
         cleaned = super().clean()
@@ -209,6 +232,12 @@ class RegistrationNoCreationForm(AccessibleFormMixin, forms.ModelForm):
         if form20 and form20.docstatus != Form20Creation.DocStatus.SUBMITTED:
             self.add_error('form20', 'The linked Form 20 must be Submitted before a registration number can be created against it.')
         return cleaned
+
+
+RegistrationNoCreationItemFormSet = inlineformset_factory(
+    RegistrationNoCreation, RegistrationNoCreationItem, form=RegistrationNoCreationItemForm,
+    extra=1, can_delete=True,
+)
 
 
 class RTOPaymentForm(AccessibleFormMixin, forms.ModelForm):

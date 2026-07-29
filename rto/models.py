@@ -226,42 +226,76 @@ class RCHandOver(DocStatusMixin, models.Model):
 # ---------------------------------------------------------------------------
 
 class Form20Creation(DocStatusMixin, models.Model):
-    sales_order      = models.ForeignKey('sales.VehicleSalesOrder', on_delete=models.PROTECT, related_name='form20_creations')
+    """Header of a Form 20 Creation BATCH -- reference's 'Form 20 Creation'
+    is a header-plus-multi-row 'Form 20 Party' child table covering several
+    vehicles from the same Registration Area in one document, the same
+    shape RTOPayment/RegpayCreation were restructured to match in Phase 9a.
+    Restructured 2026-07-29 from the original one-row-per-vehicle shape
+    (see Form20CreationItem, the old per-vehicle model, below) -- existing
+    rows migrated 1 header : 1 item, so no data was lost."""
     registration_area = models.ForeignKey(RegistrationArea, on_delete=models.SET_NULL, null=True, blank=True, related_name='form20_creations')
-    engine_no        = models.CharField(max_length=100, blank=True)
-    frame_no         = models.CharField(max_length=100, blank=True)
-    application_no   = models.CharField(max_length=100, blank=True)
-    created_at       = models.DateTimeField(auto_now_add=True)
+    created_at         = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f"FORM20-{self.pk} | {self.sales_order}"
+        return f"FORM20-{self.pk}"
 
     class Meta:
         ordering = ['-created_at']
         verbose_name_plural = 'Form 20 Creations'
 
 
-class RegistrationNoCreation(DocStatusMixin, models.Model):
-    class Status(models.TextChoices):
-        OPEN   = 'open',   'Open'
-        CLOSED = 'closed', 'Closed'
-
-    sales_order       = models.ForeignKey('sales.VehicleSalesOrder', on_delete=models.PROTECT, related_name='registration_no_creations')
-    form20            = models.ForeignKey(Form20Creation, on_delete=models.SET_NULL, null=True, blank=True, related_name='registration_no_creations')
-    registration_area = models.ForeignKey(RegistrationArea, on_delete=models.SET_NULL, null=True, blank=True, related_name='registration_no_creations')
-    reg_no            = models.CharField(max_length=50, blank=True, verbose_name='Vehicle No')
-    frame_no          = models.CharField(max_length=100, blank=True)
-    engine_no         = models.CharField(max_length=100, blank=True)
-    status            = models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN)
-    remark            = models.CharField(max_length=255, blank=True)
-    created_at        = models.DateTimeField(auto_now_add=True)
+class Form20CreationItem(models.Model):
+    """Reference: 'Form 20 Party' child row -- one vehicle per row within a
+    single Form20Creation batch."""
+    form20         = models.ForeignKey(Form20Creation, on_delete=models.CASCADE, related_name='items')
+    sales_order    = models.ForeignKey('sales.VehicleSalesOrder', on_delete=models.PROTECT, related_name='form20_creations')
+    engine_no      = models.CharField(max_length=100, blank=True)
+    frame_no       = models.CharField(max_length=100, blank=True)
+    application_no = models.CharField(max_length=100, blank=True)
 
     def __str__(self):
-        return f"REGNO-{self.pk} | {self.reg_no or self.sales_order}"
+        return f"{self.form20} | {self.sales_order}"
+
+    class Meta:
+        verbose_name_plural = 'Form 20 Creation Items'
+
+
+class RegistrationNoCreation(DocStatusMixin, models.Model):
+    """Header of a Registration No Creation BATCH -- reference's
+    'Registration No Creation' is a header-plus-multi-row 'Registration No
+    Party' child table, same restructure as Form20Creation above."""
+    registration_area = models.ForeignKey(RegistrationArea, on_delete=models.SET_NULL, null=True, blank=True, related_name='registration_no_creations')
+    created_at         = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"REGNO-{self.pk}"
 
     class Meta:
         ordering = ['-created_at']
         verbose_name_plural = 'Registration No Creations'
+
+
+class RegistrationNoCreationItem(models.Model):
+    """Reference: 'Registration No Party' child row -- one vehicle per row
+    within a single RegistrationNoCreation batch."""
+    class Status(models.TextChoices):
+        OPEN   = 'open',   'Open'
+        CLOSED = 'closed', 'Closed'
+
+    regno_creation = models.ForeignKey(RegistrationNoCreation, on_delete=models.CASCADE, related_name='items')
+    sales_order    = models.ForeignKey('sales.VehicleSalesOrder', on_delete=models.PROTECT, related_name='registration_no_creations')
+    form20         = models.ForeignKey(Form20Creation, on_delete=models.SET_NULL, null=True, blank=True, related_name='registration_no_creation_items')
+    reg_no         = models.CharField(max_length=50, blank=True, verbose_name='Vehicle No')
+    frame_no       = models.CharField(max_length=100, blank=True)
+    engine_no      = models.CharField(max_length=100, blank=True)
+    status         = models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN)
+    remark         = models.CharField(max_length=255, blank=True)
+
+    def __str__(self):
+        return f"{self.regno_creation} | {self.reg_no or self.sales_order}"
+
+    class Meta:
+        verbose_name_plural = 'Registration No Creation Items'
 
 
 @receiver(post_save, sender=Form20Creation)

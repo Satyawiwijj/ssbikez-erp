@@ -158,17 +158,53 @@ class Form20CreationCRUDTests(_TestCase):
         self.area = RegistrationArea.objects.create(name='F20 Test Area')
 
     def test_create_then_detail(self):
+        # Restructured into a header + Form20CreationItem batch (DEVIATIONS.md):
+        # the header only carries registration_area; per-vehicle fields
+        # (sales_order/engine_no/frame_no/application_no) live on the items formset.
         response = self.client.post(_reverse('rto:form20_creation_create'), {
-            'sales_order': self.order.pk, 'engine_no': 'ENF20001', 'frame_no': 'FRF20001', 'application_no': 'APP-0001',
             'registration_area': self.area.pk,
+            'items-TOTAL_FORMS': '1', 'items-INITIAL_FORMS': '0',
+            'items-MIN_NUM_FORMS': '0', 'items-MAX_NUM_FORMS': '1000',
+            'items-0-sales_order': self.order.pk, 'items-0-engine_no': 'ENF20001',
+            'items-0-frame_no': 'FRF20001', 'items-0-application_no': 'APP-0001',
         })
         self.assertEqual(response.status_code, 302)
-        f20 = _Form20Creation.objects.get(sales_order=self.order)
+        f20 = _Form20Creation.objects.get(registration_area=self.area)
+        self.assertTrue(f20.items.filter(sales_order=self.order).exists())
         response = self.client.get(_reverse('rto:form20_creation_detail', args=[f20.pk]))
         self.assertEqual(response.status_code, 200)
 
 
 from rto.models import RCBookCreation as _RCBookCreation, RegistrationNoCreation as _RegistrationNoCreation
+
+
+class Form20CreationBatchTests(_TestCase):
+    """DEVIATIONS.md: reference's Form 20 Creation is a header-plus-multi-
+    row-party batch document -- a single Form 20 application covering
+    several vehicles from the same Registration Area in one document.
+    Confirms the restructure actually delivers that, not just a
+    single-item wrapper."""
+
+    def setUp(self):
+        self.user = _User.objects.create_superuser(username='f20_batch_admin', email='f20batch@example.com', password='Test-Pass-123!')
+        self.client.force_login(self.user)
+        self.order1 = _make_order('F20BATCH1')
+        self.order2 = _make_order('F20BATCH2')
+        from rto.models import RegistrationArea
+        self.area = RegistrationArea.objects.create(name='F20 Batch Test Area')
+
+    def test_one_batch_covers_multiple_vehicles(self):
+        response = self.client.post(_reverse('rto:form20_creation_create'), {
+            'registration_area': self.area.pk,
+            'items-TOTAL_FORMS': '2', 'items-INITIAL_FORMS': '0',
+            'items-MIN_NUM_FORMS': '0', 'items-MAX_NUM_FORMS': '1000',
+            'items-0-sales_order': self.order1.pk, 'items-0-engine_no': 'BATCH-ENG-1',
+            'items-1-sales_order': self.order2.pk, 'items-1-engine_no': 'BATCH-ENG-2',
+        })
+        self.assertEqual(response.status_code, 302)
+        f20 = _Form20Creation.objects.get(registration_area=self.area)
+        self.assertEqual(f20.items.count(), 2)
+        self.assertEqual(set(f20.items.values_list('sales_order', flat=True)), {self.order1.pk, self.order2.pk})
 
 
 class RegistrationNoCreationCRUDTests(_TestCase):
@@ -181,12 +217,17 @@ class RegistrationNoCreationCRUDTests(_TestCase):
         self.area = RegistrationArea.objects.create(name='RegNo Test Area')
 
     def test_create(self):
+        # Restructured into a header + RegistrationNoCreationItem batch
+        # (DEVIATIONS.md), same shape as Form20Creation above.
         response = self.client.post(_reverse('rto:registration_no_creation_create'), {
-            'sales_order': self.order.pk, 'reg_no': 'KA05REG0001', 'status': 'open',
             'registration_area': self.area.pk,
+            'items-TOTAL_FORMS': '1', 'items-INITIAL_FORMS': '0',
+            'items-MIN_NUM_FORMS': '0', 'items-MAX_NUM_FORMS': '1000',
+            'items-0-sales_order': self.order.pk, 'items-0-reg_no': 'KA05REG0001', 'items-0-status': 'open',
         })
         self.assertEqual(response.status_code, 302)
-        self.assertTrue(_RegistrationNoCreation.objects.filter(sales_order=self.order).exists())
+        regno = _RegistrationNoCreation.objects.get(registration_area=self.area)
+        self.assertTrue(regno.items.filter(sales_order=self.order).exists())
 
 
 class RCBookCreationCRUDTests(_TestCase):
@@ -408,17 +449,21 @@ class RCBookIssueExchangeVehiclePathTests(_TestCase):
 
 
 class RegistrationNoCreationForm20SubmittedOnlyTests(_TestCase):
+    """DEVIATIONS.md: the form20-must-be-Submitted check moved from
+    RegistrationNoCreationForm (the old one-row-per-vehicle form) onto
+    RegistrationNoCreationItemForm after the header+item restructure --
+    sales_order/form20 now live on the item, not the header."""
 
     def test_rejects_a_draft_form20(self):
         from sales.models import VehicleSalesOrder
         from customers.models import Customer
         from rto.models import Form20Creation
-        from rto.forms import RegistrationNoCreationForm
+        from rto.forms import RegistrationNoCreationItemForm
 
         customer = Customer.objects.create(full_name='Reg No Test Customer', phone='9000000600')
         order = VehicleSalesOrder.objects.create(customer=customer, booking_amount=Decimal('1000'), total_amount=Decimal('50000'))
-        draft_form20 = Form20Creation.objects.create(sales_order=order)
+        draft_form20 = Form20Creation.objects.create()
 
-        form = RegistrationNoCreationForm(data={'sales_order': order.pk, 'form20': draft_form20.pk})
+        form = RegistrationNoCreationItemForm(data={'sales_order': order.pk, 'form20': draft_form20.pk})
         self.assertFalse(form.is_valid())
         self.assertIn('form20', form.errors)

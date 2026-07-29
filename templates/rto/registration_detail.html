@@ -580,12 +580,12 @@ Back
         </tr>
         <tr>
           <td>Form 20 Creation</td>
-          <td>{% for d in form20_creations %}<a href="{% url 'rto:form20_creation_detail' pk=d.pk %}">FORM20-{{ d.pk }}</a>{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-muted">None yet</span>{% endfor %}</td>
+          <td>{% for d in form20_creations %}<a href="{% url 'rto:form20_creation_detail' pk=d.form20_id %}">FORM20-{{ d.form20_id }}</a>{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-muted">None yet</span>{% endfor %}</td>
           <td><a href="{% url 'rto:form20_creation_create' %}?order={{ rto.sales_order.pk }}" class="btn btn-sm btn-outline-primary">+ Add</a></td>
         </tr>
         <tr>
           <td>Registration No Creation</td>
-          <td>{% for d in registration_no_creations %}<a href="{% url 'rto:registration_no_creation_detail' pk=d.pk %}">REGNO-{{ d.pk }}</a>{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-muted">None yet</span>{% endfor %}</td>
+          <td>{% for d in registration_no_creations %}<a href="{% url 'rto:registration_no_creation_detail' pk=d.regno_creation_id %}">REGNO-{{ d.regno_creation_id }}</a>{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-muted">None yet</span>{% endfor %}</td>
           <td><a href="{% url 'rto:registration_no_creation_create' %}?order={{ rto.sales_order.pk }}" class="btn btn-sm btn-outline-primary">+ Add</a></td>
         </tr>
         <tr>
