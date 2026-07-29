@@ -743,6 +743,69 @@ class IfOwnerPermissionTests(_TestCase):
         self.assertTrue(user_can_perform_on_object(self.other, 'finance', 'view', invoice))
 
 
+class UserModulePermissionOverrideTests(_TestCase):
+    """DEVIATIONS.md: reference's User.module_profile/block_modules are
+    per-user overrides of module access independent of Role;
+    ModulePermission was keyed by Role only -- every user sharing a Role
+    got identical module access with no way to individually widen or
+    narrow it (e.g. temporarily block one Sales Executive from billing
+    without touching the whole role)."""
+
+    def setUp(self):
+        from accounts.models import Role
+        # 'Accounts' role has finance access by default (no ModulePermission
+        # row at all -- implicit allow).
+        self.role = Role.objects.create(role_name='Accounts')
+        self.user = _User.objects.create(username='override_user', email='overrideuser@example.com', role=self.role)
+        self.user.set_password('Test-Pass-123!')
+        self.user.save()
+
+    def test_per_user_block_overrides_an_otherwise_allowed_role(self):
+        from accounts.models import UserModulePermission
+        from accounts.permissions import user_can_perform
+        self.assertTrue(user_can_perform(self.user, 'finance', 'view'), 'no override yet -- role default is allow')
+
+        UserModulePermission.objects.create(user=self.user, module='finance', can_view=False)
+        self.assertFalse(
+            user_can_perform(self.user, 'finance', 'view'),
+            'a per-user block must override the role default, without touching the role itself',
+        )
+
+    def test_per_user_grant_overrides_a_role_level_denial(self):
+        from accounts.models import ModulePermission, UserModulePermission
+        from accounts.permissions import user_can_perform
+        ModulePermission.objects.create(role=self.role, module='finance', can_edit=False)
+        self.assertFalse(user_can_perform(self.user, 'finance', 'edit'))
+
+        UserModulePermission.objects.create(user=self.user, module='finance', can_edit=True)
+        self.assertTrue(
+            user_can_perform(self.user, 'finance', 'edit'),
+            'a per-user grant must take precedence over the role-level denial',
+        )
+
+    def test_override_is_scoped_to_this_user_only(self):
+        from accounts.models import UserModulePermission
+        from accounts.permissions import user_can_perform
+        other_user = _User.objects.create(username='no_override_user', email='nooverrideuser@example.com', role=self.role)
+        UserModulePermission.objects.create(user=self.user, module='finance', can_view=False)
+
+        self.assertFalse(user_can_perform(self.user, 'finance', 'view'))
+        self.assertTrue(
+            user_can_perform(other_user, 'finance', 'view'),
+            "another user sharing the same role must be unaffected by this user's override",
+        )
+
+    def test_blocked_at_the_actual_middleware_via_view_level_check(self):
+        # user_can_perform is what @require_module_action enforces on
+        # create/edit views -- confirm the block actually reaches a real
+        # gated view, not just the helper function in isolation.
+        from accounts.models import UserModulePermission
+        UserModulePermission.objects.create(user=self.user, module='finance', can_create=False)
+        self.client.force_login(self.user)
+        response = self.client.get(_reverse('billing:payment_create'))
+        self.assertEqual(response.status_code, 403)
+
+
 class JournalEntryDisplayPermissionTests(_TestCase):
     """Uses the 'Accounts' role name (present in accounts.permissions.
     ROLE_PERMISSIONS with 'billing' namespace access) rather than an

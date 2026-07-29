@@ -489,3 +489,44 @@ class ModulePermission(models.Model):
         if self.if_owner:
             flags += ' (own records only)'
         return f"{self.role} — {self.get_module_display()}: {flags}"
+
+
+class UserModulePermission(models.Model):
+    """Reference: User.module_profile / block_modules -- both per-*user*
+    overrides of module access, independent of the user's Role.
+    ModulePermission above is keyed by Role only, with no per-user row at
+    all: every user sharing a Role got identical module access, with no
+    way to individually widen or narrow it (DEVIATIONS.md example:
+    temporarily block one Sales Executive from billing without touching
+    the whole "Sales Executive" role).
+
+    A row here for (user, module) takes ABSOLUTE PRECEDENCE over that
+    user's role-based ModulePermission/ROLE_PERMISSIONS result for that
+    module -- see accounts.permissions.user_can_perform(). No row means
+    "use the role(s) as normal", same as ModulePermission's own
+    no-row-means-role-default convention.
+    """
+    user        = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='module_overrides')
+    module      = models.CharField(max_length=30, choices=MODULE_CHOICES)
+    can_view    = models.BooleanField(default=True, verbose_name='Display')
+    can_create  = models.BooleanField(default=True, verbose_name='Create')
+    can_edit    = models.BooleanField(default=True, verbose_name='Edit')
+    can_delete  = models.BooleanField(default=True, verbose_name='Delete')
+    can_submit  = models.BooleanField(default=True, verbose_name='Submit')
+    can_cancel  = models.BooleanField(default=True, verbose_name='Cancel')
+    updated_at  = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ('user', 'module')
+        ordering = ['user__username', 'module']
+        verbose_name_plural = 'User Module Permissions'
+
+    def __str__(self):
+        flags = ', '.join(
+            label for label, val in (
+                ('Display', self.can_view), ('Create', self.can_create),
+                ('Edit', self.can_edit), ('Delete', self.can_delete),
+                ('Submit', self.can_submit), ('Cancel', self.can_cancel),
+            ) if val
+        ) or 'Blocked'
+        return f"{self.user} — {self.get_module_display()}: {flags}"

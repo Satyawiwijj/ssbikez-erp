@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 
-from .models import AuditLog, Branch, FuelExpense, ModulePermission, Role, User
+from .models import AuditLog, Branch, FuelExpense, ModulePermission, Role, User, UserModulePermission
 
 
 @admin.register(Branch)
@@ -25,17 +25,31 @@ class UserAdmin(BaseUserAdmin):
     ordering      = ('first_name', 'last_name')
 
     fieldsets = BaseUserAdmin.fieldsets + (
-        ('Profile', {'fields': ('role', 'branch', 'phone', 'status')}),
+        ('Profile', {'fields': ('role', 'roles', 'branch', 'phone', 'status')}),
     )
     add_fieldsets = BaseUserAdmin.add_fieldsets + (
         ('Profile', {'fields': ('role', 'branch', 'phone', 'status')}),
     )
+    filter_horizontal = BaseUserAdmin.filter_horizontal + ('roles',)
 
 
 @admin.register(ModulePermission)
 class ModulePermissionAdmin(admin.ModelAdmin):
-    list_display   = ('role', 'module', 'can_view', 'can_create', 'can_edit', 'can_delete', 'updated_at')
+    list_display   = ('role', 'module', 'can_view', 'can_create', 'can_edit', 'can_delete',
+                       'can_submit', 'can_cancel', 'if_owner', 'updated_at')
     list_filter    = ('role', 'module')
+    list_editable  = ('can_view', 'can_create', 'can_edit', 'can_delete')
+
+
+@admin.register(UserModulePermission)
+class UserModulePermissionAdmin(admin.ModelAdmin):
+    """Reference: User.module_profile/block_modules -- per-user overrides,
+    independent of role. A row here takes absolute precedence over the
+    user's role-based permissions for that module."""
+    list_display   = ('user', 'module', 'can_view', 'can_create', 'can_edit', 'can_delete',
+                       'can_submit', 'can_cancel', 'updated_at')
+    list_filter    = ('module',)
+    search_fields  = ('user__username', 'user__email')
     list_editable  = ('can_view', 'can_create', 'can_edit', 'can_delete')
 
 

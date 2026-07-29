@@ -164,12 +164,21 @@ def user_can_perform(user, module, action):
         return False
     if user.is_superuser:
         return True
+
+    from accounts.models import ModulePermission, UserModulePermission
+    field = _ACTION_FIELD.get(action, 'can_view')
+
+    # Reference: User.module_profile/block_modules -- a per-user override
+    # takes ABSOLUTE PRECEDENCE over the role-based result, independent of
+    # which role(s) the user holds (DEVIATIONS.md: temporarily block one
+    # Sales Executive from billing without touching the whole role).
+    user_override = UserModulePermission.objects.filter(user=user, module=module).first()
+    if user_override is not None:
+        return getattr(user_override, field, True)
+
     roles = effective_roles(user)
     if not roles:
         return False
-
-    from accounts.models import ModulePermission
-    field = _ACTION_FIELD.get(action, 'can_view')
     for role in roles:
         override = ModulePermission.objects.filter(role=role, module=module).first()
         if override is None or getattr(override, field, True):
