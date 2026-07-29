@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }} — SSBikez ERP{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block topbar_actions %}
+<button form="feedback-form" class="btn btn-sm btn-primary">
+    <i class="fas fa-save me-1"></i>
+    Save Feedback
+</button>
+<a href="{% url 'service:jobcard_detail' jc.pk %}" class="btn btn-sm btn-outline-secondary">
+    <i class="fas fa-arrow-left me-1"></i>
+    Back
+</a>
+{% endblock %}
+
+{% block content %}
+
+<nav class="breadcrumb-bar">
+    <a href="{% url 'accounts:dashboard' %}">Home</a>
+    <span class="bc-sep">/</span>
+    <a href="{% url 'service:dashboard' %}">Service</a>
+    <span class="bc-sep">/</span>
+    <a href="{% url 'service:jobcard_detail' jc.pk %}">JC-{{ jc.pk }}</a>
+    <span class="bc-sep">/</span>
+    <span class="bc-current">{{ title }}</span>
+</nav>
+
+<form method="post" id="feedback-form" novalidate>
+    {% csrf_token %}
+    <div class="card form-card">
+        <div class="card-header">
+            <i class="fas fa-comment-dots me-2"></i>
+            {{ title }}
+        </div>
+        <div class="card-body">
+            {% if form.non_field_errors %}
+            <div class="alert alert-danger mb-3">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            {% for field in form %}
+            <div class="mb-3">
+                <label class="form-label fw-semibold">
+                    {{ field.label }}
+                    {% if field.field.required %}<span class="text-danger">*</span>{% endif %}
+                </label>
+                {{ field }}
+                {% if field.errors %}
+                <div class="text-danger small mt-1">
+                    {% for error in field.errors %}{{ error }}{% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</form>
+
+{% endblock %}

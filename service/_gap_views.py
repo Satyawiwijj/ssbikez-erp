@@ -168,6 +168,50 @@ def warranty_claim_create(request, jc_pk=None):
     })
 
 
+# ---------------------------------------------------------------------------
+# Service Feed Back — post-service customer satisfaction survey per Job Card
+# (DEVIATIONS.md: nothing captured this before)
+# ---------------------------------------------------------------------------
+
+@login_required
+def service_feedback_create(request, jc_pk):
+    from .forms import ServiceFeedbackForm
+    from .models import ServiceFeedback, ServiceFeedbackResponse
+    jc = get_object_or_404(JobCard, pk=jc_pk)
+    if hasattr(jc, 'feedback'):
+        return redirect('service:service_feedback_detail', pk=jc.feedback.pk)
+    form = ServiceFeedbackForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        feedback = ServiceFeedback.objects.create(
+            job_card=jc, submitted_by=request.user, remarks=form.cleaned_data.get('remarks', ''),
+        )
+        for question in form.questions:
+            value = form.cleaned_data[f'question_{question.pk}']
+            # bool is a subclass of int in Python -- check bool first, or a
+            # Yes/No answer would get miscategorized as a rating.
+            ServiceFeedbackResponse.objects.create(
+                feedback=feedback, question=question,
+                answer_yes_no=value if isinstance(value, bool) else None,
+                answer_rating=value if isinstance(value, int) and not isinstance(value, bool) else None,
+            )
+        log_action(request, 'Service Feedback', 'create', feedback.pk)
+        messages.success(request, 'Feedback recorded successfully.')
+        return redirect('service:jobcard_detail', pk=jc.pk)
+    return render(request, 'service/service_feedback_form.html', {
+        'form': form, 'jc': jc, 'title': 'Service Feedback',
+    })
+
+
+@login_required
+def service_feedback_detail(request, pk):
+    from .models import ServiceFeedback
+    feedback = get_object_or_404(
+        ServiceFeedback.objects.select_related('job_card__customer_vehicle__customer').prefetch_related('responses__question'),
+        pk=pk,
+    )
+    return render(request, 'service/service_feedback_detail.html', {'feedback': feedback})
+
+
 @login_required
 def warranty_claim_detail(request, pk):
     from .models import WarrantyClaim

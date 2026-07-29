@@ -73,6 +73,10 @@ urlpatterns = [
     path('warranty-claims/<int:pk>/',           views.warranty_claim_detail,  name='warranty_claim_detail'),
     path('warranty-claims/<int:pk>/edit/',      views.warranty_claim_update,  name='warranty_claim_update'),
 
+    # Service Feed Back
+    path('jobcards/<int:jc_pk>/feedback/',      views.service_feedback_create, name='service_feedback_create'),
+    path('feedback/<int:pk>/',                  views.service_feedback_detail, name='service_feedback_detail'),
+
     # GAP 10 — Insurance Estimation
     path('insurance-estimations/create/',       views.insurance_estimation_create, name='insurance_estimation_create'),
     path('jobcards/<int:jc_pk>/insurance-estimation/', views.insurance_estimation_create, name='insurance_estimation_create_for_jc'),

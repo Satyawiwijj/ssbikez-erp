@@ -130,6 +130,27 @@ class FinanceCompany(models.Model):
         verbose_name_plural = 'Finance Companies'
 
 
+class ServiceFeedbackQuestion(models.Model):
+    """Reference's 'Service Feedback Question Master' -- drives the
+    per-question Yes/No or 1-5 rating responses on Service Feed Back."""
+    class QuestionType(models.TextChoices):
+        YES_NO = 'yes_no', 'Yes/No'
+        RATING = 'rating', 'Rating (1-5)'
+
+    question_text = models.CharField(max_length=255)
+    question_type = models.CharField(max_length=20, choices=QuestionType.choices, default=QuestionType.YES_NO)
+    is_active     = models.BooleanField(default=True)
+    display_order = models.IntegerField(default=0)
+    created_at    = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.question_text
+
+    class Meta:
+        ordering = ['display_order', 'question_text']
+        verbose_name_plural = 'Service Feedback Questions'
+
+
 class ServiceTypeMaster(models.Model):
     """Reference's 'Service Types' master, Linked from Service Appointment
     Booking.service. DEVIATIONS.md: Django's ServiceAppointment.service_type

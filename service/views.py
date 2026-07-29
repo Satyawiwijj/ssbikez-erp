@@ -736,6 +736,7 @@ from service._gap_views import (
     warranty_claim_list, warranty_claim_create, warranty_claim_detail, warranty_claim_update,
     insurance_estimation_create, insurance_estimation_detail, insurance_estimation_update,
     discount_master_list, discount_master_create,
+    service_feedback_create, service_feedback_detail,
 )
 
 # GAP 14-31 views imported from sub-module

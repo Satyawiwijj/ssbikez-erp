@@ -308,6 +308,33 @@ ChasisDetailRowFormSet = inlineformset_factory(
 )
 
 
+class ServiceFeedbackForm(forms.Form):
+    """One dynamically-added field per active masters.ServiceFeedbackQuestion
+    -- a plain Form (not a ModelForm/formset) since the question set is
+    admin-configurable and each question drives a different field type
+    (Yes/No choice vs a 1-5 rating), keeping the view's save logic simple:
+    iterate cleaned_data by question id, no management-form bookkeeping."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from masters.models import ServiceFeedbackQuestion
+        self.questions = list(ServiceFeedbackQuestion.objects.filter(is_active=True))
+        for question in self.questions:
+            field_name = f'question_{question.pk}'
+            if question.question_type == ServiceFeedbackQuestion.QuestionType.RATING:
+                self.fields[field_name] = forms.IntegerField(
+                    label=question.question_text, min_value=1, max_value=5, required=True,
+                )
+            else:
+                self.fields[field_name] = forms.TypedChoiceField(
+                    label=question.question_text,
+                    choices=[('yes', 'Yes'), ('no', 'No')],
+                    coerce=lambda v: v == 'yes',
+                    required=True,
+                )
+        self.fields['remarks'] = forms.CharField(widget=forms.Textarea(attrs={'rows': 2}), required=False)
+
+
 class WarrantyClaimForm(AccessibleFormMixin, forms.ModelForm):
     class Meta:
         model  = WarrantyClaim

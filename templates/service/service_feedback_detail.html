@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+
+{% block title %}Feedback — SSBikez ERP{% endblock %}
+{% block page_title %}Service Feedback{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'service:jobcard_detail' feedback.job_card.pk %}" class="btn btn-sm btn-outline-secondary">
+    <i class="fas fa-arrow-left me-1"></i>
+    Back
+</a>
+{% endblock %}
+
+{% block content %}
+
+<nav class="breadcrumb-bar">
+    <a href="{% url 'accounts:dashboard' %}">Home</a>
+    <span class="bc-sep">/</span>
+    <a href="{% url 'service:dashboard' %}">Service</a>
+    <span class="bc-sep">/</span>
+    <a href="{% url 'service:jobcard_detail' feedback.job_card.pk %}">JC-{{ feedback.job_card.pk }}</a>
+    <span class="bc-sep">/</span>
+    <span class="bc-current">Feedback</span>
+</nav>
+
+<div class="card">
+    <div class="card-header">
+        <i class="fas fa-comment-dots me-2"></i>
+        Feedback for JC-{{ feedback.job_card.pk }}
+    </div>
+    <div class="card-body">
+        <table class="table">
+            <thead>
+                <tr><th>Question</th><th>Answer</th></tr>
+            </thead>
+            <tbody>
+                {% for response in feedback.responses.all %}
+                <tr>
+                    <td>{{ response.question.question_text }}</td>
+                    <td>
+                        {% if response.answer_rating is not None %}
+                            {{ response.answer_rating }} / 5
+                        {% elif response.answer_yes_no %}
+                            Yes
+                        {% else %}
+                            No
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="2" class="empty-state">No responses recorded.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% if feedback.remarks %}
+        <div class="mt-3">
+            <strong>Remarks</strong>
+            <div class="text-muted">{{ feedback.remarks }}</div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}

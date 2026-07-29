@@ -163,6 +163,59 @@ def _checklist_management_forms():
     return payload
 
 
+class ServiceFeedbackTests(TestCase):
+    """DEVIATIONS.md: nothing in the Django service app captured post-job-card
+    customer satisfaction at all -- this feature didn't exist."""
+
+    def setUp(self):
+        from masters.models import ServiceFeedbackQuestion
+        role, _ = Role.objects.get_or_create(role_name='Service Advisor')
+        self.user = User.objects.create_user(username='fb_admin', email='fbadmin@example.com', password='Test-Pass-123!', role=role)
+        self.client.force_login(self.user)
+        self.job_card = _make_job_card(self.user, 'FB1')
+        self.q_rating = ServiceFeedbackQuestion.objects.create(
+            question_text='How satisfied were you overall?', question_type='rating', display_order=1,
+        )
+        self.q_yesno = ServiceFeedbackQuestion.objects.create(
+            question_text='Was the vehicle delivered on time?', question_type='yes_no', display_order=2,
+        )
+
+    def test_create_feedback_with_responses(self):
+        response = self.client.post(reverse('service:service_feedback_create', args=[self.job_card.pk]), {
+            f'question_{self.q_rating.pk}': '4',
+            f'question_{self.q_yesno.pk}': 'yes',
+            'remarks': 'Overall a good experience.',
+        })
+        self.assertEqual(response.status_code, 302)
+
+        from service.models import ServiceFeedback
+        feedback = ServiceFeedback.objects.get(job_card=self.job_card)
+        self.assertEqual(feedback.remarks, 'Overall a good experience.')
+        self.assertEqual(feedback.responses.get(question=self.q_rating).answer_rating, 4)
+        self.assertTrue(feedback.responses.get(question=self.q_yesno).answer_yes_no)
+
+    def test_a_job_card_can_only_have_one_feedback(self):
+        from service.models import ServiceFeedback
+        ServiceFeedback.objects.create(job_card=self.job_card, submitted_by=self.user)
+
+        response = self.client.post(reverse('service:service_feedback_create', args=[self.job_card.pk]), {
+            f'question_{self.q_rating.pk}': '5',
+            f'question_{self.q_yesno.pk}': 'no',
+        })
+        # Redirects straight to the existing feedback's detail instead of creating a second.
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(ServiceFeedback.objects.filter(job_card=self.job_card).count(), 1)
+
+    def test_rating_out_of_range_is_rejected(self):
+        response = self.client.post(reverse('service:service_feedback_create', args=[self.job_card.pk]), {
+            f'question_{self.q_rating.pk}': '9',
+            f'question_{self.q_yesno.pk}': 'yes',
+        })
+        self.assertEqual(response.status_code, 200)
+        from service.models import ServiceFeedback
+        self.assertFalse(ServiceFeedback.objects.filter(job_card=self.job_card).exists())
+
+
 class ServiceEnquiryStatusHistoryTests(TestCase):
     """DEVIATIONS.md: reference logs every status change with a date and
     remarks; Django's status field had no change history -- once changed,

@@ -1,5 +1,6 @@
 from django.contrib import admin
-from .models import SparesCategory, Supplier, Warehouse, Rack, Bin, VehicleType, NormalHelmetMaster, ServiceTypeMaster
+from .models import (SparesCategory, Supplier, Warehouse, Rack, Bin, VehicleType, NormalHelmetMaster,
+                      ServiceTypeMaster, ServiceFeedbackQuestion)
 
 
 @admin.register(SparesCategory)
@@ -50,3 +51,10 @@ class NormalHelmetMasterAdmin(admin.ModelAdmin):
 class ServiceTypeMasterAdmin(admin.ModelAdmin):
     list_display = ['name', 'is_active']
     search_fields = ['name']
+
+
+@admin.register(ServiceFeedbackQuestion)
+class ServiceFeedbackQuestionAdmin(admin.ModelAdmin):
+    list_display = ['question_text', 'question_type', 'display_order', 'is_active']
+    list_filter = ['question_type', 'is_active']
+    search_fields = ['question_text']

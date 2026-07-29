@@ -511,6 +511,47 @@ class WarrantyClaim(models.Model):
         return self.claim_number
 
 
+class ServiceFeedback(models.Model):
+    """Reference's 'Service Feed Back' doctype -- a post-service customer
+    satisfaction survey per Job Card. DEVIATIONS.md: nothing in the Django
+    service app captured customer satisfaction after a job card was
+    completed/invoiced -- this feature didn't exist at all."""
+    job_card    = models.OneToOneField(JobCard, on_delete=models.CASCADE, related_name='feedback')
+    submitted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='service_feedbacks_recorded',
+    )
+    remarks     = models.TextField(blank=True)
+    created_at  = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name_plural = 'Service Feedbacks'
+
+    def __str__(self):
+        return f"Feedback for {self.job_card}"
+
+
+class ServiceFeedbackResponse(models.Model):
+    """One row per masters.ServiceFeedbackQuestion answered on a
+    ServiceFeedback -- either a Yes/No or a 1-5 rating, matching the
+    question's own question_type."""
+    feedback      = models.ForeignKey(ServiceFeedback, on_delete=models.CASCADE, related_name='responses')
+    question      = models.ForeignKey('masters.ServiceFeedbackQuestion', on_delete=models.PROTECT, related_name='+')
+    answer_yes_no = models.BooleanField(null=True, blank=True)
+    answer_rating = models.IntegerField(
+        null=True, blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(5)],
+    )
+
+    class Meta:
+        ordering = ['question__display_order']
+        unique_together = [['feedback', 'question']]
+
+    def __str__(self):
+        return f"{self.question} — {self.answer_yes_no if self.answer_rating is None else self.answer_rating}"
+
+
 # ---------------------------------------------------------------------------
 # Insurance Estimation
 # ---------------------------------------------------------------------------
