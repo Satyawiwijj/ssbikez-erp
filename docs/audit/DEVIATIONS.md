@@ -64,6 +64,56 @@ still named so it traces back to the matrix 1:1.
 - [x] **Service Feed Back doctype — no post-service customer feedback capture at all (Tier 3)** — Missing: confirmed by grep (`ServiceFeedback|ServiceFeedBack|FeedBack` across `service/models.py`) — zero hits. — Fixed 2026-07-29: added `masters.ServiceFeedbackQuestion` (admin-managed question bank), `service.ServiceFeedback` (one per Job Card), `service.ServiceFeedbackResponse` (per-question answer, Yes/No or 1-5 rating). Commit `46e512b`. See `service/tests.py::ServiceFeedbackTests`.
 - [x] **Service Appoinment Booking.service / appointment_cancel_reason (Tier 3)** — Deviation: reference's `service` is a `Link` to the Service Types master and `appointment_cancel_reason` is a free-text field. `service.ServiceAppointment.service_type` was a fixed `TextChoices` enum, and `.is_cancelled_postponed` was a boolean flag only — no reason text captured. — Fixed 2026-07-29: added `masters.ServiceTypeMaster` (admin-managed, seeded with the 4 existing enum values), converted `service_type` to a `ForeignKey` against it, and added `appointment_cancel_reason` (`TextField`). Split the field-type conversion into 5 migrations (add → backfill → remove old → rename → enforce) since the real dev DB had 5 existing rows with real string values — a direct `AlterField` would have corrupted them; verified all 5 backfilled correctly. Also fixed the one real coupling this broke: `ServiceInvoice.calculate_totals()`'s auto-discount lookup now matches `service_type.name` instead of the (now-instance, not string) FK value. Commit `0d84373`. See `service/tests.py::ServiceAppointmentTypeLinkTests`.
 
+## Tier 9b — main-nav doctypes never actually walked (found 2026-07-29 during a re-check)
+
+Re-checking the whole audit turned up a real integrity gap: 87 "main nav" doctypes (reachable
+through the reference server's normal navigation) had matrix rows scaffolded from the reference API
+extraction but 100% blank status — never actually cross-checked, despite earlier tier reports
+describing several of them as "confirmed" in prose. See `docs/audit/TIER9B_MAIN_NAV_FINDINGS.md`
+for the full methodology, the two real bugs caught in the automated matching pass before trusting
+its output (missed `ForeignKey` fields, `chasis`/`colour` spelling mismatches), and the honest
+caveat that "Missing" from the automated pass means "no same-named field," not automatically
+"capability absent" (Django often derives data transitively rather than storing flat snapshots).
+
+- [ ] **New Vehicle Delivery Note — no vehicle_color/warehouse/branch/gst_category fields, no
+  bank-payment-at-delivery fields, no vehicle-exchange-closing fields, no special-helmet-at-delivery
+  fields, no additional-fittings/number-plate-amount fields** — Deviation/Missing: `sales.VehicleDelivery`
+  strongly matches the reference's financial/petrol/checklist/approval fields (offer_petrol cluster,
+  totals, issue_gate_pass, manager/finance approval all present), but has no direct fields for
+  `vehicle_color`, `warehouse` (vehicle warehouse), `branch`, `gst_category`, `payment_type`/
+  `to_account`/`ref_no`/`ref_date` (bank payment recorded at delivery time, distinct from the sales
+  order's own payment), `has_vehicle_exchange`/`finance_closing`/`exchange_amount`, the
+  special-helmet-at-delivery cluster, or `is_fitting`/`fitting_id`/`number_plate_amount`. — Open,
+  not yet fixed — flagged for the next pass, not force-built speculatively given the scale (this one
+  doctype alone would need ~15 new fields plus a `Vehicle Fittings` doctype it links to).
+- [ ] **Service Invoice — thin snapshot model vs. reference's rich direct-field shape** — Deviation:
+  `service.ServiceInvoice` stores only `job_card` FK + computed totals + `status`; the reference
+  stores `branch`/`gst_category`/`customer_gstin`/vehicle-and-party-name snapshots/an itemized
+  `billing_details` table directly on the invoice. Django derives the same information transitively
+  through `job_card` → `customer_vehicle` → `customer` instead of snapshotting it at invoice time —
+  functionally reachable today, but a customer-name change after invoicing would (unlike the
+  reference) retroactively change what the invoice displays, since nothing is snapshotted. — Open,
+  not yet fixed.
+- [ ] **Insurance Claim / Insurance Estimation Master — thin models relative to the reference's field
+  set** — Deviation/Missing: `service.InsuranceClaim`/`InsuranceEstimation` exist but weren't field-by-field
+  verified against the reference's (53 and 31 field) shape in this pass. — Open, needs a dedicated
+  closer look, not fixed.
+- [ ] **Used Vehicle Spares Issue — no standalone doctype** — Missing: `used_vehicles/models.py` has
+  spares child-item tables under Final Inspection/Outwork/Labor Charge, but no standalone "issue
+  spares against a used-vehicle job" document the reference has as its own doctype. — Open.
+- [ ] **Vehicle Fittings — no standalone doctype** — Missing: distinct from `masters.VehicleFittingSpares`
+  (the per-model fitting catalog) — the reference's "Vehicle Fittings" is the per-sale
+  fitting-installation record that `New Vehicle Delivery Note.fitting_id` links to. — Open.
+
+**Not real gaps, recorded for completeness**: Sales Search / Service Search / Spares Search /
+Generate Service GST are reference UI search/report screens, not data-carrying doctypes — no Django
+model is the correct answer, same category as the already-excluded Excel to PDF Converter and Bulk
+Import tools.
+
+**~75 doctypes remain on the automated-pass baseline only** (grep-verified field-name matches, not
+yet individually human-reviewed for the "transitively available vs. genuinely absent" nuance) — see
+`docs/audit/TIER9B_MAIN_NAV_FINDINGS.md` for the full list and honest scope boundary.
+
 ## Reference-app bugs, deliberately not reproduced
 
 - [x] Orphaned Vehicle Chasis Number Master records on failed Purchase Invoice submit — Deliberate-difference: reference app bug, not reproduced by design — replicating it would itself be a deviation from correct behavior. See `reference_erp_spec/31_LIVE_VERIFIED_flows.md` §1.
