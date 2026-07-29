@@ -559,6 +559,34 @@ class VehicleDelivery(DocStatusMixin, models.Model):
         related_name='vehicle_deliveries'
     )
     remarks       = models.TextField(blank=True, null=True)
+
+    # Tier 9b main-nav findings (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md):
+    # reference fields with no prior Django equivalent -- added additively,
+    # all nullable/blank, no backfill risk on the real dev DB's existing rows.
+    order_form = models.ForeignKey('masters.OrderFormSeries', on_delete=models.SET_NULL, null=True, blank=True, related_name='vehicle_deliveries', verbose_name='Order Form Id')
+    vehicle_color = models.CharField(max_length=50, blank=True)
+    warehouse = models.ForeignKey('masters.Warehouse', on_delete=models.SET_NULL, null=True, blank=True, related_name='+', verbose_name='Vehicle Warehouse')
+    branch = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='vehicle_deliveries')
+    gst_category = models.CharField(max_length=50, blank=True, help_text='Snapshot at delivery time')
+    # Bank payment recorded at delivery time -- distinct from the sales order's own payment
+    payment_type = models.CharField(max_length=10, blank=True, choices=[('cash', 'Cash'), ('bank', 'Bank')])
+    to_account = models.ForeignKey('masters.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    ref_no = models.CharField(max_length=100, blank=True, verbose_name='Ref No')
+    ref_date = models.DateField(null=True, blank=True, verbose_name='Ref Date')
+    # Vehicle-exchange closing at delivery time
+    has_vehicle_exchange = models.BooleanField(default=False)
+    finance_closing = models.CharField(max_length=3, blank=True, choices=[('no', 'No'), ('yes', 'Yes')])
+    exchange_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    # Special helmet offered at delivery
+    special_helmet = models.BooleanField(default=False)
+    helmet_name = models.ForeignKey('customers.BikeModel', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    helmet_price = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    special_helmet_warehouse = models.ForeignKey('masters.Warehouse', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    # Additional fittings + number plate at delivery
+    is_fitting = models.BooleanField(default=False, verbose_name='Additional Fittings')
+    fitting = models.ForeignKey('VehicleFittings', on_delete=models.SET_NULL, null=True, blank=True, related_name='deliveries', verbose_name='Fitting Id')
+    number_plate_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+
     # Delivery checklist
     checklist_insurance   = models.BooleanField(default=False, verbose_name='Insurance Policy Handed Over')
     checklist_rc_book     = models.BooleanField(default=False, verbose_name='RC Book / Temp Reg Handed Over')
@@ -1549,3 +1577,50 @@ class ExchangeSales(models.Model):
     class Meta:
         ordering = ['-created_at']
         verbose_name_plural = 'Exchange Sales'
+
+
+class VehicleFittings(DocStatusMixin, models.Model):
+    """Reference: 'Vehicle Fittings' -- a per-sale fitting-installation
+    record (distinct from masters.VehicleFittingSpares, the per-model
+    fitting catalog). New Vehicle Delivery Note.fitting_id links to this
+    when a delivery has additional fittings. Tier 9b main-nav findings,
+    docs/audit/TIER9B_MAIN_NAV_FINDINGS.md."""
+    order_form = models.ForeignKey('masters.OrderFormSeries', on_delete=models.PROTECT, related_name='vehicle_fittings')
+    date = models.DateField()
+    branch = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='vehicle_fittings')
+    battery_series_number = models.CharField(max_length=100, blank=True, verbose_name='Battery Series Number')
+    warehouse = models.ForeignKey('masters.Warehouse', on_delete=models.PROTECT, related_name='vehicle_fittings')
+    vehicle_name = models.ForeignKey('customers.BikeModel', on_delete=models.PROTECT, related_name='+', verbose_name='Vehicle Code')
+    customer = models.ForeignKey('customers.Customer', on_delete=models.PROTECT, related_name='vehicle_fittings')
+    year_of_manufactured = models.CharField(max_length=20, blank=True, verbose_name='Year Of Manufactured (Battery)')
+    total_qty = models.IntegerField(default=0)
+    total_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    discount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    updated_total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"VHL-FIT-{self.pk} — {self.customer}"
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name_plural = 'Vehicle Fittings'
+
+
+class VehicleFittingsItem(models.Model):
+    fitting = models.ForeignKey(VehicleFittings, on_delete=models.CASCADE, related_name='items')
+    item_code = models.ForeignKey('customers.BikeModel', on_delete=models.PROTECT, related_name='+', verbose_name='Item Code')
+    item_name = models.CharField(max_length=200)
+    quantity = models.IntegerField(default=0)
+    rack = models.ForeignKey('masters.Rack', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    bin = models.ForeignKey('masters.Bin', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    rate = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    uom = models.CharField(max_length=20, blank=True, verbose_name='UOM')
+
+    def save(self, *args, **kwargs):
+        self.amount = self.quantity * self.rate
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.item_name} x{self.quantity}"

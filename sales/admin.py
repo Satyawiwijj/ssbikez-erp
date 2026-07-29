@@ -1,7 +1,10 @@
 from django.contrib import admin
 
 from .models import (ExchangeVehicle, SalesAppointment, SalesFeedback,
-                     SalesEnquiry, VehicleDelivery, VehicleSalesOrder, FittingOutWork, ExchangeSales)
+                     SalesEnquiry, VehicleDelivery, VehicleSalesOrder, FittingOutWork, ExchangeSales,
+                     VehicleFittings)
+
+admin.site.register(VehicleFittings)
 
 
 @admin.register(SalesEnquiry)

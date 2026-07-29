@@ -810,3 +810,45 @@ class VehicleTransferMasterTests(TestCase):
         amended = transfer.amend()
         self.assertEqual(amended.amended_from_id, transfer.pk)
         self.assertEqual(amended.docstatus, VehicleTransferMaster.DocStatus.DRAFT)
+
+
+class UsedVehicleSparesIssueTests(TestCase):
+    """Tier 9b main-nav findings: 'Used Vehicle Spares Issue' -- issuing
+    spares against a used-vehicle job card, distinct from the spares
+    sub-tables under Final Inspection/Outwork/Labor Charge (those record
+    what was used on a specific repair step; this is the standalone
+    issue-from-stock document). docs/audit/TIER9B_MAIN_NAV_FINDINGS.md."""
+
+    def setUp(self):
+        from masters.models import Warehouse
+        self.user = User.objects.create_superuser(username='uvsi_admin', email='uvsiadmin@example.com', password='Test-Pass-123!')
+        manufacturer = ManufacturingCompany.objects.create(name='UVSI Manufacturer')
+        sub_group = UsedVehicleSubGroup.objects.create(name='UVSI Sub Group')
+        model = UsedVehicleModel.objects.create(code='UVM-UVSI', manufacturer=manufacturer, used_vehicle_name='UVSI Model', sub_group=sub_group)
+        register_no = UsedVehicleRegisterNo.objects.create(registration_no='UV-UVSI-001', used_vehicle=model)
+        self.job_card = _UsedVehicleJobCard.objects.create(register_no=register_no)
+        self.warehouse = Warehouse.objects.create(name='UVSI Warehouse')
+
+    def test_create_with_items(self):
+        from customers.models import BikeModel
+        from used_vehicles.models import UsedVehicleSparesIssue, UsedVehicleSparesIssueItem
+        bike_model = BikeModel.objects.create(brand='UVSI', model_name='UVSI Item', ex_showroom_price=Decimal('60000'))
+        issue = UsedVehicleSparesIssue.objects.create(
+            job_card=self.job_card, date='2026-01-15', godown=self.warehouse,
+        )
+        item = UsedVehicleSparesIssueItem.objects.create(
+            issue=issue, item_code=bike_model, item_name='Chain Set',
+            quantity=1, rate=Decimal('800'),
+        )
+        self.assertEqual(item.total, Decimal('800'))
+        self.assertEqual(issue.items.count(), 1)
+
+    def test_submit_and_cancel(self):
+        from used_vehicles.models import UsedVehicleSparesIssue
+        issue = UsedVehicleSparesIssue.objects.create(
+            job_card=self.job_card, date='2026-01-15', godown=self.warehouse,
+        )
+        issue.submit(self.user)
+        self.assertEqual(issue.docstatus, UsedVehicleSparesIssue.DocStatus.SUBMITTED)
+        issue.cancel(self.user)
+        self.assertEqual(issue.docstatus, UsedVehicleSparesIssue.DocStatus.CANCELLED)

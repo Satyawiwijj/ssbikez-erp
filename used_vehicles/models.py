@@ -1760,3 +1760,55 @@ class VehicleTransferMaster(DocStatusMixin, models.Model):
     class Meta:
         ordering = ['-created_at']
         verbose_name_plural = 'Vehicle Transfer Masters'
+
+
+class UsedVehicleSparesIssue(DocStatusMixin, models.Model):
+    """Reference: 'Used Vehicle Spares Issue' -- issuing spares against a
+    used-vehicle job card, distinct from the spares sub-tables already
+    present under Final Inspection/Outwork/Labor Charge (those record what
+    was *used* on a specific repair step; this is the standalone
+    issue-from-stock document the reference has as its own doctype). Tier
+    9b main-nav findings, docs/audit/TIER9B_MAIN_NAV_FINDINGS.md."""
+    job_card = models.ForeignKey(UsedVehicleJobCard, on_delete=models.PROTECT, related_name='spares_issues')
+    date = models.DateField()
+    godown = models.ForeignKey('masters.Warehouse', on_delete=models.PROTECT, related_name='+', verbose_name='Godown')
+    branch = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    mechanic = models.ForeignKey('masters.Supplier', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    quotation_no = models.CharField(max_length=100, blank=True, verbose_name='Quotation No')
+    party_name = models.CharField(max_length=200, blank=True, verbose_name='Party Name')
+    job_type = models.CharField(max_length=100, default='Service', verbose_name='Job Type')
+    phone_no = models.CharField(max_length=20, blank=True, verbose_name='Phone No')
+    individual_discount = models.BooleanField(default=False, verbose_name='Individual Discount')
+    common_discount = models.DecimalField(max_digits=5, decimal_places=2, default=0, verbose_name='Common Discount')
+    total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    updated_total = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    discount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"USED-SPARES-ISS-{self.pk} — {self.job_card}"
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name_plural = 'Used Vehicle Spares Issues'
+
+
+class UsedVehicleSparesIssueItem(models.Model):
+    issue = models.ForeignKey(UsedVehicleSparesIssue, on_delete=models.CASCADE, related_name='items')
+    item_code = models.ForeignKey('customers.BikeModel', on_delete=models.PROTECT, related_name='+', verbose_name='Item Code')
+    item_name = models.CharField(max_length=200)
+    quantity = models.IntegerField(default=0)
+    rack = models.ForeignKey('masters.Rack', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    bin = models.ForeignKey('masters.Bin', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    rate = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    sgst = models.DecimalField(max_digits=5, decimal_places=2, default=0, verbose_name='SGST')
+    cgst = models.DecimalField(max_digits=5, decimal_places=2, default=0, verbose_name='CGST')
+    discount_percentage = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+
+    def save(self, *args, **kwargs):
+        self.total = self.quantity * self.rate
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.item_name} x{self.quantity}"

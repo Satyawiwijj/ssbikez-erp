@@ -833,3 +833,67 @@ class ExchangeSalesTests(TestCase):
         )
         self.assertEqual(obj.party_name, customer)
         self.assertEqual(obj.exchange_no, 'EX-001')
+
+
+class VehicleFittingsTests(TestCase):
+    """Tier 9b main-nav findings: 'Vehicle Fittings' -- a per-sale fitting-
+    installation record, distinct from masters.VehicleFittingSpares (the
+    per-model catalog). docs/audit/TIER9B_MAIN_NAV_FINDINGS.md."""
+
+    def test_create_with_items(self):
+        from accounts.models import Branch
+        from masters.models import OrderFormSeries, Warehouse, Rack, Bin
+        from sales.models import VehicleFittings, VehicleFittingsItem
+        branch = Branch.objects.create(branch_name='Fittings Branch')
+        order_form = OrderFormSeries.objects.create(order_form_no='VF-ORD-0001', branch=branch)
+        warehouse = Warehouse.objects.create(name='Fittings Warehouse')
+        rack = Rack.objects.create(name='F1', warehouse=warehouse)
+        bin_ = Bin.objects.create(name='B1', rack=rack)
+        bike_model = BikeModel.objects.create(brand='VF Brand', model_name='VF Model', ex_showroom_price=Decimal('70000'))
+        customer = _make_customer('vf')
+        fitting = VehicleFittings.objects.create(
+            order_form=order_form, date='2026-01-10', warehouse=warehouse,
+            vehicle_name=bike_model, customer=customer, battery_series_number='BAT-001',
+        )
+        item = VehicleFittingsItem.objects.create(
+            fitting=fitting, item_code=bike_model, item_name='Alloy Wheel', quantity=2,
+            rack=rack, bin=bin_, rate=Decimal('500'),
+        )
+        self.assertEqual(item.amount, Decimal('1000'))
+        self.assertEqual(fitting.items.count(), 1)
+
+
+class VehicleDeliveryTier9bFieldsTests(TestCase):
+    """Tier 9b main-nav findings: New Vehicle Delivery Note's real field
+    gaps against sales.VehicleDelivery (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)."""
+
+    def test_new_fields_round_trip(self):
+        from accounts.models import Branch
+        from masters.models import OrderFormSeries, Warehouse, Account
+        from sales.models import VehicleDelivery
+        customer = _make_customer('vdt9b')
+        bike_model = BikeModel.objects.create(brand='VDT9B', model_name='VDT9B Model', ex_showroom_price=Decimal('60000'))
+        vehicle = VehicleStock.objects.create(bike_model=bike_model, chassis_no='VDT9BCH0001')
+        order = VehicleSalesOrder.objects.create(
+            customer=customer, booking_amount=Decimal('1000'), total_amount=Decimal('60000'), vehicle=vehicle,
+        )
+        branch = Branch.objects.create(branch_name='VDT9B Branch')
+        order_form = OrderFormSeries.objects.create(order_form_no='VDT9B-ORD-0001', branch=branch)
+        warehouse = Warehouse.objects.create(name='VDT9B Warehouse')
+        account = Account.objects.create(name='VDT9B Account')
+        delivery = VehicleDelivery.objects.create(
+            sales_order=order, delivery_date='2026-01-15', order_form=order_form,
+            vehicle_color='Red', warehouse=warehouse, gst_category='Registered Regular',
+            payment_type='bank', to_account=account, ref_no='REF-001', ref_date='2026-01-14',
+            has_vehicle_exchange=True, finance_closing='yes', exchange_amount=Decimal('5000'),
+            special_helmet=True, helmet_price=Decimal('500'),
+            is_fitting=True, number_plate_amount=Decimal('200'),
+        )
+        delivery.refresh_from_db()
+        self.assertEqual(delivery.vehicle_color, 'Red')
+        self.assertEqual(delivery.warehouse, warehouse)
+        self.assertEqual(delivery.to_account, account)
+        self.assertTrue(delivery.has_vehicle_exchange)
+        self.assertEqual(delivery.exchange_amount, Decimal('5000'))
+        self.assertTrue(delivery.special_helmet)
+        self.assertTrue(delivery.is_fitting)
