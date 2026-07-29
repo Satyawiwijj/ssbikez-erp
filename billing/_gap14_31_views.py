@@ -200,15 +200,46 @@ def journal_entry_create(request):
                 obj.save()
                 formset.instance = obj
                 formset.save()
-            messages.success(request, 'Journal entry created.')
-            return redirect('billing:journal_entry_list')
+            messages.success(request, 'Journal entry created as Draft. Check Approve, then Submit to post it to the ledger.')
+            return redirect('billing:journal_entry_detail', pk=obj.pk)
     return render(request, 'billing/journal_entry_form.html', {'form': form, 'formset': formset})
+
+
+@login_required
+@require_POST
+@require_module_action('finance', 'edit')
+def journal_entry_submit(request, pk):
+    entry = get_object_or_404(JournalEntry, pk=pk)
+    try:
+        entry.submit(request.user)
+        messages.success(request, f'JE-{entry.pk} submitted and posted to the ledger.')
+    except ValueError as e:
+        messages.error(request, str(e))
+    return redirect('billing:journal_entry_detail', pk=pk)
+
+
+@login_required
+@require_POST
+@require_module_action('finance', 'edit')
+def journal_entry_cancel(request, pk):
+    entry = get_object_or_404(JournalEntry, pk=pk)
+    try:
+        entry.cancel(request.user)
+        messages.success(request, f'JE-{entry.pk} cancelled.')
+    except ValueError as e:
+        messages.error(request, str(e))
+    return redirect('billing:journal_entry_detail', pk=pk)
 
 
 @login_required
 @require_module_action('finance', 'view')
 def general_ledger(request):
-    lines = JournalEntryLine.objects.select_related('entry').order_by('account', 'entry__entry_date')
+    # Only Submitted entries affect the ledger -- an unapproved Draft
+    # manual voucher (DEVIATIONS.md approval gate) must not distort
+    # reported balances just because it exists in the database.
+    lines = JournalEntryLine.objects.filter(
+        entry__docstatus=JournalEntry.DocStatus.SUBMITTED
+    ).select_related('entry').order_by('account', 'entry__entry_date')
 
     from_date = request.GET.get('from_date')
     to_date = request.GET.get('to_date')

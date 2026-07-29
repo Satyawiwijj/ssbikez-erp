@@ -265,6 +265,68 @@ class JournalEntryCreateTests(_TestCase):
         self.assertFalse(JournalEntry.objects.filter(description='Unbalanced entry').exists())
 
 
+class JournalEntryApprovalGateTests(_TestCase):
+    """DEVIATIONS.md: reference's Ledger Creation is Submittable and its
+    before_submit script throws unless the approve checkbox is set -- a
+    manual voucher cannot go live without an approval step. JournalEntry
+    was a plain models.Model with no docstatus/approve at all."""
+
+    def setUp(self):
+        self.user = _User.objects.create_superuser(username='je_approve_admin', email='jeapprove@example.com', password='Test-Pass-123!')
+        self.client.force_login(self.user)
+
+    def _make_balanced_entry(self, approve=False):
+        from billing.models import JournalEntry, JournalEntryLine
+        entry = JournalEntry.objects.create(entry_date='2026-08-01', description='Approval gate test', approve=approve)
+        JournalEntryLine.objects.create(entry=entry, account='Cash', debit=_Decimal('1000'))
+        JournalEntryLine.objects.create(entry=entry, account='Sales', credit=_Decimal('1000'))
+        return entry
+
+    def test_new_entry_starts_as_draft(self):
+        from billing.models import JournalEntry
+        entry = self._make_balanced_entry()
+        self.assertEqual(entry.docstatus, JournalEntry.DocStatus.DRAFT)
+
+    def test_submit_without_approve_is_rejected(self):
+        entry = self._make_balanced_entry(approve=False)
+        with self.assertRaises(ValueError):
+            entry.submit(self.user)
+
+    def test_submit_with_approve_succeeds(self):
+        from billing.models import JournalEntry
+        entry = self._make_balanced_entry(approve=True)
+        entry.submit(self.user)
+        entry.refresh_from_db()
+        self.assertEqual(entry.docstatus, JournalEntry.DocStatus.SUBMITTED)
+
+    def test_unapproved_draft_entry_excluded_from_general_ledger(self):
+        self._make_balanced_entry(approve=False)
+        response = self.client.get(_reverse('billing:general_ledger'))
+        account_names = {a['name'] for a in response.context['accounts']}
+        self.assertNotIn('Cash', account_names)
+
+    def test_submitted_entry_included_in_general_ledger(self):
+        entry = self._make_balanced_entry(approve=True)
+        entry.submit(self.user)
+        response = self.client.get(_reverse('billing:general_ledger'))
+        account_names = {a['name'] for a in response.context['accounts']}
+        self.assertIn('Cash', account_names)
+
+    def test_invoice_auto_posted_entry_is_already_submitted(self):
+        # System auto-postings bypass the manual-voucher approval gate --
+        # they're already Submitted+approved at creation.
+        from billing.models import Invoice, JournalEntry
+        order = _make_order('JEAUTOSUB1')
+        invoice = Invoice.objects.create(
+            sales_order=order, invoice_number='JEAUTOSUB-INV-0001', subtotal=_Decimal('50000'),
+            final_amount=_Decimal('50000'), invoice_date='2026-08-01',
+        )
+        invoice.submit(self.user)
+        entry = JournalEntry.objects.get(source_invoice=invoice)
+        self.assertEqual(entry.docstatus, JournalEntry.DocStatus.SUBMITTED)
+        self.assertTrue(entry.approve)
+
+
 class InvoiceCancelReversesJournalEntryTests(_TestCase):
 
     def setUp(self):
@@ -398,12 +460,17 @@ class GeneralLedgerFilterTests(_TestCase):
         self.user = _User.objects.create_superuser(username='gl_filter_admin', email='glfilter@example.com', password='Test-Pass-123!')
         self.client.force_login(self.user)
         from billing.models import JournalEntry, JournalEntryLine
-        old = JournalEntry.objects.create(entry_date='2020-01-01', description='Old entry', reference='OLD-1')
+        # general_ledger() only counts Submitted entries (approval gate,
+        # DEVIATIONS.md) -- these fixtures must be Submitted, not the
+        # unapproved Draft default, or they'd never appear in the ledger.
+        old = JournalEntry.objects.create(entry_date='2020-01-01', description='Old entry', reference='OLD-1', approve=True)
         JournalEntryLine.objects.create(entry=old, account='Cash', debit=_Decimal('100'))
         JournalEntryLine.objects.create(entry=old, account='Sales', credit=_Decimal('100'))
-        recent = JournalEntry.objects.create(entry_date='2026-08-01', description='Recent entry', reference='RECENT-1')
+        old.submit(self.user)
+        recent = JournalEntry.objects.create(entry_date='2026-08-01', description='Recent entry', reference='RECENT-1', approve=True)
         JournalEntryLine.objects.create(entry=recent, account='Bank', debit=_Decimal('200'))
         JournalEntryLine.objects.create(entry=recent, account='Sales', credit=_Decimal('200'))
+        recent.submit(self.user)
 
     def test_date_range_filter_excludes_entries_outside_range(self):
         response = self.client.get(_reverse('billing:general_ledger'), {'from_date': '2026-01-01', 'to_date': '2026-12-31'})

@@ -278,10 +278,11 @@ class RefundAdvanceForm(AccessibleFormMixin, forms.ModelForm):
 class JournalEntryForm(AccessibleFormMixin, forms.ModelForm):
     class Meta:
         model = JournalEntry
-        fields = ('entry_date', 'description', 'is_vehicle_purchase', 'company_gstin',
+        fields = ('entry_date', 'description', 'approve', 'is_vehicle_purchase', 'company_gstin',
                   'reference_doctype', 'reference_docname', 'reference_number',
                   'reference_date', 'number_plate_amount', 'multi_currency', 'reference')
         widgets = {
+            'approve':             forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'entry_date':          forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
             'description':         forms.Textarea(attrs={'rows': 2, 'class': 'form-control'}),
             'is_vehicle_purchase': forms.CheckboxInput(attrs={'class': 'form-check-input'}),

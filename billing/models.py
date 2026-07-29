@@ -142,6 +142,9 @@ class Invoice(DocStatusMixin, models.Model):
             reference_docname=str(self.pk),
             created_by=user,
             source_invoice=self,
+            # System auto-posting, not a manual voucher -- the approval gate
+            # (JournalEntry.submit()) is for journal_entry_create only.
+            approve=True, docstatus=JournalEntry.DocStatus.SUBMITTED,
         )
         JournalEntryLine.objects.create(entry=entry, account='Accounts Receivable', debit=self.final_amount)
         JournalEntryLine.objects.create(entry=entry, account='Sales Revenue', credit=self.final_amount)
@@ -180,6 +183,7 @@ class Invoice(DocStatusMixin, models.Model):
             reference_docname=str(self.pk),
             reference_number=self._REVERSAL_REFERENCE_NUMBER,
             created_by=user,
+            approve=True, docstatus=JournalEntry.DocStatus.SUBMITTED,
         )
         for line in original.lines.all():
             JournalEntryLine.objects.create(
@@ -362,6 +366,7 @@ class Payment(models.Model):
             reference_doctype='billing.Payment',
             reference_docname=str(self.pk),
             source_payment=self,
+            approve=True, docstatus=JournalEntry.DocStatus.SUBMITTED,
         )
         JournalEntryLine.objects.create(entry=entry, account=account, debit=self.amount)
         JournalEntryLine.objects.create(entry=entry, account='Accounts Receivable', credit=self.amount)
@@ -507,13 +512,30 @@ class RefundAdvance(models.Model):
 # GAP 25 — Journal Entries / General Ledger
 # ---------------------------------------------------------------------------
 
-class JournalEntry(models.Model):
+class JournalEntry(DocStatusMixin, models.Model):
     """
     Double-entry journal voucher — a header with one or more JournalEntryLine
     rows (account + debit/credit). Total debit must equal total credit
     across the lines (see clean()), matching standard double-entry
     accounting and the reference ERP's Journal Entry document.
+
+    DocStatusMixin + approve added 2026-07-29 (DEVIATIONS.md: reference's
+    Ledger Creation is Submittable and its before_submit script throws
+    unless the approve checkbox is set -- a manual voucher can't go live
+    without an approval step, and general_ledger() now only counts
+    Submitted lines, so an unapproved Draft entry genuinely doesn't affect
+    reported balances, not just cosmetically). System auto-posted entries
+    (Invoice/Payment GL postings, reversals -- see post_journal_entry()/
+    reverse_journal_entry() below and Payment.post_journal_entry()) are
+    created directly as already-Submitted+approved, since they're system
+    truth, not a human-entered voucher needing review -- the approval gate
+    is specifically for the manual journal_entry_create flow.
     """
+    approve             = models.BooleanField(
+        default=False,
+        help_text='Reference before_submit gate: a manual voucher cannot be Submitted '
+                   'without this checked.',
+    )
     entry_date          = models.DateField()
     description         = models.TextField()
     reference            = models.CharField(max_length=200, blank=True)
@@ -558,6 +580,13 @@ class JournalEntry(models.Model):
     @property
     def is_balanced(self):
         return self.total_debit == self.total_credit
+
+    def submit(self, user):
+        if not self.approve:
+            raise ValueError('Check "Approve" before submitting this journal entry.')
+        if not self.is_balanced:
+            raise ValueError('Cannot submit an unbalanced journal entry.')
+        super().submit(user)
 
     def __str__(self):
         return f"JE-{self.pk} | {self.entry_date} | Dr/Cr Rs.{self.total_debit}"

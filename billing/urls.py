@@ -60,6 +60,8 @@ urlpatterns = [
     path('journal/', views.journal_entry_list, name='journal_entry_list'),
     path('journal/create/', views.journal_entry_create, name='journal_entry_create'),
     path('journal/<int:pk>/', views.journal_entry_detail, name='journal_entry_detail'),
+    path('journal/<int:pk>/submit/', views.journal_entry_submit, name='journal_entry_submit'),
+    path('journal/<int:pk>/cancel/', views.journal_entry_cancel, name='journal_entry_cancel'),
     path('ledger/', views.general_ledger, name='general_ledger'),
 
     # GAP 27 — Payment Receipt PDF

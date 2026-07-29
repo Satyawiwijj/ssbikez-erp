@@ -4,6 +4,11 @@
 {% block page_title %}Journal Entry{% endblock %}
 
 {% block topbar_actions %}
+{% if entry.docstatus == 0 %}
+<form method="post" action="{% url 'billing:journal_entry_submit' entry.pk %}" style="display:inline;">{% csrf_token %}<button class="btn btn-primary btn-sm" type="submit">Submit</button></form>
+{% elif entry.docstatus == 1 %}
+<form method="post" action="{% url 'billing:journal_entry_cancel' entry.pk %}" style="display:inline;">{% csrf_token %}<button class="btn btn-outline-danger btn-sm" type="submit" onclick="return confirm('Cancel?');">Cancel</button></form>
+{% endif %}
 <a href="{% url 'billing:journal_entry_list' %}" class="btn btn-sm btn-outline-secondary">
     <i class="fas fa-arrow-left me-1"></i>
     Back
@@ -60,7 +65,11 @@
         <div class="mb-3"><strong>Description</strong><div class="text-muted">{{ entry.description|default:"—" }}</div></div>
         <div class="mb-3"><strong>Status</strong><div>
           {% if entry.is_balanced %}<span class="badge badge-green">Balanced</span>{% else %}<span class="badge badge-red">Unbalanced</span>{% endif %}
+          {% if entry.docstatus == 0 %}<span class="badge" style="background:#e5e7eb;color:#374151;">Draft</span>
+          {% elif entry.docstatus == 1 %}<span class="badge" style="background:#dcfce7;color:#166534;">Submitted</span>
+          {% elif entry.docstatus == 2 %}<span class="badge" style="background:#fee2e2;color:#991b1b;">Cancelled</span>{% endif %}
         </div></div>
+        <div class="mb-3"><strong>Approved</strong><div class="text-muted">{{ entry.approve|yesno:"Yes,No" }}</div></div>
         <div class="mb-3"><strong>Reference</strong><div class="text-muted">{{ entry.reference|default:"—" }}</div></div>
         {% if entry.is_vehicle_purchase %}
         <div class="mb-3"><strong>Vehicle Purchase</strong><div class="text-muted">Yes{% if entry.number_plate_amount %} — Number Plate Amount: ₹ {{ entry.number_plate_amount }}{% endif %}</div></div>
