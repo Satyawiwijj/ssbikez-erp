@@ -355,6 +355,16 @@ class UsedVehiclePurchaseInvoice(DocStatusMixin, models.Model):
         self.grand_total = (self.total_amount or Decimal('0')) - (self.discount or Decimal('0'))
         self.save(update_fields=['grand_total'])
 
+    def submit(self, user):
+        # on_used_vehicle_purchased (post_save signal) creates/rejects each
+        # item's UsedVehicleRegisterNo row; without a transaction wrapping
+        # this, one item's duplicate-registration rejection left earlier
+        # items' rows committed (autocommit) alongside an already-persisted
+        # docstatus flip -- a partial commit, not a clean reject. Same
+        # pattern as UsedVehicleSale.submit() above.
+        with transaction.atomic():
+            super().submit(user)
+
     def __str__(self):
         return self.invoice_number
 

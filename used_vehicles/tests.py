@@ -574,6 +574,50 @@ class DuplicateRegistrationNoGuardTests(TestCase):
         self.assertEqual(existing.stock_status, UsedVehicleRegisterNo.StockStatus.AVAILABLE)
 
 
+class PurchaseInvoiceSubmitAtomicTests(TestCase):
+    """DEVIATIONS.md Workflow blocker: UsedVehiclePurchaseInvoice.submit() had
+    no transaction.atomic() wrapping, unlike UsedVehicleSale.submit(). On a
+    multi-item invoice, item 1's UsedVehicleRegisterNo row committed via
+    on_used_vehicle_purchased's update_or_create() (autocommit, no open
+    transaction) before item 2 tripped the duplicate-registration guard and
+    raised -- leaving an orphaned stock row and no rollback of docstatus."""
+
+    def setUp(self):
+        self.user = User.objects.create_superuser(username='atomic_submit_admin', email='atomicsubmit@example.com', password='Test-Pass-123!')
+        manufacturer = ManufacturingCompany.objects.create(name='Atomic Submit Manufacturer')
+        sub_group = UsedVehicleSubGroup.objects.create(name='Atomic Submit Sub Group')
+        self.used_model = UsedVehicleModel.objects.create(
+            code='UVM-ATOMIC-1', manufacturer=manufacturer, used_vehicle_name='Atomic Submit Used Model', sub_group=sub_group,
+        )
+
+    def test_partial_item_failure_leaves_no_orphaned_stock_row(self):
+        UsedVehicleRegisterNo.objects.create(
+            registration_no='TN09AB0001', used_vehicle=self.used_model,
+            chassis_no='CHASSIS-EXISTING', engine_no='ENGINE-EXISTING',
+            stock_status=UsedVehicleRegisterNo.StockStatus.SOLD,
+        )
+
+        invoice = UsedVehiclePurchaseInvoice.objects.create(invoice_date='2026-08-03', own_purchase=True, supplier_purchase=False)
+        UsedVehiclePurchaseItem.objects.create(
+            invoice=invoice, used_vehicle=self.used_model, registration_no='TN09AB0002',
+            chassis_no='CHASSIS-FRESH', engine_no='ENGINE-FRESH',
+        )
+        UsedVehiclePurchaseItem.objects.create(
+            invoice=invoice, used_vehicle=self.used_model, registration_no='TN09AB0001',
+            chassis_no='CHASSIS-DIFFERENT', engine_no='ENGINE-DIFFERENT',
+        )
+
+        with self.assertRaises(ValidationError):
+            invoice.submit(self.user)
+
+        # Item 1's fresh registration number must not have been committed --
+        # the whole submit (docstatus flip + both items' stock creation) is
+        # one atomic unit, not a partial commit.
+        self.assertFalse(UsedVehicleRegisterNo.objects.filter(registration_no='TN09AB0002').exists())
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.docstatus, UsedVehiclePurchaseInvoice.DocStatus.DRAFT)
+
+
 class UsedVehiclePurchaseInvoiceGrandTotalRecomputeTests(TestCase):
     """UsedVehiclePurchaseInvoice.grand_total/pending_amount used to be plain
     stored fields with no save()/clean() recompute tying them to
