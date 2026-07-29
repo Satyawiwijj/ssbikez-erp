@@ -269,7 +269,6 @@ class Payment(models.Model):
     payment_method        = models.CharField(
         max_length=50,
         choices=Method.choices,
-        blank=True, null=True
     )
     transaction_reference = models.CharField(max_length=255, blank=True, null=True)
     amount                = models.DecimalField(max_digits=10, decimal_places=2)

@@ -186,11 +186,21 @@ class PaymentCRUDTests(_TestCase):
 
     def test_create_payment(self):
         response = self.client.post(_reverse('billing:payment_create'), {
-            'invoice': self.invoice.pk, 'amount': '20000', 'payment_status': 'completed', 'payment_date': '2020-01-01',
+            'invoice': self.invoice.pk, 'amount': '20000', 'payment_status': 'completed',
+            'payment_date': '2020-01-01', 'payment_method': 'cash',
         })
         self.assertEqual(response.status_code, 302)
         from billing.models import Payment
         self.assertTrue(Payment.objects.filter(invoice=self.invoice, amount=_Decimal('20000')).exists())
+
+    def test_payment_method_is_mandatory(self):
+        # DEVIATIONS.md: reference makes payment_type/pay_mode mandatory;
+        # Django's collapsed payment_method field could be left blank.
+        response = self.client.post(_reverse('billing:payment_create'), {
+            'invoice': self.invoice.pk, 'amount': '20000', 'payment_status': 'completed', 'payment_date': '2020-01-01',
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertFormError(response.context['form'], 'payment_method', 'This field is required.')
 
 
 class PaymentNamingSeriesTests(_TestCase):
