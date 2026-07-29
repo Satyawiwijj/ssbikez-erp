@@ -254,6 +254,23 @@ class ServiceEnquiryStatusHistoryTests(TestCase):
         enquiry.save()
         self.assertEqual(enquiry.status_history.count(), 0)
 
+    def test_status_master_is_auto_synced(self):
+        # DEVIATIONS.md: reference resolves status against a configurable
+        # master, not a fixed enum -- status_master is kept in sync
+        # additively, without touching the fixed `status` field every
+        # existing view/template comparison relies on.
+        from masters.models import ServiceEnquiryStatusMaster
+        from service.models import ServiceEnquiry
+
+        enquiry = ServiceEnquiry.objects.create(customer_vehicle=self.customer_vehicle, status=ServiceEnquiry.Status.OPEN)
+        self.assertEqual(enquiry.status_master.status_name, 'Open')
+
+        enquiry.status = ServiceEnquiry.Status.SCHEDULED
+        enquiry.save()
+        enquiry.refresh_from_db()
+        self.assertEqual(enquiry.status_master.status_name, 'Scheduled')
+        self.assertEqual(ServiceEnquiryStatusMaster.objects.filter(status_name='Open').count(), 1)
+
 
 class ServiceAppointmentTypeLinkTests(TestCase):
     """DEVIATIONS.md: reference's service_type is a Link to a Service Types

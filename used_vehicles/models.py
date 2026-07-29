@@ -592,6 +592,10 @@ class UsedVehicleFinanceLoan(DocStatusMixin, models.Model):
         max_digits=12, decimal_places=2, null=True, blank=True,
         help_text='Amount actually disbursed by the bank -- cannot exceed loan_amount.',
     )
+    finance_account   = models.ForeignKey(
+        'masters.Account', on_delete=models.PROTECT, null=True, blank=True, related_name='+',
+        help_text='Reference: before_submit finance-account check -- now enforceable via masters.Account (Chart of Accounts).',
+    )
     created_at        = models.DateTimeField(auto_now_add=True)
 
     def clean(self):
@@ -618,6 +622,14 @@ class UsedVehicleFinanceLoan(DocStatusMixin, models.Model):
     def save(self, *args, **kwargs):
         self.clean()
         super().save(*args, **kwargs)
+
+    def submit(self, user):
+        # Reference: before_submit finance-account check -- a loan can't be
+        # submitted without resolving which ledger account the disbursement
+        # posts against.
+        if not self.finance_account_id:
+            raise ValueError('Finance Account is required before this loan can be submitted.')
+        super().submit(user)
 
     def __str__(self):
         return f"Loan for {self.sale} — {self.bank_name}"

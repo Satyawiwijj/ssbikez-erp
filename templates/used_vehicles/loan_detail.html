@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+
+{% block title %}Finance Loan — {{ obj.sale }} — Used Vehicles{% endblock %}
+{% block page_title %}Finance Loan Detail{% endblock %}
+
+{% block topbar_actions %}
+{% if obj.docstatus == 0 %}
+<form method="post" action="{% url 'used_vehicles:loan_submit' obj.pk %}" style="display:inline;">{% csrf_token %}<button class="btn btn-primary btn-sm" type="submit">Submit</button></form>
+{% elif obj.docstatus == 1 %}
+<form method="post" action="{% url 'used_vehicles:loan_cancel' obj.pk %}" style="display:inline;">{% csrf_token %}<button class="btn btn-outline-danger btn-sm" type="submit" onclick="return confirm('Cancel this Finance Loan?');">Cancel</button></form>
+{% endif %}
+<a href="{% url 'used_vehicles:sale_detail' obj.sale.pk %}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left me-1"></i>Back</a>
+{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb-bar">
+    <a href="{% url 'accounts:dashboard' %}">Home</a>
+    <span class="bc-sep">/</span>
+    <a href="{% url 'used_vehicles:sale_detail' obj.sale.pk %}">{{ obj.sale }}</a>
+    <span class="bc-sep">/</span>
+    <span class="bc-current">Finance Loan</span>
+</nav>
+
+<div class="card">
+    <div class="card-header">
+        <span class="card-title"><i class="fas fa-landmark me-2"></i>Finance Loan — {{ obj.bank_name }}</span>
+        {% if obj.docstatus == 0 %}<span class="badge" style="background:#e5e7eb;color:#374151;">Draft</span>
+        {% elif obj.docstatus == 1 %}<span class="badge" style="background:#dcfce7;color:#166534;">Submitted</span>
+        {% elif obj.docstatus == 2 %}<span class="badge" style="background:#fee2e2;color:#991b1b;">Cancelled</span>{% endif %}
+    </div>
+    <dl class="detail-list">
+        <div class="detail-row"><dt>Sale</dt><dd style="font-weight:600;">{{ obj.sale }}</dd></div>
+        <div class="detail-row"><dt>Bank Name</dt><dd>{{ obj.bank_name }}</dd></div>
+        <div class="detail-row"><dt>Loan Amount</dt><dd>&#x20B9; {{ obj.loan_amount }}</dd></div>
+        <div class="detail-row"><dt>Disbursement Amount</dt><dd>&#x20B9; {{ obj.disbursement_amount|default:"—" }}</dd></div>
+        <div class="detail-row"><dt>Finance Account</dt><dd>{{ obj.finance_account|default:"—" }}</dd></div>
+        <div class="detail-row"><dt>Interest Rate</dt><dd>{{ obj.interest_rate|default:"—" }}</dd></div>
+        <div class="detail-row"><dt>Tenure (Months)</dt><dd>{{ obj.tenure_months|default:"—" }}</dd></div>
+        <div class="detail-row"><dt>EMI Amount</dt><dd>{{ obj.emi_amount|default:"—" }}</dd></div>
+        <div class="detail-row"><dt>Loan Status</dt><dd>{{ obj.get_loan_status_display }}</dd></div>
+        <div class="detail-row"><dt>HP Status</dt><dd>{{ obj.get_hp_status_display }}</dd></div>
+        <div class="detail-row"><dt>Created</dt><dd>{{ obj.created_at|date:"d M Y" }}</dd></div>
+    </dl>
+</div>
+{% endblock %}

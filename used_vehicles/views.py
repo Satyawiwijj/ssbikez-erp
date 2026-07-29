@@ -551,6 +551,43 @@ def loan_create(request):
     return render(request, 'used_vehicles/loan_form.html', {'form': form, 'title': 'Add Finance Loan'})
 
 
+@login_required
+def loan_detail(request, pk):
+    obj = get_object_or_404(UsedVehicleFinanceLoan, pk=pk)
+    return render(request, 'used_vehicles/loan_detail.html', {'obj': obj})
+
+
+@login_required
+@require_POST
+@require_module_action('used_vehicles', 'edit')
+def loan_submit(request, pk):
+    obj = get_object_or_404(UsedVehicleFinanceLoan, pk=pk)
+    try:
+        obj.submit(request.user)
+        log_action(request, 'Used Vehicle Finance Loan', 'update', pk)
+        messages.success(request, f'{obj} submitted.')
+    except ValueError as e:
+        messages.error(request, str(e))
+    return redirect('used_vehicles:loan_detail', pk=pk)
+
+
+@login_required
+@require_POST
+@require_module_action('used_vehicles', 'edit')
+def loan_cancel(request, pk):
+    from accounts.permissions import user_owns
+    obj = get_object_or_404(UsedVehicleFinanceLoan, pk=pk)
+    if not user_owns(request.user, obj):
+        return HttpResponseForbidden('<h1>403 — Access Denied</h1>')
+    try:
+        obj.cancel(request.user)
+        log_action(request, 'Used Vehicle Finance Loan', 'update', pk)
+        messages.success(request, f'{obj} cancelled.')
+    except ValueError as e:
+        messages.error(request, str(e))
+    return redirect('used_vehicles:loan_detail', pk=pk)
+
+
 # ---------------------------------------------------------------------------
 # Delivery
 # ---------------------------------------------------------------------------

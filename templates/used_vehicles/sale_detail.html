@@ -83,7 +83,7 @@
             <tbody>
                 <tr>
                     <td>Finance Loan</td>
-                    <td>{% if obj.loan %}{{ obj.loan.bank_name }} — {{ obj.loan.get_loan_status_display }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+                    <td>{% if obj.loan %}<a href="{% url 'used_vehicles:loan_detail' obj.loan.pk %}">{{ obj.loan.bank_name }} — {{ obj.loan.get_loan_status_display }}</a>{% else %}<span class="text-muted">—</span>{% endif %}</td>
                     <td>{% if not obj.loan %}<a href="{% url 'used_vehicles:loan_create' %}?sale={{ obj.pk }}" class="btn btn-sm btn-outline-primary">+ Add</a>{% endif %}</td>
                 </tr>
                 <tr>

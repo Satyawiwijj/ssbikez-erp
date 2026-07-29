@@ -34,6 +34,17 @@ class ServiceEnquiry(models.Model):
         choices=Status.choices,
         default=Status.OPEN
     )
+    status_master     = models.ForeignKey(
+        'masters.ServiceEnquiryStatusMaster', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='+',
+        help_text='DEVIATIONS.md: reference resolves status against a configurable master, '
+                   'not a fixed enum. Added additively and auto-synced from `status` in save() '
+                   'below -- `status` itself stays the fixed TextChoices driving every existing '
+                   '.status comparison across views/templates, unchanged and unbroken. A full '
+                   'conversion of `status` itself to this FK (touching every comparison site '
+                   'app-wide) plus a DocStatusMixin Submittable/amend lifecycle remain out of '
+                   'scope -- a much larger, riskier rewrite than this additive parity fix.',
+    )
     created_at        = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -54,6 +65,10 @@ class ServiceEnquiry(models.Model):
         if self.pk:
             old_status = ServiceEnquiry.objects.filter(pk=self.pk).values_list('status', flat=True).first()
         is_change = self.pk and old_status is not None and old_status != self.status
+        from masters.models import ServiceEnquiryStatusMaster
+        self.status_master, _ = ServiceEnquiryStatusMaster.objects.get_or_create(
+            status_name=self.get_status_display()
+        )
         super().save(*args, **kwargs)
         if is_change:
             ServiceEnquiryStatusHistory.objects.create(

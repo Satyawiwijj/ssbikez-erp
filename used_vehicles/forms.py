@@ -200,7 +200,7 @@ class UsedVehicleFinanceLoanForm(AccessibleFormMixin, forms.ModelForm):
         fields = ('sale', 'bank_name', 'loan_amount', 'interest_rate', 'tenure_months',
                   'emi_amount', 'loan_status', 'sanctioned_date', 'first_emi_date',
                   'hp_status', 'hp_bank_name', 'hp_submission_date',
-                  'hp_endorsement_date', 'hp_release_date')
+                  'hp_endorsement_date', 'hp_release_date', 'disbursement_amount', 'finance_account')
         widgets = {
             'sanctioned_date':     forms.DateInput(attrs={'type': 'date'}),
             'first_emi_date':      forms.DateInput(attrs={'type': 'date'}),

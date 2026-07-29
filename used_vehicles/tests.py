@@ -229,14 +229,69 @@ class UsedVehicleFinanceLoanSubmittableTests(TestCase):
         loan = UsedVehicleFinanceLoan.objects.create(sale=self.sale, bank_name='Test Bank', loan_amount=Decimal('50000'))
         self.assertEqual(loan.docstatus, UsedVehicleFinanceLoan.DocStatus.DRAFT)
 
-    def test_submit_then_cancel(self):
+    def test_submit_without_finance_account_is_rejected(self):
+        # Reference's before_submit finance-account check -- now enforceable
+        # since masters.Account (Chart of Accounts) exists.
         from used_vehicles.models import UsedVehicleFinanceLoan
         loan = UsedVehicleFinanceLoan.objects.create(sale=self.sale, bank_name='Test Bank', loan_amount=Decimal('50000'))
+        with self.assertRaises(ValueError):
+            loan.submit(self.user)
+        loan.refresh_from_db()
+        self.assertEqual(loan.docstatus, UsedVehicleFinanceLoan.DocStatus.DRAFT)
+
+    def test_submit_then_cancel(self):
+        from masters.models import Account
+        from used_vehicles.models import UsedVehicleFinanceLoan
+        account = Account.objects.create(name='Loan Disbursement Account')
+        loan = UsedVehicleFinanceLoan.objects.create(
+            sale=self.sale, bank_name='Test Bank', loan_amount=Decimal('50000'), finance_account=account
+        )
         loan.submit(self.user)
         loan.refresh_from_db()
         self.assertEqual(loan.docstatus, UsedVehicleFinanceLoan.DocStatus.SUBMITTED)
 
         loan.cancel(self.user)
+        loan.refresh_from_db()
+        self.assertEqual(loan.docstatus, UsedVehicleFinanceLoan.DocStatus.CANCELLED)
+
+
+class UsedVehicleFinanceLoanSubmitCancelViewTests(TestCase):
+    """DEVIATIONS.md: closes the 'no submit/cancel UI' partial-open gap --
+    UsedVehicleFinanceLoan had a docstatus lifecycle usable only via
+    submit()/cancel() directly, no button/template existed."""
+
+    def setUp(self):
+        self.user = User.objects.create_superuser(username='loan_view_admin', email='loanviewadmin@example.com', password='Test-Pass-123!')
+        self.client.force_login(self.user)
+        customer = Customer.objects.create(full_name='UV Loan View Customer', phone='6000000021')
+        manufacturer = ManufacturingCompany.objects.create(name='Loan View Manufacturer')
+        sub_group = UsedVehicleSubGroup.objects.create(name='Loan View Sub Group')
+        used_model = UsedVehicleModel.objects.create(code='UVM-LOANVIEW', manufacturer=manufacturer, used_vehicle_name='Loan View Model', sub_group=sub_group)
+        register_no = UsedVehicleRegisterNo.objects.create(registration_no='UV-LOANVIEW-001', used_vehicle=used_model)
+        self.sale = UsedVehicleSale.objects.create(
+            customer=customer, delivery_date='2026-08-05', sale_amount=Decimal('60000'), vehicle_number=register_no,
+        )
+
+    def test_detail_page_loads(self):
+        from used_vehicles.models import UsedVehicleFinanceLoan
+        loan = UsedVehicleFinanceLoan.objects.create(sale=self.sale, bank_name='View Bank', loan_amount=Decimal('50000'))
+        response = self.client.get(reverse('used_vehicles:loan_detail', args=[loan.pk]))
+        self.assertEqual(response.status_code, 200)
+
+    def test_submit_view_then_cancel_view(self):
+        from masters.models import Account
+        from used_vehicles.models import UsedVehicleFinanceLoan
+        account = Account.objects.create(name='Loan View Disbursement Account')
+        loan = UsedVehicleFinanceLoan.objects.create(
+            sale=self.sale, bank_name='View Bank', loan_amount=Decimal('50000'), finance_account=account
+        )
+        response = self.client.post(reverse('used_vehicles:loan_submit', args=[loan.pk]))
+        self.assertEqual(response.status_code, 302)
+        loan.refresh_from_db()
+        self.assertEqual(loan.docstatus, UsedVehicleFinanceLoan.DocStatus.SUBMITTED)
+
+        response = self.client.post(reverse('used_vehicles:loan_cancel', args=[loan.pk]))
+        self.assertEqual(response.status_code, 302)
         loan.refresh_from_db()
         self.assertEqual(loan.docstatus, UsedVehicleFinanceLoan.DocStatus.CANCELLED)
 

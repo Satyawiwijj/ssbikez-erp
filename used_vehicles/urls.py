@@ -47,6 +47,9 @@ urlpatterns = [
 
     # Finance
     path('loans/create/', views.loan_create, name='loan_create'),
+    path('loans/<int:pk>/', views.loan_detail, name='loan_detail'),
+    path('loans/<int:pk>/submit/', views.loan_submit, name='loan_submit'),
+    path('loans/<int:pk>/cancel/', views.loan_cancel, name='loan_cancel'),
 
     # Delivery
     path('delivery/create/', views.delivery_create, name='delivery_create'),
