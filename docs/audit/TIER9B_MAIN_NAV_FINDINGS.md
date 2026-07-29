@@ -240,29 +240,42 @@ payment_type classification distinct from the account link, and the reference's 
 from/to-account-transfer shape (Django models a single source account). See
 `docs/audit/DEVIATIONS.md` for full detail.
 
+## Round 5 — Regpay Creation (2026-07-29)
+
+`rto.RegpayCreation` (a header+item batch document, sibling to `RTOPayment`) tracked batch/party
+totals but had **no payment-execution fields at all**, despite the reference
+(`reference_erp_spec/18_Sales_Form.md:10018-10047`) marking `pay_from_account`/`pay_to_account`/
+`pay_mode` mandatory. Fixed by adding all 9 real fields (`payment_date`, `pay_from_account`/
+`pay_to_account` FKs to `masters.Account`, `pay_mode` FK to `masters.ModeOfPayment`, `pay_type`,
+`bank_name`, `invoice_no`, `reference_no`, `reference_date`) — additive/nullable, 2 pre-existing
+dev-DB rows confirmed intact. `party`→`items` was a matcher false negative. `naming_series`/
+`regn_area` recorded as Deviation (already covered / reference artifact). `company` remains
+genuinely Missing, consistent with the established no-multi-company pattern. See
+`docs/audit/DEVIATIONS.md` for full detail.
+
 ## Final coverage after all rounds
 
 | Status | Count |
 |---|---|
-| Match | 827 |
-| Deviation | 86 |
-| Missing | 909 |
+| Match | 828 |
+| Deviation | 89 |
+| Missing | 896 |
 | N/A | 493 |
-| Fixed | 148 |
+| Fixed | 157 |
 | Deliberate-difference | 13 |
 | Blank (truly unwalked) | 3,104 |
 
-2,476 of 5,580 total rows are now evidence-checked. **15 of the 87 Tier 9b main-nav doctypes** have been
+2,476 of 5,580 total rows are now evidence-checked. **16 of the 87 Tier 9b main-nav doctypes** have been
 individually hand-verified (not just automated-matcher baseline): New Vehicle Delivery Note, Vehicle
 Fittings, Service Invoice, Insurance Claim, Insurance Estimation Master, Used Vehicle Job Card,
 Used Vehicle Spares Issue, Spares Issue Alteration, Exchange Vehicle Master, Exchange Vehicle Dealer,
-Final Inspection, Service Spares Warranty, Sales Enquiry Form, Supplier Payment, plus the
-18-doctype branch-field sweep above.
+Final Inspection, Service Spares Warranty, Sales Enquiry Form, Supplier Payment, Regpay Creation,
+plus the 18-doctype branch-field sweep above.
 
 ## What's still open after this pass
 
-The automated `Missing` rows for the other **~72 doctypes** (87 total minus the 15 hand-verified above)
+The automated `Missing` rows for the other **~71 doctypes** (87 total minus the 16 hand-verified above)
 are a real triage baseline (grep-verified: "no field by this name exists"), not yet individually
-human-reviewed for the "transitively available vs. genuinely absent" nuance the 15 verified doctypes got.
+human-reviewed for the "transitively available vs. genuinely absent" nuance the 16 verified doctypes got.
 This is the honest boundary of this pass — continuing the same manual-verification discipline
-doctype-by-doctype on the remaining ~72 is the natural next unit of work if this audit continues.
+doctype-by-doctype on the remaining ~71 is the natural next unit of work if this audit continues.

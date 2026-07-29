@@ -320,3 +320,22 @@ tools) by grep and confirmed those are genuinely absent, not further mapping mis
   shape implies a from/to account-transfer pair with running balance snapshots; Django's
   `SupplierPayment` models a single source account only — a real, more substantial shape gap not
   built speculatively in this pass).
+
+- [x] **Regpay Creation — no payment-execution fields at all, despite the doctype name; 9 real
+  fields fixed** — `rto.RegpayCreation` (a header+item batch document, same shape as its sibling
+  `RTOPayment` in the same file) tracked the batch/party totals but had no actual
+  payment-execution fields: `reference_erp_spec/18_Sales_Form.md:10018-10047` shows the reference
+  marks `pay_from_account`/`pay_to_account`/`pay_mode` as **mandatory** Link fields, none of which
+  existed on the Django model at all. Fixed by adding `payment_date`, `pay_from_account`/
+  `pay_to_account` (FK to the existing `masters.Account`), `pay_mode` (FK to the existing
+  `masters.ModeOfPayment`), `pay_type` (Cash/Bank/Adjustment, matching the reference's `type`
+  Select and mirroring `RTOPayment.pay_type`'s existing enum), `bank_name`/`invoice_no`/
+  `reference_no`/`reference_date` — all additive/nullable (2 pre-existing dev-DB rows confirmed
+  intact). `party`→`items` (`RegpayCreationItem.related_name`) was a matcher false negative,
+  corrected to `Match`. `naming_series` (already covered by `__str__`'s `REGPAY-{pk}`, same
+  reasoning as `RTOPayment`/`SalesEnquiry`) and `regn_area` (a reference-side duplicate of
+  `registration_area`, same Frappe artifact pattern seen on Exchange Vehicle Dealer) recorded as
+  `Deviation`, not built. `company` remains genuinely `Missing`, consistent with the no-multi-company
+  pattern already established for `Customer Payment`/`Supplier Payment`. See `rto/models.py`
+  (`RegpayCreation.PayType` + new fields), `rto/migrations/0016_...py`,
+  `rto/tests.py::RegpayCreationTier9bFieldsTests`.

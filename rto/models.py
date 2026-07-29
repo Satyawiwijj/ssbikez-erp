@@ -394,9 +394,27 @@ class RegpayCreation(DocStatusMixin, models.Model):
     built this as one-row-per-vehicle with vehicle_type on the header; Phase
     9a restructures it into a real header + RegpayCreationItem child table,
     moving vehicle_type onto each row per the reference's actual placement."""
+    class PayType(models.TextChoices):
+        CASH       = 'cash',       'Cash'
+        BANK       = 'bank',       'Bank'
+        ADJUSTMENT = 'adjustment', 'Adjustment'
+
     registration_area   = models.ForeignKey(RegistrationArea, on_delete=models.SET_NULL, null=True, blank=True, related_name='regpay_creations')
     branch               = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     supplier            = models.ForeignKey('masters.Supplier', on_delete=models.SET_NULL, null=True, blank=True, related_name='regpay_creations')
+    # Tier 9b main-nav findings: reference marks pay_from_account/pay_to_account/
+    # pay_mode mandatory (reference_erp_spec/18_Sales_Form.md:10018-10047) -- this
+    # doctype had no payment-execution fields at all before, only the batch/party
+    # totals. Added additively (nullable) since real dev-DB rows already exist.
+    payment_date    = models.DateField(null=True, blank=True, verbose_name='Date')
+    pay_from_account = models.ForeignKey('masters.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    pay_to_account   = models.ForeignKey('masters.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    pay_mode         = models.ForeignKey('masters.ModeOfPayment', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    pay_type         = models.CharField(max_length=10, choices=PayType.choices, blank=True, verbose_name='Type')
+    bank_name        = models.CharField(max_length=200, blank=True)
+    invoice_no       = models.CharField(max_length=100, blank=True)
+    reference_no     = models.CharField(max_length=100, blank=True, verbose_name='Reference No (Transfer No)')
+    reference_date   = models.DateField(null=True, blank=True)
     transaction_charges = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
     total_amount        = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True, help_text='Sum of item row amounts')
     pending_amount      = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)

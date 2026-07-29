@@ -492,3 +492,42 @@ class RegistrationNoCreationForm20SubmittedOnlyTests(_TestCase):
         form = RegistrationNoCreationItemForm(data={'sales_order': order.pk, 'form20': draft_form20.pk})
         self.assertFalse(form.is_valid())
         self.assertIn('form20', form.errors)
+
+
+class RegpayCreationTier9bFieldsTests(_TestCase):
+    """Tier 9b main-nav findings: reference marks pay_from_account/
+    pay_to_account/pay_mode mandatory on Regpay Creation
+    (reference_erp_spec/18_Sales_Form.md:10018-10047) -- the doctype had no
+    payment-execution fields at all before this pass, only batch/party
+    totals (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)."""
+
+    def test_new_fields_round_trip(self):
+        from datetime import date
+        from masters.models import Account, ModeOfPayment
+        from rto.models import RegpayCreation
+
+        from_account = Account.objects.get(name='Cash')
+        to_account = Account.objects.create(name='RTO Regpay Test To Account')
+        mode = ModeOfPayment.objects.create(name='Bank Transfer')
+
+        regpay = RegpayCreation.objects.create(
+            payment_date=date(2026, 8, 1),
+            pay_from_account=from_account,
+            pay_to_account=to_account,
+            pay_mode=mode,
+            pay_type=RegpayCreation.PayType.BANK,
+            bank_name='HDFC Bank',
+            invoice_no='INV-9B-001',
+            reference_no='REF-9B-001',
+            reference_date=date(2026, 8, 2),
+        )
+        regpay.refresh_from_db()
+        self.assertEqual(regpay.payment_date, date(2026, 8, 1))
+        self.assertEqual(regpay.pay_from_account, from_account)
+        self.assertEqual(regpay.pay_to_account, to_account)
+        self.assertEqual(regpay.pay_mode, mode)
+        self.assertEqual(regpay.pay_type, RegpayCreation.PayType.BANK)
+        self.assertEqual(regpay.bank_name, 'HDFC Bank')
+        self.assertEqual(regpay.invoice_no, 'INV-9B-001')
+        self.assertEqual(regpay.reference_no, 'REF-9B-001')
+        self.assertEqual(regpay.reference_date, date(2026, 8, 2))
