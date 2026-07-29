@@ -240,6 +240,22 @@ class BunkName(models.Model):
         verbose_name_plural = 'Bunk Names'
 
 
+class FuelFillPurpose(models.Model):
+    """Reference: 'Fuel Fill Purpose' -- catalog of reasons a fuel slip was
+    issued (e.g. new-vehicle delivery), referenced by Fuel Slip/Fuel Supplier
+    Payment's Voucher Details child table."""
+    purpose_name = models.CharField(max_length=200, unique=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.purpose_name
+
+    class Meta:
+        ordering = ['purpose_name']
+        verbose_name_plural = 'Fuel Fill Purposes'
+
+
 class LabourWork(models.Model):
     """Labour-work catalog (reference: 'New Vehicle Labour Work') referenced by
     Labor Charges Alteration's per-line labor_name field."""

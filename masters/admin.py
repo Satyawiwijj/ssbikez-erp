@@ -15,7 +15,7 @@ from .models import (SparesCategory, Supplier, Warehouse, Rack, Bin, VehicleType
                       ServiceEnquiryStatusMaster, SalesFeedbackQuestionMaster, MaterialTransferDetail,
                       OpeningStockVehicleChild, VehicleNumberChild, SupplierNamesChild,
                       WorkshopVoucherCreation, JobCardPreServiceTopic,
-                      UsedVehicleJobCardPreServiceTopic, JobCardParentCondition)
+                      UsedVehicleJobCardPreServiceTopic, JobCardParentCondition, FuelFillPurpose)
 
 # Tier 9 simple settings/masters -- registered generically, no custom list views needed
 for _model in (BankDraftType, ChargesIndirectIncome, ChasisNoDigitMaster, DateMaster,
@@ -31,7 +31,7 @@ for _model in (BankDraftType, ChargesIndirectIncome, ChasisNoDigitMaster, DateMa
                ServiceEnquiryStatusMaster, SalesFeedbackQuestionMaster, MaterialTransferDetail,
                OpeningStockVehicleChild, VehicleNumberChild, SupplierNamesChild,
                WorkshopVoucherCreation, JobCardPreServiceTopic,
-               UsedVehicleJobCardPreServiceTopic, JobCardParentCondition):
+               UsedVehicleJobCardPreServiceTopic, JobCardParentCondition, FuelFillPurpose):
     admin.site.register(_model)
 
 

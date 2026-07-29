@@ -682,6 +682,75 @@ class FuelExpenseCRUDTests(TestCase):
         self.assertEqual(expense.amount, Decimal('650'))
 
 
+class FuelSlipVoucherPaymentChainTests(TestCase):
+    """Tier 9b main-nav findings: the reference's Fuel Slip -> Fuel Voucher
+    Master -> Fuel Supplier Payment chain (reference_erp_spec/05_Fuel.md) was
+    entirely absent from Django -- accounts.FuelExpense is a simpler,
+    unrelated per-vehicle fuel-cost tracker (docs/audit/DEVIATIONS.md)."""
+
+    def setUp(self):
+        from masters.models import Account, BunkName, FuelFillPurpose, ModeOfPayment, Supplier
+        self.purpose = FuelFillPurpose.objects.create(purpose_name='New Vehicle Delivery')
+        self.bunk = BunkName.objects.create(name='HP Petrol Bunk')
+        self.from_account = Account.objects.get(name='Cash')
+        self.to_account = Account.objects.create(name='Fuel Supplier Test Account')
+        self.mode = ModeOfPayment.objects.create(name='Cash')
+        self.supplier = Supplier.objects.create(supplier_name='Fuel Test Supplier')
+
+    def test_fuel_slip_round_trip(self):
+        from accounts.models import FuelSlip
+        slip = FuelSlip.objects.create(
+            slip_date='2026-08-01', fuel_type=FuelSlip.FuelType.PETROL, purpose=self.purpose,
+            slip_type=FuelSlip.SlipType.CREDIT, fuel_unit=FuelSlip.FuelUnit.LITRE, bunk_name=self.bunk,
+            litre=5,
+        )
+        slip.refresh_from_db()
+        self.assertEqual(slip.fuel_type, FuelSlip.FuelType.PETROL)
+        self.assertEqual(slip.bunk_name, self.bunk)
+        self.assertEqual(slip.litre, 5)
+        self.assertEqual(slip.docstatus, slip.DocStatus.DRAFT)
+
+    def test_fuel_voucher_master_syncs_pending_amount_from_amount(self):
+        from accounts.models import FuelSlip, FuelVoucherMaster
+        slip = FuelSlip.objects.create(
+            slip_date='2026-08-01', fuel_type=FuelSlip.FuelType.PETROL, purpose=self.purpose,
+            slip_type=FuelSlip.SlipType.CREDIT, fuel_unit=FuelSlip.FuelUnit.AMOUNT, bunk_name=self.bunk,
+            amount=Decimal('750'),
+        )
+        voucher = FuelVoucherMaster.objects.create(credit_voucher=slip, amount=Decimal('750'))
+        voucher.refresh_from_db()
+        self.assertEqual(voucher.pending_amount, Decimal('750'))
+
+    def test_fuel_supplier_payment_with_voucher_details_and_items(self):
+        from accounts.models import (
+            FuelSlip, FuelSupplierPayment, FuelSupplierPaymentVoucherDetail,
+            FuelSupplierPaymentVoucherItem, FuelVoucherMaster,
+        )
+        slip = FuelSlip.objects.create(
+            slip_date='2026-08-01', fuel_type=FuelSlip.FuelType.PETROL, purpose=self.purpose,
+            slip_type=FuelSlip.SlipType.CREDIT, fuel_unit=FuelSlip.FuelUnit.AMOUNT, bunk_name=self.bunk,
+            amount=Decimal('750'),
+        )
+        voucher = FuelVoucherMaster.objects.create(credit_voucher=slip, amount=Decimal('750'), fuel_type='Petrol')
+
+        payment = FuelSupplierPayment.objects.create(
+            payment_date='2026-08-05', from_account=self.from_account, to_account=self.to_account,
+            supplier=self.supplier, payment_type=FuelSupplierPayment.PaymentType.CASH, pay_mode=self.mode,
+            total_amount=Decimal('750'),
+        )
+        FuelSupplierPaymentVoucherDetail.objects.create(
+            payment=payment, voucher=voucher, purpose=self.purpose, bunk_name=self.bunk,
+            fuel_type='Petrol', litre='0',
+        )
+        FuelSupplierPaymentVoucherItem.objects.create(
+            payment=payment, item_date='2026-08-05', voucher=voucher, amount=Decimal('750'),
+        )
+
+        self.assertEqual(payment.voucher_details.count(), 1)
+        self.assertEqual(payment.voucher_items.count(), 1)
+        self.assertEqual(payment.voucher_items.first().amount, Decimal('750'))
+
+
 class RecomputeTotalFromItemsTests(TestCase):
 
     def test_sums_the_amount_field_across_related_items(self):

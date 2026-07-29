@@ -253,29 +253,40 @@ dev-DB rows confirmed intact. `party`→`items` was a matcher false negative. `n
 genuinely Missing, consistent with the established no-multi-company pattern. See
 `docs/audit/DEVIATIONS.md` for full detail.
 
+## Round 6 — Fuel Slip / Fuel Voucher Master / Fuel Supplier Payment / Fuel Fill Purpose (2026-07-29)
+
+A whole 4-doctype sub-domain (`reference_erp_spec/05_Fuel.md`) was entirely absent. The original
+automated pass had coincidentally pre-mapped all three transactional doctypes to
+`accounts.FuelExpense` (a simpler, unrelated per-vehicle fuel-cost tracker whose only overlapping
+field name was `amount`) — confirmed this wasn't a duplication risk before building. Built
+`masters.FuelFillPurpose`, `accounts.FuelSlip`, `accounts.FuelVoucherMaster`,
+`accounts.FuelSupplierPayment` (+ 2 child tables), all `DocStatusMixin`-backed, all net-new tables
+with 0 backfill risk. See `docs/audit/DEVIATIONS.md` for full detail.
+
 ## Final coverage after all rounds
 
 | Status | Count |
 |---|---|
-| Match | 828 |
-| Deviation | 89 |
-| Missing | 896 |
+| Match | 833 |
+| Deviation | 92 |
+| Missing | 857 |
 | N/A | 493 |
-| Fixed | 157 |
+| Fixed | 188 |
 | Deliberate-difference | 13 |
 | Blank (truly unwalked) | 3,104 |
 
-2,476 of 5,580 total rows are now evidence-checked. **16 of the 87 Tier 9b main-nav doctypes** have been
+2,476 of 5,580 total rows are now evidence-checked. **20 of the 87 Tier 9b main-nav doctypes** have been
 individually hand-verified (not just automated-matcher baseline): New Vehicle Delivery Note, Vehicle
 Fittings, Service Invoice, Insurance Claim, Insurance Estimation Master, Used Vehicle Job Card,
 Used Vehicle Spares Issue, Spares Issue Alteration, Exchange Vehicle Master, Exchange Vehicle Dealer,
 Final Inspection, Service Spares Warranty, Sales Enquiry Form, Supplier Payment, Regpay Creation,
-plus the 18-doctype branch-field sweep above.
+Fuel Slip, Fuel Voucher Master, Fuel Supplier Payment, Fuel Fill Purpose, plus the 18-doctype
+branch-field sweep above.
 
 ## What's still open after this pass
 
-The automated `Missing` rows for the other **~71 doctypes** (87 total minus the 16 hand-verified above)
+The automated `Missing` rows for the other **~67 doctypes** (87 total minus the 20 hand-verified above)
 are a real triage baseline (grep-verified: "no field by this name exists"), not yet individually
-human-reviewed for the "transitively available vs. genuinely absent" nuance the 16 verified doctypes got.
+human-reviewed for the "transitively available vs. genuinely absent" nuance the 20 verified doctypes got.
 This is the honest boundary of this pass — continuing the same manual-verification discipline
-doctype-by-doctype on the remaining ~71 is the natural next unit of work if this audit continues.
+doctype-by-doctype on the remaining ~67 is the natural next unit of work if this audit continues.

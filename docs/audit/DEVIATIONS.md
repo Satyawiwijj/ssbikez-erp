@@ -339,3 +339,31 @@ tools) by grep and confirmed those are genuinely absent, not further mapping mis
   pattern already established for `Customer Payment`/`Supplier Payment`. See `rto/models.py`
   (`RegpayCreation.PayType` + new fields), `rto/migrations/0016_...py`,
   `rto/tests.py::RegpayCreationTier9bFieldsTests`.
+
+- [x] **Fuel Slip / Fuel Voucher Master / Fuel Supplier Payment / Fuel Fill Purpose — a whole
+  4-doctype sub-domain was entirely absent, built from scratch** — `reference_erp_spec/05_Fuel.md`
+  describes a real workflow: a Fuel Fill Purpose catalog, a Fuel Slip (credit slip issued at a fuel
+  bunk), reconciled into a Fuel Voucher Master (with a pending-balance snapshot), settled via a
+  Fuel Supplier Payment (mirroring `billing.SupplierPayment`'s shape but sourced from the
+  slip/voucher chain instead of Purchase Invoices, with two child tables — Voucher Details and
+  Voucher Items). None of these 4 doctypes existed. The original Tier 9b automated pass had
+  coincidentally pre-mapped all of them to `accounts.FuelExpense` (a simpler, unrelated
+  per-vehicle fuel-cost tracker whose only overlapping field name was `amount`) — confirmed this
+  wasn't a duplication risk (the two models share no other fields, no purpose/bunk/voucher
+  reconciliation semantics on `FuelExpense`) before building.
+  Built: `masters.FuelFillPurpose` (simple catalog master, alongside the existing `BunkName`),
+  `accounts.FuelSlip` (`DocStatusMixin`, fuel_type/purpose/order_form/slip_type/fuel_unit/
+  bunk_name/litre/amount), `accounts.FuelVoucherMaster` (`DocStatusMixin`, syncs
+  `pending_amount = amount` in `save()` matching the reference's client-script behavior,
+  snapshot fields for purpose/litre/fuel_type/bunk_receipt_number since the reference copies
+  these from the linked slip at selection time rather than live-linking), `accounts.FuelSupplierPayment`
+  (`DocStatusMixin`, from_account/to_account FKs to the existing `masters.Account`, pay_mode FK to
+  the existing `masters.ModeOfPayment`, payment_type Cash/Bank choice, bank_name as free-text
+  matching the `RTOPayment.bank_name` precedent since no `Bank` master model exists) + 2 child
+  tables (`FuelSupplierPaymentVoucherDetail`/`FuelSupplierPaymentVoucherItem`). All net-new tables,
+  0 backfill risk. `naming_series` recorded as `Deviation` (already covered by `__str__`'s display
+  id, same reasoning applied to every other naming_series field this pass). See
+  `masters/models.py` (`FuelFillPurpose`), `accounts/models.py` (`FuelSlip`/`FuelVoucherMaster`/
+  `FuelSupplierPayment`/its 2 child tables), `masters/migrations/0023_fuelfillpurpose.py`,
+  `accounts/migrations/0021_...py`,
+  `accounts/tests.py::FuelSlipVoucherPaymentChainTests`.

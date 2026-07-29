@@ -1,7 +1,8 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 
-from .models import AuditLog, Branch, FuelExpense, ModulePermission, Role, User, UserModulePermission
+from .models import (AuditLog, Branch, FuelExpense, FuelSlip, FuelSupplierPayment, FuelVoucherMaster,
+                      ModulePermission, Role, User, UserModulePermission)
 
 
 @admin.register(Branch)
@@ -59,6 +60,11 @@ class FuelExpenseAdmin(admin.ModelAdmin):
     list_filter   = ('fuel_date',)
     search_fields = ('vehicle__chassis_no', 'voucher_number')
     readonly_fields = ('created_at',)
+
+
+admin.site.register(FuelSlip)
+admin.site.register(FuelVoucherMaster)
+admin.site.register(FuelSupplierPayment)
 
 
 @admin.register(AuditLog)

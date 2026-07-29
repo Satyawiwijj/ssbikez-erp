@@ -308,6 +308,146 @@ class FuelExpense(models.Model):
         return f"FUEL-{self.pk} | {self.vehicle} — Rs.{self.amount} on {self.fuel_date}"
 
 
+# ---------------------------------------------------------------------------
+# Tier 9b main-nav findings: reference's Fuel Slip -> Fuel Voucher Master ->
+# Fuel Supplier Payment chain (reference_erp_spec/05_Fuel.md) was entirely
+# absent -- FuelExpense above is a simpler, unrelated per-vehicle fuel-cost
+# tracker with no purpose/bunk/voucher-credit-reconciliation semantics, not a
+# duplicate of this workflow. See docs/audit/DEVIATIONS.md.
+# ---------------------------------------------------------------------------
+
+class FuelSlip(DocStatusMixin, models.Model):
+    """Reference: 'Fuel Slip' -- a credit slip issued at a fuel bunk, later
+    reconciled against a Fuel Voucher Master and paid via Fuel Supplier
+    Payment."""
+    class FuelType(models.TextChoices):
+        PETROL = 'petrol', 'Petrol'
+        DIESEL = 'diesel', 'Diesel'
+
+    class SlipType(models.TextChoices):
+        CASH   = 'cash',   'Cash'
+        CREDIT = 'credit', 'Credit'
+
+    class FuelUnit(models.TextChoices):
+        LITRE  = 'litre',  'Litre'
+        AMOUNT = 'amount', 'Amount'
+
+    slip_date    = models.DateField(null=True, blank=True, verbose_name='Date')
+    fuel_type    = models.CharField(max_length=10, choices=FuelType.choices, blank=True)
+    purpose      = models.ForeignKey('masters.FuelFillPurpose', on_delete=models.PROTECT, related_name='fuel_slips')
+    order_form   = models.ForeignKey(
+        'masters.OrderFormSeries', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='fuel_slips', verbose_name='Order Form ID',
+    )
+    chasis_no    = models.CharField(max_length=100, blank=True, verbose_name='Chasis No')
+    slip_type    = models.CharField(max_length=10, choices=SlipType.choices, blank=True, verbose_name='Type')
+    fuel_unit    = models.CharField(max_length=10, choices=FuelUnit.choices, blank=True, verbose_name='Fuel')
+    bunk_name    = models.ForeignKey('masters.BunkName', on_delete=models.PROTECT, related_name='fuel_slips')
+    litre        = models.IntegerField(null=True, blank=True)
+    amount       = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    created_at   = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"FS-{self.pk} | {self.bunk_name} — {self.get_fuel_type_display()}"
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name_plural = 'Fuel Slips'
+
+
+class FuelVoucherMaster(DocStatusMixin, models.Model):
+    """Reference: 'Fuel Voucher Master' -- reconciles a Fuel Slip into a
+    voucher with a pending balance, later settled by Fuel Supplier
+    Payment."""
+    ss_voucher_no        = models.IntegerField(default=0, blank=True, verbose_name='SS Voucher No')
+    bunk_name            = models.ForeignKey(
+        'masters.BunkName', on_delete=models.SET_NULL, null=True, blank=True, related_name='fuel_vouchers',
+    )
+    pending_amount       = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    credit_voucher       = models.ForeignKey(
+        FuelSlip, on_delete=models.PROTECT, related_name='fuel_vouchers', verbose_name='Credit Voucher No',
+    )
+    # Snapshot fields, not live FKs -- the reference's client script copies
+    # these from credit_voucher_no at selection time (bunk_name_get), not a
+    # live-linked lookup.
+    purpose               = models.CharField(max_length=200, blank=True)
+    litre                 = models.IntegerField(default=0, blank=True)
+    bunk_receipt_number   = models.CharField(max_length=100, blank=True)
+    amount                = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    fuel_type              = models.CharField(max_length=50, blank=True)
+    created_at             = models.DateTimeField(auto_now_add=True)
+
+    def save(self, *args, **kwargs):
+        self.pending_amount = self.amount
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"FV-{self.pk} | {self.credit_voucher} — Rs.{self.amount}"
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name_plural = 'Fuel Voucher Masters'
+
+
+class FuelSupplierPayment(DocStatusMixin, models.Model):
+    """Reference: 'Fuel Supplier Payment' -- settles one or more Fuel Voucher
+    Master rows against a fuel-bunk supplier, mirroring billing.SupplierPayment's
+    shape but sourced from the Fuel Slip/Voucher chain instead of Purchase
+    Invoices."""
+    class PaymentType(models.TextChoices):
+        CASH = 'cash', 'Cash'
+        BANK = 'bank', 'Bank'
+
+    payment_date    = models.DateField(null=True, blank=True, verbose_name='Date')
+    from_account    = models.ForeignKey('masters.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    bank_ref_no     = models.CharField(max_length=100, blank=True)
+    supplier        = models.ForeignKey('masters.Supplier', on_delete=models.PROTECT, related_name='fuel_payments')
+    to_account      = models.ForeignKey('masters.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    bank_ref_date   = models.DateField(null=True, blank=True)
+    payment_type    = models.CharField(max_length=10, choices=PaymentType.choices, blank=True)
+    pay_mode        = models.ForeignKey('masters.ModeOfPayment', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    bank_name       = models.CharField(max_length=200, blank=True)
+    total_amount    = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    created_at      = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"FSP-{self.pk} | {self.supplier} — Rs.{self.total_amount}"
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name_plural = 'Fuel Supplier Payments'
+
+
+class FuelSupplierPaymentVoucherDetail(models.Model):
+    """Reference's 'Voucher Details Table' child row."""
+    payment    = models.ForeignKey(FuelSupplierPayment, on_delete=models.CASCADE, related_name='voucher_details')
+    voucher    = models.ForeignKey(FuelVoucherMaster, on_delete=models.PROTECT, related_name='payment_voucher_details', verbose_name='Voucher No')
+    purpose    = models.ForeignKey('masters.FuelFillPurpose', on_delete=models.PROTECT, related_name='+')
+    bunk_name  = models.ForeignKey('masters.BunkName', on_delete=models.PROTECT, related_name='+')
+    fuel_type  = models.CharField(max_length=50, blank=True)
+    litre      = models.CharField(max_length=20, blank=True)
+
+    def __str__(self):
+        return f"{self.payment} | {self.voucher}"
+
+    class Meta:
+        verbose_name_plural = 'Fuel Supplier Payment Voucher Details'
+
+
+class FuelSupplierPaymentVoucherItem(models.Model):
+    """Reference's 'Voucher Items Table' child row."""
+    payment         = models.ForeignKey(FuelSupplierPayment, on_delete=models.CASCADE, related_name='voucher_items')
+    item_date       = models.DateField(null=True, blank=True, verbose_name='Date')
+    voucher         = models.ForeignKey(FuelVoucherMaster, on_delete=models.PROTECT, related_name='payment_voucher_items', verbose_name='Voucher Number')
+    amount          = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+
+    def __str__(self):
+        return f"{self.payment} | {self.voucher} — Rs.{self.amount}"
+
+    class Meta:
+        verbose_name_plural = 'Fuel Supplier Payment Voucher Items'
+
+
 class AuditLog(models.Model):
     class Action(models.TextChoices):
         CREATE       = 'create',       'Create'
