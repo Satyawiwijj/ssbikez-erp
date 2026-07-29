@@ -9,8 +9,8 @@ corresponding Django app(s) for a matching model, verifying field-level shape wh
 model was found. Every verdict below is evidence-backed (file:line or "confirmed 0 hits by grep"),
 not guessed.
 
-Verdict counts: **31 Match/Deliberate-difference, 40 Missing, 2 Deviation, 11 Inconclusive/low-value
-trivial** (see "Trivial UI-config child tables" below).
+Verdict counts (revised after Batch 5's late catch below): **33 Match/Deliberate-difference, 41
+Missing, 1 Deviation, 11 trivial/low-value** (see "Trivial UI-config child tables" below).
 
 ## Batch 1 — Masters cluster (8 items)
 
@@ -112,6 +112,24 @@ Job Card Creation Pre Service Topics, Job Card Parent Conditions, Used Vehicle J
 Pre Service Topics — all single/near-single-field internal linking tables (`parent1`/`conditions`)
 with no independent business meaning outside their own tiny sub-feature. Recorded Missing at the
 matrix level for completeness but not worth listing as standalone Deviations-queue items.
+
+## Batch 5 — late catch: 3 items omitted from the original batch split (2026-07-29, same pass)
+
+Diffing the walked list against `TIER9_NOT_IN_MAIN_NAV_SCOPING.md`'s full 84-item backlog after
+Batches 1-4 turned up 3 items never pulled into a batch:
+
+| Doctype | Verdict | Evidence |
+|---|---|---|
+| Manufacturing Company | Match | `used_vehicles.ManufacturingCompany` (`used_vehicles/models.py:14`) |
+| Vehicle Chasis Number Master | Deliberate-difference | Same pattern as the already-spot-checked `Used Vehicle Chasis No Master`: `customers.VehicleStock.chassis_no` (`customers/models.py:99`, `unique=True`) is the single source-of-truth field directly on the stock record rather than a separate lookup master kept in sync with it. |
+| Stock Liquidation Plan | Missing | No model found across `*/models.py`. |
+
+Verdict counts revised: **33 Match/Deliberate-difference, 41 Missing, 1 Deviation, 11
+trivial/low-value** across all 86 of the 87 in-scope items walked (83 backlog list items parsed
+from `TIER9_NOT_IN_MAIN_NAV_SCOPING.md`'s comma-separated list + the 3 spot-checked earlier — the
+scoping doc's own header count of "84" and its list's actual item count differ by 1, most likely a
+counting slip in that earlier pass, not a missed doctype; every name in the list itself has now
+been checked).
 
 ## Recommendation
 

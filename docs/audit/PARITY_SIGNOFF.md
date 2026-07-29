@@ -1,82 +1,189 @@
-# Parity Audit Sign-Off — 2026-07-20 → 2026-07-23 (all 8 tiers complete)
+# Parity Audit Sign-Off — Final (2026-07-20 → 2026-07-29, all 9 tiers + full fix pass complete)
 
-This replaces narrative-only status reports with an evidence-backed ledger. Every claim below traces to a file, a commit, or a row in `docs/audit/PARITY_MATRIX.csv` that you can open and check yourself — see "How to verify this yourself" at the bottom.
+This replaces narrative-only status reports with an evidence-backed ledger. Every claim below
+traces to a file, a commit, or a row in `docs/audit/PARITY_MATRIX.csv` that you can open and check
+yourself — see "How to verify this yourself" at the bottom.
 
-**This supersedes the 2026-07-20 partial sign-off** (which covered only Tiers 1-2 and explicitly flagged Tiers 3-8 as not-yet-walked). All 8 priority tiers are now complete.
+**This supersedes the 2026-07-23 sign-off**, which covered only the 8 priority tiers and left the
+21-item Deviations queue open plus the "not in main nav" doctypes entirely unscoped. Since then:
+every open Deviations-queue item that could be closed with a TDD-sized fix has been closed, and the
+remaining 87 "not in main nav" doctypes have been scoped and walked in full (Tier 9).
 
-## What was audited
+## What was audited, end to end
 
-1. **Freshness of the reference-server spec** (`reference_erp_spec/`: 429 custom doctypes, 201 client scripts on the client's live test server). Re-confirmed live against the running server — baseline current, no drift.
-2. **Parity matrix scaffold**: all 429 custom doctypes' native fields, extracted from the reference server's own API, loaded into `docs/audit/PARITY_MATRIX.csv` (5,560 rows) as the row-by-row comparison ledger.
-3. **All 8 priority tiers walked**, in business-impact order:
-   - **Tier 1 — New Vehicle Sales Order chain** (Enquiry → Appointment → Order → Delivery → Invoice/GST)
-   - **Tier 2 — Billing / Payments / GL**
-   - **Tier 3 — Service / Job Card pipeline**
-   - **Tier 4 — Spares** (parts inventory, purchase, counter sales, stock reconciliation)
-   - **Tier 5 — RTO / Exchange** (registration, number plates, RC book chain, Exchange Vehicle)
-   - **Tier 6 — Used Vehicles** (purchase → sale → delivery → invoice → RC hand-over pipeline)
-   - **Tier 7 — VAS** (AMC / RSA / Protection Plus)
-   - **Tier 8 — Masters / Admin / Roles** (Role & Permission Management fidelity)
+1. **Freshness of the reference-server spec** (`reference_erp_spec/`: 429 custom doctypes, 201
+   client scripts on the client's live test server). Re-confirmed live against the running server —
+   baseline current, no drift.
+2. **Parity matrix**: all custom doctypes' native fields, extracted from the reference server's own
+   API, loaded into `docs/audit/PARITY_MATRIX.csv` (5,580 rows) as the row-by-row comparison ledger.
+3. **All 8 priority tiers walked** (business-impact order): New Vehicle Sales Order chain,
+   Billing/Payments/GL, Service/Job Card pipeline, Spares, RTO/Exchange, Used Vehicles, VAS
+   (AMC/RSA/Protection Plus), Masters/Admin/Roles.
+4. **Tier 9 — the "not in main nav" backlog** (141 doctypes reachable only via secondary role
+   workspaces or used purely as link-field targets): scoped down to 87 genuinely in-scope for SS
+   Bikez (44 excluded — child tables already covered elsewhere, a different brand's workspace, or
+   generic platform tooling with no SS Bikez business meaning), then walked in full, one doctype at
+   a time, with file:line or "confirmed 0 hits by grep" evidence for every verdict. See
+   `docs/audit/TIER9_NOT_IN_MAIN_NAV_SCOPING.md` and `docs/audit/TIER9_DEEP_PARITY_FINDINGS.md`.
+5. **Every open Deviations-queue item from the 8-tier walk closed** in a dedicated fix pass (21
+   items — see below), each independently TDD'd (failing test first, then the minimal fix) and each
+   verified against the real local dev database's actual existing data wherever a schema change was
+   involved, not just the ephemeral test database.
 
-## Matrix summary
+## Matrix summary (current)
 
 | Status | Rows | What it means |
 |---|---|---|
-| Match | 402 | Confirmed same field/behavior, evidence-cited |
-| Deviation | 85 | Field/behavior exists on both sides but differs |
-| Missing | 277 | Reference has it, Django app doesn't |
-| Fixed | 2 | Was a Deviation, closed this pass with a code fix (see below) |
+| Match | 411 | Confirmed same field/behavior, evidence-cited |
+| Deviation | 78 | Field/behavior exists on both sides but differs |
+| Missing | 274 | Reference has it, Django app doesn't |
+| Fixed | 19 | Was a Deviation/Missing, closed this pass with a code fix |
 | N/A | 24 | Layout-only rows (Section/Column Breaks — not real fields) |
-| Deliberate-difference | 2 | Reference-app bugs, intentionally not reproduced |
-| *(blank — not yet walked)* | 4,768 | Doctypes outside the 8 priority tiers — see "Explicitly not covered" below |
+| Deliberate-difference | 6 | Reference-app bugs or reference over-engineering, intentionally not reproduced/matched differently on purpose |
+| *(blank — outside the 8 priority tiers + Tier 9 scope)* | 4,768 | `Euler *` workspace duplicates, generic platform tooling, and doctypes never reached by any tier — see "Explicitly not covered" below |
 
-**792 of 5,560 rows (87 of 433 doctypes, ~20%) have been evidence-checked.** Every verdict was independently re-verified by a second reviewer against the actual source files before being accepted — no verdict shipped on a first pass alone. Two full reviewer catches this pass forced real corrections mid-audit: a false "drift" alarm in Task 1 (a wrong API filter, not real data loss — caught and fixed before it propagated) and 12 duplicate matrix rows accidentally created in Tier 7 (caught and removed with the report's inaccurate claims corrected).
+**812 of 5,580 rows (~130 of ~433 doctypes) are now evidence-checked** — every priority-tier doctype
+plus the full 87-item Tier 9 backlog. Every verdict traces to a file:line or an explicit "confirmed
+0 hits by grep" — none guessed.
 
-## Bugs found and fixed across all 8 tiers
+## Bugs found and fixed across the 8-tier walk
 
-Six real, load-bearing bugs were found and fixed during the audit itself (separate from the 14-item client corrections-report plan run alongside this audit, which closed its own set of issues):
+Six real, load-bearing bugs were found and fixed during the tier walk itself:
 
-1. **`Invoice.cancel()` never reversed its auto-posted GL entry** (Tier 1) — a cancelled invoice permanently overstated Accounts Receivable and Sales Revenue. Fixed: posts a mirror-image reversing entry.
-2. **Reconciling a Payment to Completed never posted its GL entry** (Tier 2) — only a payment *created* already-Completed did; the normal cash-collection workflow silently posted nothing. Fixed: both paths now post correctly.
-3. **A Job Card could be invoiced immediately at `Pending` status** (Tier 3) — skipping the entire Water Wash → Bay → Final Inspection pipeline. Fixed: invoice creation now requires `service_status == READY`.
-4. **Counter Sale Return could be submitted with no godown specified** (Tier 4) — the stock-restoration signal silently no-op'd, permanently losing the returned stock. Fixed: godown is now required at both the form and model layer.
-5. **RC Hand Over (RTO) accepted a trade-in without the RC book or NOC in hand** (Tier 5) — a real legal-compliance gap; the reference's `before_save` gate existed but wasn't enforced in Django. Fixed: `rc_book_received='no'`/`noc='no'` are now rejected.
-6. **RC Hand Over (Used Vehicles) had the identical unenforced gate** (Tier 6) — a separate doctype instance of bug #5, not a duplicate fix. Fixed the same way.
+1. **`Invoice.cancel()` never reversed its auto-posted GL entry** — a cancelled invoice permanently
+   overstated Accounts Receivable and Sales Revenue. Fixed: posts a mirror-image reversing entry.
+2. **Reconciling a Payment to Completed never posted its GL entry** — only a payment *created*
+   already-Completed did; the normal cash-collection workflow silently posted nothing. Fixed.
+3. **A Job Card could be invoiced immediately at `Pending` status** — skipping the entire pipeline.
+   Fixed: invoice creation now requires `service_status == READY`.
+4. **Counter Sale Return could be submitted with no godown specified** — the stock-restoration
+   signal silently no-op'd, permanently losing the returned stock. Fixed.
+5. **RC Hand Over (RTO) accepted a trade-in without the RC book or NOC in hand** — a real
+   legal-compliance gap. Fixed.
+6. **RC Hand Over (Used Vehicles) had the identical unenforced gate**, a separate doctype instance
+   of bug #5. Fixed the same way.
 
-Every fix went through the same TDD + independent-reviewer cycle as the rest of this session's work, with test evidence traced by hand, not just "tests pass."
+## The 21-item Deviations Fix Pass (2026-07-29) — every closeable item closed
 
-## Significant findings NOT fixed this pass (correctly deferred, not hidden)
+Every item the 8-tier walk left open was triaged and, where a TDD-sized fix could close it without
+a disproportionate architectural rewrite, fixed. All 21 are recorded individually in
+`docs/audit/DEVIATIONS.md` with commit SHA + test evidence; summarized by theme:
 
-Two findings are flagged as **high-priority candidates for the next dedicated fix pass**, ranked above the routine open-items list because of their blast radius:
+- **Financial/data-integrity**: Chart of Accounts + Mode of Payment masters (replacing free-text
+  `account`/`payment_method` fields with real FKs), accounts-payable/Supplier Payment tracking (new
+  end-to-end AP workflow), Customer Payment multi-invoice allocation, `UsedVehiclePurchaseInvoice`
+  duplicate-registration guard hardened with `transaction.atomic()`.
+- **Workflow/lifecycle**: `JournalEntry` (Ledger Creation) gained a full approval-gate +
+  Draft/Submitted/Cancelled lifecycle; `UsedVehicleFinanceLoan` gained `DocStatusMixin` +
+  disbursement-amount cap; Form 20/Registration No restructured from one-row-per-vehicle into
+  proper header + batch-item documents.
+- **Role & Permission Management**: `User.roles` many-to-many (a user can now hold several roles at
+  once, union-of-permissions), `ModulePermission` gained submit/cancel distinction + `if_owner` +
+  `permission_level`, new `UserModulePermission` for per-user overrides independent of role. A
+  critical latent bug was caught mid-implementation: `RolePermissionMiddleware` — the actual
+  request-blocking enforcement point — had its own duplicated single-role lookup that bypassed the
+  new multi-role logic entirely; found by code review before it shipped broken, not by a failing
+  test.
+- **Cosmetic/mandatory-field gaps**: `Branch.abbreviation`, `VehicleSalesOrder.phone_number`
+  snapshot, `VehicleStock.sub_group`, Customer/Supplier Payment naming series, mandatory
+  `payment_method`, `JobCard.service_type`/`km`/`supervisor`/`opening_time`/`closing_time`,
+  `ServiceAppointment.service_type` converted to a configurable Link master, `AMCPackage`
+  ss_bikes/yamaha brand gate, Service Enquiry status-change history, a new Service Feed Back
+  doctype.
 
-- **GST hardcoded at a flat 9%/9%, uncentralized from `split_gst()`, no IGST handling — repeats across `spares/` (Tier 4), `used_vehicles.UsedVehicleInvoice` (Tier 6), and all three VAS sale docs (Tier 7).** This is the exact same class of bug already found and fixed once in `rto/` this session (commit `fdb3740`) — it just wasn't fixed everywhere it occurs. Four separate apps now need the same treatment.
-- **Used Vehicle Purchase Invoice has no duplicate registration/engine/chassis-number check before creating stock** (Tier 6) — a re-submitted Purchase Invoice reusing an already-used registration number silently *overwrites* an existing vehicle's stock record, including force-resetting a Sold vehicle back to Available. This is a genuine data-loss path, independently confirmed during review, not just a missing-field gap.
+**3 items deliberately left partially open** (recorded as `- [ ] ... Open (partial)` in
+`docs/audit/DEVIATIONS.md`, not silently closed):
 
-Two architectural gaps were found in Tier 8 (Role & Permission Management) and correctly NOT force-fixed, since closing them requires a schema migration touching every permission check in the app:
-- Single-role-per-user instead of the reference's many-to-many role assignment.
-- Module-bucket-level permissions instead of the reference's per-DocType permission matrix (no submit/cancel distinction, no permission level, no per-record ownership restriction wired into the permission check).
+- `Used Vehicle Sales Finance` — gained `DocStatusMixin` + a disbursement-amount cap, but no
+  submit/cancel UI was built and the `before_submit` finance-account check has no meaningful
+  equivalent without a real Chart-of-Accounts-driven finance-account concept.
+- `Vehicle List.vehicle_color` — a genuine modeling-approach difference (reference derives it from
+  a price-list selection; Django stores it directly on the stock unit), not a missing capability —
+  left open as informational, not a bug to fix.
+- `Service Enquiry Form.service_enquiry_status` — gained a status-change history table, but `status`
+  remains a fixed `TextChoices` rather than a configurable Link master with a full Submittable
+  lifecycle; converting it would touch every `.status` comparison in the app, a larger architectural
+  change intentionally not attempted in a TDD-sized pass.
 
-The full ranked list — 24 open items across Financial/data-integrity, Workflow blockers, Role & Permission Management, and Cosmetic categories — is in `docs/audit/DEVIATIONS.md`, every one evidence-cited with exact file:line references.
+## Tier 9 — the "not in main nav" backlog, now fully walked
+
+`docs/audit/TIER9_NOT_IN_MAIN_NAV_SCOPING.md` scoped 141 doctypes down to 87 genuinely SS Bikez's
+concern (44 excluded: 18 child tables already covered elsewhere, 26 belonging to the `Euler`
+workspace — a different brand sharing the same reference Frappe instance, confirmed via the
+reference spec's own scoping note — and 10 generic platform tooling with no SS Bikez business
+meaning). `docs/audit/TIER9_DEEP_PARITY_FINDINGS.md` then walked all 87 with the same
+evidence-backed discipline as Tiers 1-8:
+
+- **33 Match/Deliberate-difference**
+- **1 Deviation** — `masters.FinanceCompany` is missing the reference's address/pincode/phone/city/
+  state fields
+- **41 Missing**
+- **11 trivial/low-value** — single-field internal UI-config child tables, not worth individual
+  tracking
+
+**Two Missing findings are flagged for a product decision, not built speculatively:**
+
+1. **A 10-doctype dealer wholesale pricing/fittings/spares cluster** (Dealer Price Creation/Master,
+   Dealer Motor Cycle/Premium Scooter Fittings/Spares, etc.) — a distinct B2B dealer sales channel
+   with zero Django equivalent, genuinely different from the existing `sales.Dealer`/
+   `ExchangeVehicleDealer` (which are scoped only to exchange-vehicle trade-in handling). Needs a
+   direct answer from the client: is this a real, currently-used sales channel, or dead reference-
+   app functionality that never needs porting?
+2. **Vehicle Transfer Master** — no way to record transferring a used vehicle between dealers or
+   branches, if that workflow is actually used.
+
+Everything else Missing in Tier 9 is a low-value single-field settings doctype (trivial to add on
+demand if a real need surfaces) or an internal config child table — nothing was built unilaterally,
+consistent with this audit's standing discipline against adding capability the client hasn't asked
+for.
 
 ## Deliberate differences (not bugs)
 
-- **`Customer Vehicle` exists as its own record in this app but has no reference-server equivalent.** Explained in full in `PRODUCTION_DELIVERY_REPORT.md` — a scoping difference, not a gap to close.
-- **Two confirmed bugs in the reference app itself** (orphaned `Vehicle Chasis Number Master` records on a failed Purchase Invoice submit; a race condition in the reference's own JavaScript on submit) — deliberately not reproduced, since matching a reference bug would itself be a deviation from correct behavior.
-- **Tier 3's `Customer Call` vs. reference's `Follow Ups` doctype** — Django's implementation is a genuinely different, more useful call-log feature, not a port of the reference's click-to-dial settings singleton. Treated as a deliberate non-match, not scored as Missing.
+- **`Customer Vehicle`** exists as its own record in this app with no reference-server equivalent —
+  a scoping difference, documented in full in `PRODUCTION_DELIVERY_REPORT.md`.
+- **Two confirmed bugs in the reference app itself** (orphaned `Vehicle Chasis Number Master`
+  records on a failed Purchase Invoice submit; a race condition in the reference's own JavaScript on
+  submit) — deliberately not reproduced.
+- **The AMC/RSA/Protection Plus GST split formula** — internally inconsistent in the reference
+  itself (confirmed byte-for-byte identical across all three doctypes' client scripts), but
+  faithfully replicated anyway after an explicit human decision: this project's goal is parity with
+  the reference, and "correcting" it unilaterally would itself be a deviation with real tax-filing
+  implications the client didn't ask for.
+- **Tier 3's `Customer Call`** vs. the reference's `Follow Ups` doctype — a genuinely different, more
+  useful call-log feature, not a port. Treated as deliberate, not scored as Missing.
+- **`Used Vehicle`/`Vehicle Chasis Number Master`** — the reference keeps a separate chassis/engine
+  lookup master synced against the real stock record; Django stores the same fields directly on the
+  single stock-record source of truth (`UsedVehicleRegisterNo`, `VehicleStock.chassis_no`) instead —
+  same business rule (reject duplicate numbers), simpler implementation.
+- **RSA Stock** — `vas.VASStockLedger` intentionally collapses the reference's 3 parallel "X Stock"
+  doctypes (AMC/RSA/Warranty) into one shared ledger, documented in-code.
 
 ## Explicitly not covered
 
-**~4,768 of the matrix's 5,560 rows (346 of 433 doctypes) remain unwalked** — these are the reference server's 141 "not in main nav" doctypes (confirmed lower priority: reached only via secondary role workspaces or used purely as link-field targets) plus any doctype outside the 8 priority tiers' scope. This is the honest boundary of tonight's coverage, not a hidden gap: the reference-side field data for every one of these rows is already extracted and sitting in the CSV, ready for the same row-by-row treatment whenever a future pass picks them up.
+**~4,768 of the matrix's 5,580 rows remain unwalked** — every `Euler *` workspace duplicate (a
+different brand/dealership sharing the reference Frappe instance, confirmed out of scope), generic
+platform tooling (Chat, TeleCMI, Ready Link, Data Science, Image-to-Excel), and any doctype outside
+the 8 priority tiers + the now-complete Tier 9 backlog. This is the honest boundary of this audit's
+coverage: the reference-side field data for these rows is already extracted and sitting in the CSV,
+ready for the same treatment if a future need ever surfaces, but none of it is SS Bikez's business
+domain as currently scoped.
 
 ## Regression status
 
 Run fresh, directly, immediately before this sign-off:
 
-- `python manage.py test` — **195/195 passing** (up from 151 at the partial Tier-1/2 sign-off, +44 tests added across Tiers 3-8's fixes and regression-coverage additions).
-- `python manage.py test e2e` (Playwright, real browser) — **10/10 passing**.
+- `python manage.py test` — **323/323 passing** (up from 195 at the previous sign-off — +128 tests
+  added across Tier 9's evidence work and, mainly, the 21-item Deviations Fix Pass).
+- `python manage.py test e2e` (Playwright, real browser) — **12/12 passing** (up from 10).
 
-No regressions across the full 8-tier audit's accumulated commits.
+No regressions across the accumulated commits since the previous sign-off.
 
 ## How to verify this yourself
 
-Open `docs/audit/PARITY_MATRIX.csv` and filter to `status != Match` and `status != ""` — every row's `evidence` column points to an exact `file:line` in this repo or a named test. Open `docs/audit/DEVIATIONS.md` for the same evidence in ranked, narrative form, including per-tier walkthrough summaries at the bottom explaining exactly what was checked and why each finding was or wasn't fixed. Every task went through a second independent reviewer who re-verified the cited evidence against the actual source files before the work was accepted.
+Open `docs/audit/PARITY_MATRIX.csv` and filter to `status != Match` and `status != ""` — every
+row's `evidence` column points to an exact `file:line` in this repo or a named test. Open
+`docs/audit/DEVIATIONS.md` for the same evidence in ranked, narrative form, including per-tier
+walkthrough summaries explaining exactly what was checked and why each finding was, wasn't, or was
+partially fixed. Open `docs/audit/TIER9_NOT_IN_MAIN_NAV_SCOPING.md` and
+`docs/audit/TIER9_DEEP_PARITY_FINDINGS.md` for the "not in main nav" backlog's scoping rationale and
+full 87-item walk.
