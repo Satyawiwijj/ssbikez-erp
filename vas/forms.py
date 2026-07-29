@@ -65,6 +65,17 @@ class AMCPackageForm(AccessibleFormMixin, forms.ModelForm):
             existing = AMCPackage.objects.filter(sales_order=sales_order).exclude(pk=self.instance.pk)
             if existing.exists():
                 self.add_error('sales_order', 'This Sales Order already has an AMC package linked to it.')
+        # DEVIATIONS.md: reference's own client script for "select exactly one
+        # of ss_bikes/yamaha" is itself buggy (both elif branches test the
+        # same condition) -- implements the obviously-intended rule instead
+        # of the reference's broken one, since there's no working reference
+        # behavior worth replicating here.
+        ss_bikes = cleaned.get('ss_bikes')
+        yamaha = cleaned.get('yamaha')
+        if ss_bikes and yamaha:
+            self.add_error('ss_bikes', 'Select only one of SS Bikes or Yamaha, not both.')
+        elif not ss_bikes and not yamaha:
+            self.add_error('ss_bikes', 'Select exactly one of SS Bikes or Yamaha.')
         return cleaned
 
 

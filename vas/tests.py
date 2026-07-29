@@ -239,7 +239,7 @@ class AMCPackageCreateViewTests(TestCase):
     def test_create(self):
         response = self.client.post(_reverse('vas:amc_create'), {
             'customer_vehicle': self.customer_vehicle.pk, 'status': 'active',
-            'amc_type': self.amc_type.pk, 'amount': '2500',
+            'amc_type': self.amc_type.pk, 'amount': '2500', 'ss_bikes': 'on',
         })
         self.assertEqual(response.status_code, 302)
         self.assertTrue(AMCPackage.objects.filter(customer_vehicle=self.customer_vehicle).exists())
@@ -484,6 +484,53 @@ class VASPackageDuplicateSalesOrderTests(TestCase):
         })
         self.assertFalse(form.is_valid())
         self.assertIn('sales_order', form.errors)
+
+
+class AMCPackageBrandGateTests(TestCase):
+    """DEVIATIONS.md: reference's AMC.validate intends exactly-one-of
+    ss_bikes/yamaha, but the reference's own client script has a
+    copy-paste bug (both elif branches test the same condition) --
+    there's no working reference behavior to match 1:1. Implements the
+    obviously-intended rule instead of the buggy one: reject neither
+    checked and reject both checked."""
+
+    def test_neither_brand_checked_is_rejected(self):
+        from vas.forms import AMCPackageForm
+
+        cv, customer = _make_customer_vehicle('amc-brand-neither')
+        amc_type = AMCType.objects.create(code='BRAND1', name='Brand Gate AMC 1')
+
+        form = AMCPackageForm(data={
+            'customer_vehicle': cv.pk, 'amc_type': amc_type.pk, 'amount': '1000',
+            'status': AMCPackage.Status.ACTIVE, 'ss_bikes': False, 'yamaha': False,
+        })
+        self.assertFalse(form.is_valid())
+        self.assertIn('ss_bikes', form.errors)
+
+    def test_both_brands_checked_is_rejected(self):
+        from vas.forms import AMCPackageForm
+
+        cv, customer = _make_customer_vehicle('amc-brand-both')
+        amc_type = AMCType.objects.create(code='BRAND2', name='Brand Gate AMC 2')
+
+        form = AMCPackageForm(data={
+            'customer_vehicle': cv.pk, 'amc_type': amc_type.pk, 'amount': '1000',
+            'status': AMCPackage.Status.ACTIVE, 'ss_bikes': True, 'yamaha': True,
+        })
+        self.assertFalse(form.is_valid())
+        self.assertIn('ss_bikes', form.errors)
+
+    def test_exactly_one_brand_checked_is_accepted(self):
+        from vas.forms import AMCPackageForm
+
+        cv, customer = _make_customer_vehicle('amc-brand-one')
+        amc_type = AMCType.objects.create(code='BRAND3', name='Brand Gate AMC 3')
+
+        form = AMCPackageForm(data={
+            'customer_vehicle': cv.pk, 'amc_type': amc_type.pk, 'amount': '1000',
+            'status': AMCPackage.Status.ACTIVE, 'ss_bikes': False, 'yamaha': True,
+        })
+        self.assertTrue(form.is_valid(), form.errors)
 
 
 class VASPackageDuplicateSalesOrderDBConstraintTests(TestCase):
