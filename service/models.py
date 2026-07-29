@@ -625,10 +625,29 @@ class ServiceFeedbackResponse(models.Model):
 # Insurance Estimation
 # ---------------------------------------------------------------------------
 
-class InsuranceEstimation(models.Model):
+class InsuranceEstimation(DocStatusMixin, models.Model):
+    """Tier 9b main-nav findings (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md):
+    reference's 'Insurance Estimation Master' is Submittable (has
+    amended_from) with a customer-accept/reject workflow and an
+    insurance-approval status distinct from the internal estimation
+    status. DocStatusMixin added -- 1 pre-existing dev-DB row, confirmed
+    harmless (new columns nullable/default, no backfill needed). The
+    reference's complaints/engine/lights/chasis vehicle-condition child
+    tables (the same shape already built for used vehicles under
+    UsedVehicleComplaintDetail/EngineDetailRow/LightDetail/ChasisDetailRow)
+    are NOT duplicated here for the new-vehicle service flow -- a real,
+    acknowledged remaining gap, not silently dropped."""
     class Status(models.TextChoices):
         DRAFT    = 'draft',    'Draft'
         SENT     = 'sent',     'Sent to Insurance'
+        APPROVED = 'approved', 'Approved'
+        REJECTED = 'rejected', 'Rejected'
+
+    class ServiceStart(models.TextChoices):
+        YES = 'yes', 'Yes'
+        NO  = 'no',  'No'
+
+    class InsuranceStatus(models.TextChoices):
         APPROVED = 'approved', 'Approved'
         REJECTED = 'rejected', 'Rejected'
 
@@ -650,6 +669,17 @@ class InsuranceEstimation(models.Model):
     )
     notes             = models.TextField(blank=True)
     created_at        = models.DateTimeField(auto_now_add=True)
+
+    # Reference fields added additively (Tier 9b)
+    customer_reject = models.BooleanField(default=False)
+    customer_reject_date = models.DateField(null=True, blank=True)
+    service_start = models.CharField(max_length=3, blank=True, choices=ServiceStart.choices)
+    service_based_on = models.CharField(max_length=20, blank=True, choices=[('insurance', 'Insurance'), ('customer', 'Customer')])
+    remarks = models.TextField(blank=True)
+    insurance_rejected = models.BooleanField(default=False)
+    insurance_rejected_date = models.DateField(null=True, blank=True)
+    insurance_status = models.CharField(max_length=20, blank=True, choices=InsuranceStatus.choices, verbose_name='Insurance Status')
+    service_invoice = models.ForeignKey('ServiceInvoice', on_delete=models.SET_NULL, null=True, blank=True, related_name='insurance_estimations')
 
     class Meta:
         ordering = ['-created_at']
@@ -777,7 +807,12 @@ class CustomerCall(models.Model):
 # GAP 26 — Insurance Claim
 # ---------------------------------------------------------------------------
 
-class InsuranceClaim(models.Model):
+class InsuranceClaim(DocStatusMixin, models.Model):
+    """Tier 9b main-nav findings (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md):
+    reference's 'Insurance Claim' is Submittable (has amended_from) with a
+    cashless-claim/survey/parts/work-date workflow and separate
+    credit-to-SS vs. credit-to-customer settlement tracking. DocStatusMixin
+    added -- 0 pre-existing dev-DB rows, no backfill risk."""
     class Status(models.TextChoices):
         SUBMITTED    = 'submitted',    'Submitted'
         UNDER_REVIEW = 'under_review', 'Under Review'
@@ -802,6 +837,31 @@ class InsuranceClaim(models.Model):
     settlement_date   = models.DateField(null=True, blank=True)
     notes             = models.TextField(blank=True)
     created_at        = models.DateTimeField(auto_now_add=True)
+
+    # Reference fields added additively (Tier 9b)
+    branch = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    service_invoice = models.ForeignKey('ServiceInvoice', on_delete=models.SET_NULL, null=True, blank=True, related_name='insurance_claims')
+    is_cashless = models.BooleanField(default=False, verbose_name='Is Cashless')
+    survey_inspection_date = models.DateField(null=True, blank=True)
+    insurance_sanction_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    final_approval_date = models.DateField(null=True, blank=True, verbose_name='Final Approval By Surveyor')
+    parts_order_date = models.DateField(null=True, blank=True)
+    parts_receive_date = models.DateField(null=True, blank=True)
+    work_start_date = models.DateField(null=True, blank=True)
+    total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    refund_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    customer_payable_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    # Settlement routing: the amount is credited either to the dealership
+    # (SS) or refunded to the customer directly -- mutually exclusive in
+    # the reference, kept as two independent flags to match its shape.
+    credit_to_dealership = models.BooleanField(default=True, verbose_name='Ins Amount Credit to SS')
+    credit_to_customer = models.BooleanField(default=False, verbose_name='Ins Amount Credit to Customer')
+    insurance_credit_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    insurance_amount_credited_account = models.ForeignKey('masters.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    insurance_amount_credited_ledger_no = models.CharField(max_length=100, blank=True)
+    customer_refund_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    ref_no = models.CharField(max_length=100, blank=True, verbose_name='Ref No')
+    ref_date = models.DateField(null=True, blank=True, verbose_name='Ref Date')
 
     class Meta:
         ordering = ['-created_at']

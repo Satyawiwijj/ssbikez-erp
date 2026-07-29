@@ -652,3 +652,39 @@ class Tier9RemainingBatch4ServiceTests(TestCase):
             pincode='641001', phone_no='9876543210',
         )
         self.assertEqual(str(obj), 'SC Test Customer — SCCH0001')
+
+
+class InsuranceClaimAndEstimationTier9bTests(TestCase):
+    """Tier 9b main-nav findings: InsuranceClaim/InsuranceEstimation gained
+    a Submittable lifecycle + real reference workflow fields
+    (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)."""
+
+    def setUp(self):
+        self.advisor = User.objects.create_user(username='ins9b_advisor', email='ins9badvisor@example.com', password='Test-Pass-123!')
+        self.job_card = _make_job_card(self.advisor, suffix='INS9B')
+
+    def test_insurance_estimation_submit_and_reference_fields(self):
+        from service.models import InsuranceEstimation
+        estimation = InsuranceEstimation.objects.create(
+            job_card=self.job_card, insurance_company='Bajaj Allianz',
+            service_start=InsuranceEstimation.ServiceStart.YES,
+            service_based_on='insurance', insurance_status=InsuranceEstimation.InsuranceStatus.APPROVED,
+        )
+        estimation.submit(self.advisor)
+        self.assertEqual(estimation.docstatus, InsuranceEstimation.DocStatus.SUBMITTED)
+        self.assertEqual(estimation.service_based_on, 'insurance')
+
+    def test_insurance_claim_submit_and_settlement_fields(self):
+        from accounts.models import Branch
+        from service.models import InsuranceClaim
+        branch = Branch.objects.create(branch_name='INS9B Branch')
+        claim = InsuranceClaim.objects.create(
+            job_card=self.job_card, claim_number='IC-9B-001', insurance_company='Bajaj Allianz',
+            policy_number='POL-9B-001', claim_amount=Decimal('5000'), branch=branch,
+            is_cashless=True, insurance_sanction_amount=Decimal('4500'),
+            credit_to_dealership=True, credit_to_customer=False,
+        )
+        claim.submit(self.advisor)
+        self.assertEqual(claim.docstatus, InsuranceClaim.DocStatus.SUBMITTED)
+        self.assertTrue(claim.is_cashless)
+        self.assertEqual(claim.insurance_sanction_amount, Decimal('4500'))
