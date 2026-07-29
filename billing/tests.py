@@ -967,3 +967,41 @@ class JournalEntryBackdatingWindowTests(_TestCase):
         form = JournalEntryForm(data={'entry_date': recent.isoformat(), 'description': 'Recent test'})
         form.is_valid()
         self.assertNotIn('entry_date', form.errors)
+
+
+class Tier9RemainingBatch4BillingTests(TestCase):
+    """Tier 9 deep-parity-walk build-out: Sales Invoice Bill/Complaint/Spares
+    List child tables, attached to the existing Invoice header
+    (docs/audit/TIER9_DEEP_PARITY_FINDINGS.md)."""
+
+    def setUp(self):
+        from sales.models import VehicleSalesOrder
+        from customers.models import Customer
+        customer = Customer.objects.create(full_name='Batch4 Billing Customer', phone='9000000040')
+        order = VehicleSalesOrder.objects.create(
+            customer=customer, booking_amount=_Decimal('1000'), total_amount=_Decimal('50000')
+        )
+        self.invoice = Invoice.objects.create(
+            sales_order=order, invoice_number='B4-INV-0001', subtotal=_Decimal('50000'),
+            final_amount=_Decimal('50000'), invoice_date='2026-01-15',
+        )
+
+    def test_bill_detail(self):
+        from billing.models import InvoiceBillDetail
+        row = InvoiceBillDetail.objects.create(
+            invoice=self.invoice, particulars='RTO Charges', bill_amount=_Decimal('2000'), total=_Decimal('2000')
+        )
+        self.assertEqual(self.invoice.bill_details.count(), 1)
+        self.assertIn('RTO Charges', str(row))
+
+    def test_complaint_detail(self):
+        from billing.models import InvoiceComplaintDetail
+        row = InvoiceComplaintDetail.objects.create(invoice=self.invoice, customer_complaint='Noise from engine')
+        self.assertEqual(self.invoice.complaint_details.count(), 1)
+        self.assertEqual(str(row), 'Noise from engine')
+
+    def test_spares_list_item(self):
+        from billing.models import InvoiceSparesListItem
+        row = InvoiceSparesListItem.objects.create(invoice=self.invoice, item_name='Air Filter', qty=1, total=_Decimal('300'))
+        self.assertEqual(self.invoice.spares_list_items.count(), 1)
+        self.assertIn('Air Filter', str(row))

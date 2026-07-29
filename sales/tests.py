@@ -820,3 +820,16 @@ class OutworkEntryIssueMasterTests(TestCase):
         )
         self.assertEqual(str(obj), 'Chrome Plating')
         self.assertFalse(obj.disabled)
+
+
+class ExchangeSalesTests(TestCase):
+
+    def test_create(self):
+        from sales.models import ExchangeSales
+        customer = _make_customer('exsales')
+        obj = ExchangeSales.objects.create(
+            date='2026-01-10', party_name=customer, exchange_no='EX-001',
+            engine_no='EXEN0001', frame_no='EXFR0001',
+        )
+        self.assertEqual(obj.party_name, customer)
+        self.assertEqual(obj.exchange_no, 'EX-001')

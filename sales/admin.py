@@ -1,7 +1,7 @@
 from django.contrib import admin
 
 from .models import (ExchangeVehicle, SalesAppointment, SalesFeedback,
-                     SalesEnquiry, VehicleDelivery, VehicleSalesOrder, FittingOutWork)
+                     SalesEnquiry, VehicleDelivery, VehicleSalesOrder, FittingOutWork, ExchangeSales)
 
 
 @admin.register(SalesEnquiry)
@@ -53,4 +53,10 @@ class ExchangeVehicleAdmin(admin.ModelAdmin):
 class FittingOutWorkAdmin(admin.ModelAdmin):
     list_display  = ('__str__', 'sales_order', 'outwork_to', 'posting_date', 'expected_in', 'docstatus')
     list_filter   = ('docstatus',)
+    readonly_fields = ('created_at',)
+
+
+@admin.register(ExchangeSales)
+class ExchangeSalesAdmin(admin.ModelAdmin):
+    list_display  = ('__str__', 'party_name', 'date', 'registration_no')
     readonly_fields = ('created_at',)

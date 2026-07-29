@@ -1338,3 +1338,189 @@ class OutworkEntryIssueMaster(models.Model):
 
     class Meta:
         ordering = ['work_name']
+
+
+# ---------------------------------------------------------------------------
+# Remaining Tier 9 Batch 4 items -- settings, catalogs, and standalone child-
+# shaped records with no confirmed parent Table field in the extracted spec
+# (docs/audit/TIER9_DEEP_PARITY_FINDINGS.md).
+# ---------------------------------------------------------------------------
+
+class SalesEnquiryFeedbackDays(models.Model):
+    """Reference: 'Sales Enquiry Feedback Days' -- singleton-style setting."""
+    feedback_days = models.PositiveIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return str(self.feedback_days)
+
+
+class ServiceEnquiryFormCreateBeforeDays(models.Model):
+    """Reference: 'Service Enquiry Form Create Before Days' -- singleton-style setting."""
+    before_days = models.PositiveIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return str(self.before_days)
+
+
+class ServiceEnquiryStatusMaster(models.Model):
+    """Reference: 'Service Enquiry Status' -- same shape as EnquiryStatusMaster
+    above (Batch 1's 'Enquiry Status Master'), but a distinct reference
+    doctype scoped to the Service Enquiry flow specifically."""
+    status_name = models.CharField(max_length=100, verbose_name='Enquiry Status')
+    is_positive = models.BooleanField(default=False, verbose_name='Positive')
+    is_negative = models.BooleanField(default=False, verbose_name='Negative')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.status_name
+
+    class Meta:
+        ordering = ['status_name']
+        verbose_name_plural = 'Service Enquiry Status Masters'
+
+
+class SalesFeedbackQuestionMaster(models.Model):
+    """Reference: 'Sales Feedback Question Master' -- question catalog for
+    sales.SalesFeedback, same Yes/No or Ratings shape as ServiceFeedbackQuestion."""
+    class QuestionType(models.TextChoices):
+        YES_NO = 'yes_no', 'Yes/No'
+        RATING = 'rating', 'Rating (1-5)'
+
+    question_text = models.CharField(max_length=255)
+    question_type = models.CharField(max_length=20, choices=QuestionType.choices, default=QuestionType.YES_NO)
+    is_active     = models.BooleanField(default=True)
+    display_order = models.IntegerField(default=0)
+    created_at    = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.question_text
+
+    class Meta:
+        ordering = ['display_order', 'question_text']
+        verbose_name_plural = 'Sales Feedback Questions'
+
+
+class MaterialTransferDetail(models.Model):
+    """Reference: 'Material Transfer Details' -- in/out warehouse movement
+    log for a vehicle by chassis/engine/register number."""
+    class Status(models.TextChoices):
+        IN  = 'in',  'In'
+        OUT = 'out', 'Out'
+
+    warehouse = models.ForeignKey(Warehouse, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    item = models.CharField(max_length=200, blank=True)
+    register_number = models.CharField(max_length=100, blank=True, verbose_name='Register Number')
+    service_book_number = models.CharField(max_length=100, blank=True, verbose_name='Service Book Number')
+    chasis_number = models.CharField(max_length=100, blank=True, verbose_name='Chasis Number')
+    engine_number = models.CharField(max_length=100, blank=True, verbose_name='Engine Number')
+    status = models.CharField(max_length=3, choices=Status.choices, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.chasis_number or self.register_number} — {self.get_status_display() if self.status else '—'}"
+
+
+def _vehicle_child_str(self):
+    return f"{self.vehicle_name or self.model} — {self.chasis_number}"
+
+
+class OpeningStockVehicleChild(models.Model):
+    """Reference: 'Opening Stock Vehicle Child' -- one row per vehicle in an
+    opening-stock import, no standalone parent Table field found in the
+    extracted spec (kept standalone rather than guessing a header shape)."""
+    vehicle_name = models.ForeignKey('customers.BikeModel', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    chasis_number = models.CharField(max_length=100, blank=True, verbose_name='Chasis Number')
+    color = models.CharField(max_length=50, blank=True)
+    service_book_no = models.CharField(max_length=100, blank=True, verbose_name='Service Book No')
+    model = models.CharField(max_length=200, blank=True)
+    engine_number = models.CharField(max_length=100, blank=True, verbose_name='Engine Number')
+    color_code = models.CharField(max_length=50, blank=True, verbose_name='Color Code')
+    sub_group = models.CharField(max_length=100, blank=True, verbose_name='Sub Group')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    __str__ = _vehicle_child_str
+
+
+class VehicleNumberChild(models.Model):
+    """Reference: 'Vehicle Number Child' -- same shape as OpeningStockVehicleChild
+    above but a distinct reference doctype."""
+    vehicle_name = models.ForeignKey('customers.BikeModel', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    chasis_number = models.CharField(max_length=100, blank=True, verbose_name='Chasis Number')
+    color = models.CharField(max_length=50, blank=True)
+    service_book_no = models.CharField(max_length=100, blank=True, verbose_name='Service Book No')
+    model = models.CharField(max_length=200, blank=True)
+    engine_number = models.CharField(max_length=100, blank=True, verbose_name='Engine Number')
+    color_code = models.CharField(max_length=50, blank=True, verbose_name='Color Code')
+    sub_group = models.CharField(max_length=100, blank=True, verbose_name='Sub Group')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    __str__ = _vehicle_child_str
+
+
+class SupplierNamesChild(models.Model):
+    """Reference: 'Supplier Names Child' -- generic Supplier-link child row,
+    no confirmed parent Table field in the extracted spec."""
+    supplier = models.ForeignKey('Supplier', on_delete=models.PROTECT, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return str(self.supplier)
+
+
+class WorkshopVoucherCreation(models.Model):
+    """Reference: 'Workshop Voucher Creation' -- cash/ledger voucher tied to
+    a Job Card."""
+    receipt_date = models.DateField(null=True, blank=True)
+    jobcard = models.ForeignKey('service.JobCard', on_delete=models.SET_NULL, null=True, blank=True,
+                                 related_name='workshop_vouchers', verbose_name='JobCard No')
+    voucher_type = models.CharField(max_length=100, blank=True)
+    receipt_no = models.CharField(max_length=100, blank=True, verbose_name='Receipt No')
+    customer_name = models.CharField(max_length=200, blank=True, verbose_name='Customer')
+    register_no = models.CharField(max_length=100, blank=True, verbose_name='Register No')
+    type = models.CharField(max_length=100, blank=True)
+    ledger_name = models.CharField(max_length=200, blank=True, verbose_name='Leger Name')
+    cash_or_bank = models.CharField(max_length=100, blank=True, verbose_name='Cash')
+    amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"WORK-VOUCH-{self.pk} — {self.customer_name}"
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class JobCardPreServiceTopic(models.Model):
+    """Reference: 'Job Card Creation Pre Service Topics' -- pre-service
+    checklist topic catalog for new-vehicle Job Cards."""
+    topic = models.CharField(max_length=200, unique=True, verbose_name='Parent')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.topic
+
+
+class UsedVehicleJobCardPreServiceTopic(models.Model):
+    """Reference: 'Used Vehicle Job Card Creation Pre Service Topics' --
+    same shape as JobCardPreServiceTopic above, for the used-vehicle Job Card flow."""
+    topic = models.CharField(max_length=200, unique=True, verbose_name='Parent')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.topic
+
+
+class JobCardParentCondition(models.Model):
+    """Reference: 'Job Card Parent  Conditions' -- links a pre-service topic
+    to its condition text. The reference's 'child_data' Link target ('Job
+    Card Creation Pre Service Child Items') has no field table anywhere in
+    the extracted spec (not part of the 87-item Tier 9 backlog at all) --
+    not modeled here, the condition text alone captures the practical value."""
+    topic = models.ForeignKey(JobCardPreServiceTopic, on_delete=models.CASCADE, related_name='conditions')
+    condition_text = models.CharField(max_length=255, blank=True, verbose_name='Conditions')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.topic} — {self.condition_text}"

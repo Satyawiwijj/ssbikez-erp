@@ -496,3 +496,67 @@ class DealerPricingClusterTests(TestCase):
         )
         self.assertTrue(status.iym_status)
         self.assertEqual(status.ex_show_room, Decimal('80000'))
+
+
+class Tier9RemainingBatch4MastersTests(TestCase):
+    """Tier 9 deep-parity-walk build-out: the rest of Batch 4's Missing
+    items that landed in masters.py (docs/audit/TIER9_DEEP_PARITY_FINDINGS.md)."""
+
+    def test_sales_enquiry_feedback_days(self):
+        from masters.models import SalesEnquiryFeedbackDays
+        obj = SalesEnquiryFeedbackDays.objects.create(feedback_days=7)
+        self.assertEqual(str(obj), '7')
+
+    def test_service_enquiry_form_create_before_days(self):
+        from masters.models import ServiceEnquiryFormCreateBeforeDays
+        obj = ServiceEnquiryFormCreateBeforeDays.objects.create(before_days=3)
+        self.assertEqual(str(obj), '3')
+
+    def test_service_enquiry_status_master(self):
+        from masters.models import ServiceEnquiryStatusMaster
+        obj = ServiceEnquiryStatusMaster.objects.create(status_name='Not Interested', is_negative=True)
+        self.assertEqual(str(obj), 'Not Interested')
+        self.assertTrue(obj.is_negative)
+
+    def test_sales_feedback_question_master(self):
+        from masters.models import SalesFeedbackQuestionMaster
+        obj = SalesFeedbackQuestionMaster.objects.create(question_text='Would you recommend us?')
+        self.assertEqual(str(obj), 'Would you recommend us?')
+
+    def test_material_transfer_detail(self):
+        from masters.models import MaterialTransferDetail
+        obj = MaterialTransferDetail.objects.create(chasis_number='MTDCH0001', status=MaterialTransferDetail.Status.OUT)
+        self.assertIn('MTDCH0001', str(obj))
+
+    def test_opening_stock_vehicle_child(self):
+        from masters.models import OpeningStockVehicleChild
+        obj = OpeningStockVehicleChild.objects.create(chasis_number='OSVCCH0001', model='Model X')
+        self.assertIn('OSVCCH0001', str(obj))
+
+    def test_vehicle_number_child(self):
+        from masters.models import VehicleNumberChild
+        obj = VehicleNumberChild.objects.create(chasis_number='VNCCH0001', model='Model Y')
+        self.assertIn('VNCCH0001', str(obj))
+
+    def test_supplier_names_child(self):
+        from masters.models import Supplier, SupplierNamesChild
+        supplier = Supplier.objects.create(supplier_name='Names Child Supplier')
+        obj = SupplierNamesChild.objects.create(supplier=supplier)
+        self.assertEqual(str(obj), 'Names Child Supplier')
+
+    def test_workshop_voucher_creation(self):
+        from masters.models import WorkshopVoucherCreation
+        obj = WorkshopVoucherCreation.objects.create(customer_name='WVC Customer', amount=Decimal('500'))
+        self.assertIn('WVC Customer', str(obj))
+
+    def test_job_card_pre_service_topic_and_condition(self):
+        from masters.models import JobCardPreServiceTopic, JobCardParentCondition
+        topic = JobCardPreServiceTopic.objects.create(topic='Brake Check')
+        condition = JobCardParentCondition.objects.create(topic=topic, condition_text='Front brake worn')
+        self.assertEqual(topic.conditions.count(), 1)
+        self.assertIn('Front brake worn', str(condition))
+
+    def test_used_vehicle_job_card_pre_service_topic(self):
+        from masters.models import UsedVehicleJobCardPreServiceTopic
+        obj = UsedVehicleJobCardPreServiceTopic.objects.create(topic='Tyre Check')
+        self.assertEqual(str(obj), 'Tyre Check')

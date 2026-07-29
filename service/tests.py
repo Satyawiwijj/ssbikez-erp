@@ -581,3 +581,27 @@ class JobCardStageOrderEnforcementTests(TestCase):
         self.assertFalse(OutworkEntryReturn.objects.filter(job_card=self.job_card).exists())
         self.job_card.refresh_from_db()
         self.assertEqual(self.job_card.service_status, JobCard.ServiceStatus.PENDING)
+
+
+class Tier9RemainingBatch4ServiceTests(TestCase):
+    """Tier 9 deep-parity-walk build-out: LabourWorkVehicleChild + ServiceCustomer
+    (docs/audit/TIER9_DEEP_PARITY_FINDINGS.md)."""
+
+    def test_labour_work_vehicle_child(self):
+        from customers.models import BikeModel, VehicleStock
+        from service.models import LabourWorkVehicleChild
+        bike_model = BikeModel.objects.create(brand='LWVC Brand', model_name='LWVC Model', ex_showroom_price=Decimal('75000'))
+        vehicle = VehicleStock.objects.create(bike_model=bike_model, chassis_no='LWVCCH0001')
+        obj = LabourWorkVehicleChild.objects.create(vehicle=vehicle)
+        self.assertEqual(obj.vehicle, vehicle)
+
+    def test_service_customer(self):
+        from customers.models import BikeModel
+        from service.models import ServiceCustomer
+        bike_model = BikeModel.objects.create(brand='SC Brand', model_name='SC Model', ex_showroom_price=Decimal('60000'))
+        obj = ServiceCustomer.objects.create(
+            customer_name='SC Test Customer', vehicle_code=bike_model, color='Red', chasis_no='SCCH0001',
+            address_line_1='1 Main St', address_line_2='Area', city='Coimbatore', state='Tamil Nadu',
+            pincode='641001', phone_no='9876543210',
+        )
+        self.assertEqual(str(obj), 'SC Test Customer — SCCH0001')

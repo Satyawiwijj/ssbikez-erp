@@ -1,6 +1,11 @@
 from django.contrib import admin
 
-from .models import FinanceLoan, InsurancePolicy, Invoice, Payment
+from .models import (FinanceLoan, InsurancePolicy, Invoice, Payment,
+                      InvoiceBillDetail, InvoiceComplaintDetail, InvoiceSparesListItem)
+
+admin.site.register(InvoiceBillDetail)
+admin.site.register(InvoiceComplaintDetail)
+admin.site.register(InvoiceSparesListItem)
 
 
 @admin.register(Invoice)

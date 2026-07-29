@@ -10,7 +10,12 @@ from .models import (SparesCategory, Supplier, Warehouse, Rack, Bin, VehicleType
                       AllChasisNoList, DiscountPriceMaster, DiscountItemPrice,
                       DealerPriceMaster, DealerPriceCreation, DealerPriceCreationFieldsStatus,
                       DealerMotorCycleSpares, DealerPremiumScooterSpares, DealerScooterSpares,
-                      DealerPriceChildDatas, OutworkEntryIssueMaster)
+                      DealerPriceChildDatas, OutworkEntryIssueMaster,
+                      SalesEnquiryFeedbackDays, ServiceEnquiryFormCreateBeforeDays,
+                      ServiceEnquiryStatusMaster, SalesFeedbackQuestionMaster, MaterialTransferDetail,
+                      OpeningStockVehicleChild, VehicleNumberChild, SupplierNamesChild,
+                      WorkshopVoucherCreation, JobCardPreServiceTopic,
+                      UsedVehicleJobCardPreServiceTopic, JobCardParentCondition)
 
 # Tier 9 simple settings/masters -- registered generically, no custom list views needed
 for _model in (BankDraftType, ChargesIndirectIncome, ChasisNoDigitMaster, DateMaster,
@@ -21,7 +26,12 @@ for _model in (BankDraftType, ChargesIndirectIncome, ChasisNoDigitMaster, DateMa
                StockLiquidationPlan, DeliveryNoteFeedbackQuestion, AllChasisNoList,
                DiscountPriceMaster, DiscountItemPrice, DealerPriceMaster, DealerPriceCreation,
                DealerPriceCreationFieldsStatus, DealerMotorCycleSpares, DealerPremiumScooterSpares,
-               DealerScooterSpares, DealerPriceChildDatas, OutworkEntryIssueMaster):
+               DealerScooterSpares, DealerPriceChildDatas, OutworkEntryIssueMaster,
+               SalesEnquiryFeedbackDays, ServiceEnquiryFormCreateBeforeDays,
+               ServiceEnquiryStatusMaster, SalesFeedbackQuestionMaster, MaterialTransferDetail,
+               OpeningStockVehicleChild, VehicleNumberChild, SupplierNamesChild,
+               WorkshopVoucherCreation, JobCardPreServiceTopic,
+               UsedVehicleJobCardPreServiceTopic, JobCardParentCondition):
     admin.site.register(_model)
 
 

@@ -1526,3 +1526,26 @@ class FittingOutWorkItem(models.Model):
 
     def __str__(self):
         return f"{self.item_name} x{self.qty}"
+
+
+class ExchangeSales(models.Model):
+    """Reference: 'Exchange Sales' -- naming series EX-VEH-SAL-, distinct from
+    sales.ExchangeVehicle (the trade-in detail record off a confirmed sales
+    order). Tier 9 deep parity walk, docs/audit/TIER9_DEEP_PARITY_FINDINGS.md."""
+    date = models.DateField(null=True, blank=True)
+    order_form = models.ForeignKey('masters.OrderFormSeries', on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name='+', verbose_name='Order Form Id')
+    exchange_no = models.CharField(max_length=100, blank=True, verbose_name='Exchange No')
+    party_name = models.ForeignKey('customers.Customer', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    engine_no = models.CharField(max_length=100, blank=True, verbose_name='Engine No')
+    frame_no = models.CharField(max_length=100, blank=True, verbose_name='Frame No')
+    registration_no = models.CharField(max_length=100, blank=True, verbose_name='Registration No')
+    model = models.CharField(max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"EX-VEH-SAL-{self.pk} — {self.party_name or self.exchange_no}"
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name_plural = 'Exchange Sales'

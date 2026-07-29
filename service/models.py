@@ -1310,3 +1310,51 @@ def on_final_inspection_submitted(sender, instance, **kwargs):
     if instance.docstatus == FinalInspection.DocStatus.SUBMITTED:
         status = JobCard.ServiceStatus.FINAL_INSPECTION if instance.rework else JobCard.ServiceStatus.READY
         _advance_job_card_status(instance.job_card, status)
+
+
+class LabourWorkVehicleChild(models.Model):
+    """Reference: 'Labour Work Vehicle Child' -- a Job Card link row, no
+    confirmed parent Table field in the extracted spec (kept standalone).
+    Tier 9 deep parity walk, docs/audit/TIER9_DEEP_PARITY_FINDINGS.md."""
+    vehicle = models.ForeignKey('customers.VehicleStock', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return str(self.vehicle) if self.vehicle_id else f"Labour Work Vehicle Child #{self.pk}"
+
+
+class ServiceCustomer(models.Model):
+    """Reference: 'Service Customer' -- a full customer+vehicle snapshot
+    record scoped to the service flow, distinct from customers.Customer/
+    VehicleStock (which already model the general-purpose versions). Kept
+    as its own record to match the reference 1:1, not deduplicated against
+    the general Customer model -- the reference itself treats them as
+    separate doctypes with no Link between them."""
+    class GSTCategory(models.TextChoices):
+        UNREGISTERED       = 'unregistered',        'Unregistered'
+        REGISTERED_REGULAR = 'registered_regular',   'Registered Regular'
+
+    customer_name = models.CharField(max_length=200)
+    vehicle_code = models.ForeignKey('customers.BikeModel', on_delete=models.PROTECT, related_name='+', verbose_name='Vehicle Code')
+    color = models.CharField(max_length=50)
+    km = models.PositiveIntegerField(default=0, verbose_name='KM')
+    chasis_no = models.CharField(max_length=100, verbose_name='Chasis No')
+    register_no = models.CharField(max_length=100, blank=True, verbose_name='Register No')
+    engine_no = models.CharField(max_length=100, blank=True, verbose_name='Engine No')
+    address_line_1 = models.CharField(max_length=255, verbose_name='Address Line 1')
+    address_line_2 = models.CharField(max_length=255, verbose_name='Address Line 2')
+    city = models.CharField(max_length=100)
+    state = models.CharField(max_length=100)
+    pincode = models.CharField(max_length=10)
+    phone_no = models.CharField(max_length=20, verbose_name='Phone No')
+    phone_no_2 = models.CharField(max_length=20, blank=True, verbose_name='Phone No 2')
+    email = models.EmailField(blank=True)
+    gst_category = models.CharField(max_length=20, choices=GSTCategory.choices, default=GSTCategory.UNREGISTERED)
+    gstin = models.CharField(max_length=20, blank=True, verbose_name='GSTIN')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.customer_name} — {self.chasis_no}"
+
+    class Meta:
+        ordering = ['customer_name']

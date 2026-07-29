@@ -1,7 +1,11 @@
 from django.contrib import admin
 
 from .models import (BayAssignment, JobCard, LaborCharge, OutworkEntry,
-                     ServiceAppointment, ServiceBay, ServiceEnquiry, ServiceInvoice)
+                     ServiceAppointment, ServiceBay, ServiceEnquiry, ServiceInvoice,
+                     LabourWorkVehicleChild, ServiceCustomer)
+
+admin.site.register(LabourWorkVehicleChild)
+admin.site.register(ServiceCustomer)
 
 
 @admin.register(ServiceEnquiry)

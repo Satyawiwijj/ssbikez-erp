@@ -765,3 +765,44 @@ class JournalEntryLine(models.Model):
 
     def __str__(self):
         return f"{self.account} | Dr {self.debit} / Cr {self.credit}"
+
+
+# ---------------------------------------------------------------------------
+# Sales Invoice child tables (Tier 9 deep parity walk, docs/audit/
+# TIER9_DEEP_PARITY_FINDINGS.md) -- attached to the existing Invoice header,
+# the closest matching document, since the reference's own "Sales Invoice"
+# has no other confirmed field table of its own in the extracted spec beyond
+# these three child tables.
+# ---------------------------------------------------------------------------
+
+class InvoiceBillDetail(models.Model):
+    invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name='bill_details')
+    particulars = models.CharField(max_length=255, blank=True)
+    bill_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    discount_percentage = models.CharField(max_length=20, blank=True, verbose_name='Discount %')
+    discount_amount = models.CharField(max_length=20, blank=True)
+    total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+
+    def __str__(self):
+        return f"{self.particulars} — {self.total}"
+
+
+class InvoiceComplaintDetail(models.Model):
+    invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name='complaint_details')
+    complaint_date = models.CharField(max_length=20, blank=True, verbose_name='Date')
+    customer_complaint = models.CharField(max_length=255, blank=True)
+    details = models.CharField(max_length=255, blank=True)
+
+    def __str__(self):
+        return self.customer_complaint or f"Complaint #{self.pk}"
+
+
+class InvoiceSparesListItem(models.Model):
+    invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name='spares_list_items')
+    item_code = models.CharField(max_length=100, blank=True)
+    item_name = models.CharField(max_length=200, blank=True)
+    qty = models.IntegerField(default=0)
+    total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+
+    def __str__(self):
+        return f"{self.item_name} x{self.qty}"
