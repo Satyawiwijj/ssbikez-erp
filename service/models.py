@@ -63,10 +63,14 @@ class ServiceAppointment(models.Model):
         related_name='appointments'
     )
     appointment_date        = models.DateTimeField()
-    service_type            = models.CharField(
-        max_length=100,
-        choices=ServiceType.choices,
-        blank=True, null=True
+    service_type            = models.ForeignKey(
+        'masters.ServiceTypeMaster',
+        on_delete=models.SET_NULL,
+        null=True, blank=False,
+        related_name='appointments',
+        help_text='Reference: a Link to the Service Types master. Was a fixed TextChoices '
+                   'enum -- null=True kept for additive-migration safety on pre-existing '
+                   'rows, blank=False makes it required at the form layer going forward.',
     )
     status                  = models.CharField(
         max_length=20,
@@ -79,6 +83,11 @@ class ServiceAppointment(models.Model):
     chassis_no              = models.CharField(max_length=50, blank=True, default='', verbose_name='Chassis No')
     vehicle_name            = models.CharField(max_length=200, blank=True, default='')
     is_cancelled_postponed  = models.BooleanField(default=False, verbose_name='Appointment Cancel/Postponed')
+    appointment_cancel_reason = models.TextField(
+        blank=True,
+        help_text='Reason text captured when is_cancelled_postponed is set -- reference has '
+                   'this as a free-text field; Django previously had no reason field at all.',
+    )
     created_at              = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -350,8 +359,11 @@ class ServiceInvoice(models.Model):
             try:
                 stype = self.job_card.service_appointment.service_type
                 if stype:
+                    # service_type is now a masters.ServiceTypeMaster FK (was a
+                    # plain string) -- ServiceDiscountMaster.service_type is
+                    # still a free-text CharField, so match on stype.name.
                     sdm = ServiceDiscountMaster.objects.filter(
-                        service_type=stype, is_active=True
+                        service_type=stype.name, is_active=True
                     ).first()
                     if sdm and sdm.discount_percent:
                         self.discount_amount = (

@@ -35,7 +35,7 @@ class ServiceAppointmentForm(AccessibleFormMixin, forms.ModelForm):
         fields = (
             'service_enquiry', 'appointment_date', 'service_type', 'status',
             'phone_no', 'whatsapp_no', 'chassis_no', 'vehicle_name',
-            'is_cancelled_postponed',
+            'is_cancelled_postponed', 'appointment_cancel_reason',
         )
         widgets = {
             'chassis_no':   forms.TextInput(attrs={'placeholder': 'Chassis number'}),

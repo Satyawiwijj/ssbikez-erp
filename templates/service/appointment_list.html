@@ -32,7 +32,7 @@
             <td>{{ apt.service_enquiry.customer_vehicle.customer.full_name }}</td>
             <td>{{ apt.service_enquiry.customer_vehicle.vehicle.bike_model }}</td>
             <td>{{ apt.appointment_date|date:"d M Y H:i" }}</td>
-            <td>{{ apt.get_service_type_display|default:"—" }}</td>
+            <td>{{ apt.service_type|default:"—" }}</td>
             <td>
               {% if apt.status == 'completed' %}
               <span class="badge badge-green">

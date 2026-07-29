@@ -163,6 +163,45 @@ def _checklist_management_forms():
     return payload
 
 
+class ServiceAppointmentTypeLinkTests(TestCase):
+    """DEVIATIONS.md: reference's service_type is a Link to a Service Types
+    master; Django's was a fixed TextChoices enum. Also covers
+    appointment_cancel_reason, previously missing entirely."""
+
+    def setUp(self):
+        from customer_vehicles.models import CustomerVehicle
+        from customers.models import BikeModel, Customer, VehicleStock
+        from service.models import ServiceEnquiry
+        customer = Customer.objects.create(full_name='Appt Type Customer', phone='7000000001')
+        bike_model = BikeModel.objects.create(brand='Honda', model_name='Appt Model', ex_showroom_price=Decimal('90000'))
+        vehicle = VehicleStock.objects.create(bike_model=bike_model, chassis_no='APPTCH0001')
+        customer_vehicle = CustomerVehicle.objects.create(customer=customer, vehicle=vehicle)
+        self.enquiry = ServiceEnquiry.objects.create(customer_vehicle=customer_vehicle)
+
+    def test_service_type_links_to_the_master(self):
+        from masters.models import ServiceTypeMaster
+        from service.models import ServiceAppointment
+        from django.utils import timezone
+
+        stype = ServiceTypeMaster.objects.get(name='Free Service')
+        appt = ServiceAppointment.objects.create(
+            service_enquiry=self.enquiry, appointment_date=timezone.now(), service_type=stype,
+        )
+        appt.refresh_from_db()
+        self.assertEqual(appt.service_type.name, 'Free Service')
+
+    def test_cancel_reason_round_trips(self):
+        from service.models import ServiceAppointment
+        from django.utils import timezone
+
+        appt = ServiceAppointment.objects.create(
+            service_enquiry=self.enquiry, appointment_date=timezone.now(),
+            is_cancelled_postponed=True, appointment_cancel_reason='Customer rescheduled to next week',
+        )
+        appt.refresh_from_db()
+        self.assertEqual(appt.appointment_cancel_reason, 'Customer rescheduled to next week')
+
+
 class JobCardCRUDTests(TestCase):
 
     def setUp(self):

@@ -130,6 +130,23 @@ class FinanceCompany(models.Model):
         verbose_name_plural = 'Finance Companies'
 
 
+class ServiceTypeMaster(models.Model):
+    """Reference's 'Service Types' master, Linked from Service Appointment
+    Booking.service. DEVIATIONS.md: Django's ServiceAppointment.service_type
+    was a fixed TextChoices enum, not a configurable master -- same simple
+    name/is_active shape as FinanceCompany above."""
+    name = models.CharField(max_length=100, unique=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        ordering = ['name']
+        verbose_name_plural = 'Service Types'
+
+
 class BunkName(models.Model):
     """Fuel bunk/station master referenced by Vehicle Delivery's petrol-offer section."""
     name = models.CharField(max_length=200, unique=True)
