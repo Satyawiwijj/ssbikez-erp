@@ -129,15 +129,43 @@ caveat that "Missing" from the automated pass means "no same-named field," not a
   fitting-installation record that `New Vehicle Delivery Note.fitting_id` links to. — Fixed
   2026-07-29 (built alongside the New Vehicle Delivery Note fix above): `sales.VehicleFittings` (+
   `VehicleFittingsItem`), `DocStatusMixin`. See `sales/tests.py::VehicleFittingsTests`.
+- [x] **Exchange Vehicle Master — order_form/branch/transfer_to/dealer_name/RC-NOC-TO tracking
+  fields missing** — Deviation/Missing: `sales.ExchangeVehicle` already had a thorough
+  manufacturing/colour/finance-details cluster, but was missing `order_form` (Link), `branch`,
+  `transfer_to`+`dealer_name` (who the traded-in vehicle goes to — the same question
+  `Vehicle Transfer Master` answers, but captured directly on the exchange record too), a distinct
+  `has_insurance` Yes/No flag (separate from the existing `insurance_valid_upto` date),
+  `rc_book_number`, and `noc`/`to_received`/`insurance_received` Yes/No tracking. — Fixed 2026-07-29:
+  all added additively (nullable/blank), no existing-data migration risk. See
+  `sales/tests.py::ExchangeVehicleTier9bFieldsTests`.
+
+**35 additional `PARITY_MATRIX.csv` rows corrected 2026-07-29**: the Tier 9b automated matcher only
+checked same-class field assignments, missing every child table modeled as a separate related class
+(the standard pattern throughout this codebase — e.g. `Used Vehicle Job Card`'s 18-table
+vehicle-condition checklist, genuinely fully implemented via `UsedVehicleComplaintDetail`/
+`EngineDetailRow`/`LightDetail`/`ChasisDetailRow`/`PartsCheckItem`/`OthersDetail`, was showing as
+almost entirely Missing before this fix). Re-checked every `Missing` Table-type row against each
+doctype's own app for a matching `related_name`, app-scoped to avoid cross-app name collisions (a
+first unscoped attempt wrongly matched `Used Vehicle Job Card`'s `complaint_details` to
+`billing.InvoiceComplaintDetail` — caught before committing, redone with app scoping). A further,
+looser substring-based matching pass was attempted for scalar fields, caught producing multiple
+wrong many-to-one matches (e.g. `total_amount` and `pending_amount` both "matching"
+`InspayCreation.amount`; `company` "matching" `ExchangeVehicle.manufacturing_company`) during
+spot-review, and was reverted rather than committed — see
+`docs/audit/TIER9B_MAIN_NAV_FINDINGS.md` for the full methodology note on where automation was and
+wasn't trustworthy.
 
 **Not real gaps, recorded for completeness**: Sales Search / Service Search / Spares Search /
 Generate Service GST are reference UI search/report screens, not data-carrying doctypes — no Django
 model is the correct answer, same category as the already-excluded Excel to PDF Converter and Bulk
 Import tools.
 
-**~75 doctypes remain on the automated-pass baseline only** (grep-verified field-name matches, not
-yet individually human-reviewed for the "transitively available vs. genuinely absent" nuance) — see
-`docs/audit/TIER9B_MAIN_NAV_FINDINGS.md` for the full list and honest scope boundary.
+**~64 doctypes remain on the automated-pass baseline only** (7 now manually verified and fixed:
+the original 5 plus Used Vehicle Job Card's checklist-table false-negatives corrected and Exchange
+Vehicle Master's real gaps fixed; the automated matches themselves are grep-verified field-name
+matches, not yet individually human-reviewed for the "transitively available vs. genuinely absent"
+nuance on the remaining doctypes) — see `docs/audit/TIER9B_MAIN_NAV_FINDINGS.md` for the full list
+and honest scope boundary.
 
 ## Reference-app bugs, deliberately not reproduced
 
