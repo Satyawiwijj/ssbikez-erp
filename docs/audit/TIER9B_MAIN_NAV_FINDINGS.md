@@ -227,29 +227,42 @@ exactly. Two real gaps remain open and documented, not built: enquiry-stage fina
 (`down_payment`/`emi`/`tenure`/`which_finance`) and a walk-in-enquirer name field (`name1`). See
 `docs/audit/DEVIATIONS.md` for full detail.
 
+## Round 4 — Supplier Payment (2026-07-29)
+
+Found via a fresh symptom: this doctype's `django_app`/`django_model` columns were blank in
+`PARITY_MATRIX.csv` — it had simply never been mapped in the original automated pass at all (unlike
+every other doctype, which at least got a wrong-but-present mapping). `billing.SupplierPayment`
+(built in an earlier tier for the accounts-payable gap) already covers the doctype thoroughly:
+`naming_series`/`date`/`pay_mode`/`items`/`paid_amount`/`total_amount`/`reference_no`/`amended_from`
+all corrected from false-Missing to Match. One real gap fixed: `branch` (the same systemic gap as
+the 18-doctype sweep). Several real gaps remain open and documented: bank detail fields, a
+payment_type classification distinct from the account link, and the reference's apparent
+from/to-account-transfer shape (Django models a single source account). See
+`docs/audit/DEVIATIONS.md` for full detail.
+
 ## Final coverage after all rounds
 
 | Status | Count |
 |---|---|
-| Match | 816 |
+| Match | 827 |
 | Deviation | 86 |
-| Missing | 921 |
+| Missing | 909 |
 | N/A | 493 |
-| Fixed | 147 |
+| Fixed | 148 |
 | Deliberate-difference | 13 |
 | Blank (truly unwalked) | 3,104 |
 
-2,476 of 5,580 total rows are now evidence-checked. **14 of the 87 Tier 9b main-nav doctypes** have been
+2,476 of 5,580 total rows are now evidence-checked. **15 of the 87 Tier 9b main-nav doctypes** have been
 individually hand-verified (not just automated-matcher baseline): New Vehicle Delivery Note, Vehicle
 Fittings, Service Invoice, Insurance Claim, Insurance Estimation Master, Used Vehicle Job Card,
 Used Vehicle Spares Issue, Spares Issue Alteration, Exchange Vehicle Master, Exchange Vehicle Dealer,
-Final Inspection, Service Spares Warranty, Sales Enquiry Form, plus the 18-doctype branch-field sweep
-above.
+Final Inspection, Service Spares Warranty, Sales Enquiry Form, Supplier Payment, plus the
+18-doctype branch-field sweep above.
 
 ## What's still open after this pass
 
-The automated `Missing` rows for the other **~73 doctypes** (87 total minus the 14 hand-verified above)
+The automated `Missing` rows for the other **~72 doctypes** (87 total minus the 15 hand-verified above)
 are a real triage baseline (grep-verified: "no field by this name exists"), not yet individually
-human-reviewed for the "transitively available vs. genuinely absent" nuance the 14 verified doctypes got.
+human-reviewed for the "transitively available vs. genuinely absent" nuance the 15 verified doctypes got.
 This is the honest boundary of this pass — continuing the same manual-verification discipline
-doctype-by-doctype on the remaining ~73 is the natural next unit of work if this audit continues.
+doctype-by-doctype on the remaining ~72 is the natural next unit of work if this audit continues.

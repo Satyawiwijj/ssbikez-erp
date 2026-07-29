@@ -299,3 +299,24 @@ tools) by grep and confirmed those are genuinely absent, not further mapping mis
   (derivable from `status` CONVERTED/LOST), and `amended_from` (no `DocStatusMixin`/Submittable
   lifecycle on `SalesEnquiry` — same explicitly-out-of-scope boundary already documented for
   `ServiceEnquiry`).
+
+- [x] **Supplier Payment — doctype was never mapped in the original Tier 9b automated pass; 1 real
+  gap found and fixed, rest were false negatives** — `billing.SupplierPayment` (built in an earlier
+  tier for the accounts-payable gap) had never actually been checked against this doctype's 28 CSV
+  rows, so `django_app`/`django_model` were left blank and every row sat at automated-baseline
+  `Missing`. Manually walked all 28 rows: `naming_series`→`payment_number` (`SUP-PAY-#####` series),
+  `date`→`payment_date`, `pay_mode`/`account_from`→`account`, `items`→`allocations`
+  (`SupplierPaymentAllocation`), `paid_amount`/`total_amount`→`amount`, `reference_no`→
+  `payment_number` (same role), `amended_from`→`DocStatusMixin.amended_from` (already Submittable)
+  — all corrected to `Match`, no code changes needed. One real gap fixed: **`branch`** — same
+  systemic gap as the 18-doctype branch-field sweep elsewhere in this pass, added
+  `SupplierPayment.branch` (additive nullable FK, 0 pre-existing rows, no backfill risk). See
+  `billing/models.py`, `billing/migrations/0029_supplierpayment_branch.py`,
+  `billing/tests.py::SupplierPaymentTests::test_branch_field_round_trip`.
+  Real gaps remain genuinely open, documented not built: `bank_name`/`bank_ref_no`/`bank_ref_date`
+  (no separate bank-detail fields distinct from the `account` link), `payment_type` (no separate
+  cash/bank/cheque classification distinct from `account`), `reference_date` (no field distinct
+  from `payment_date`), and `account_to`/`account_balance_to`/`account_balance_from` (the reference's
+  shape implies a from/to account-transfer pair with running balance snapshots; Django's
+  `SupplierPayment` models a single source account only — a real, more substantial shape gap not
+  built speculatively in this pass).

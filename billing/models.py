@@ -536,6 +536,9 @@ from django.conf import settings
 class SupplierPayment(DocStatusMixin, models.Model):
     payment_number = models.CharField(max_length=30, unique=True, blank=True, editable=False)
     supplier       = models.ForeignKey('masters.Supplier', on_delete=models.PROTECT, related_name='payments_made')
+    branch         = models.ForeignKey(
+        'accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
     payment_date   = models.DateField()
     account        = models.ForeignKey(
         'masters.Account', on_delete=models.PROTECT, related_name='supplier_payments',

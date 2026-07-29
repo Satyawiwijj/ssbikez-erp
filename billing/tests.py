@@ -586,6 +586,19 @@ class SupplierPaymentTests(_TestCase):
         self.invoice.refresh_from_db()
         self.assertNotEqual(self.invoice.payment_status, 'Paid')
 
+    def test_branch_field_round_trip(self):
+        # Tier 9b main-nav findings: reference's Supplier Payment scopes the
+        # document to a branch, same recurring gap fixed on ~20 other
+        # transaction docs this pass (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md).
+        from accounts.models import Branch
+        from billing.models import SupplierPayment
+        branch = Branch.objects.create(branch_name='SupPay9B Branch')
+        payment = SupplierPayment.objects.create(
+            supplier=self.supplier, branch=branch, payment_date='2026-08-05', account=self.cash, amount=_Decimal('1000'),
+        )
+        payment.refresh_from_db()
+        self.assertEqual(payment.branch, branch)
+
 
 class JournalEntryLineAccountMasterTests(_TestCase):
     """DEVIATIONS.md: JournalEntryLine.account was a free-text CharField --
