@@ -708,3 +708,41 @@ class FinalInspectionTier9bFieldsTests(TestCase):
         self.assertEqual(inspection.out_work_remarks, 'Painted at vendor')
         self.assertEqual(inspection.spares_total_amount, Decimal('500'))
         self.assertEqual(inspection.outwork_total_amount, Decimal('200'))
+
+
+class OutworkEntryReturnTier9bFieldsTests(TestCase):
+    """Tier 9b main-nav findings: Outwork Entry Return's real field gaps
+    against service.OutworkEntryReturn -- no payment-execution or billing
+    fields at all despite the reference's full shape
+    (reference_erp_spec/24_Creation.md:6186-6222,
+    docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)."""
+
+    def test_new_fields_round_trip(self):
+        from masters.models import Account, ModeOfPayment, Supplier
+        from service.models import OutworkEntryIssue, OutworkEntryReturn
+
+        advisor = User.objects.create_user(username='owr9b_advisor', email='owr9badvisor@example.com', password='Test-Pass-123!')
+        job_card = _make_job_card(advisor, suffix='OWR9B')
+        vendor = Supplier.objects.create(supplier_name='OWR9B Vendor')
+        issue = OutworkEntryIssue.objects.create(job_card=job_card, vendor_name=vendor)
+        mode = ModeOfPayment.objects.create(name='Cash')
+        account = Account.objects.get(name='Cash')
+
+        outwork_return = OutworkEntryReturn.objects.create(
+            outwork_issue=issue, job_card=job_card, payment_type=OutworkEntryReturn.PaymentType.CASH,
+            entry_date='2026-08-01', invoice_no='INV-OWR-001', pay_mode=mode, cash_account=account,
+            spares_total_amount=Decimal('400'), labour_total_amount=Decimal('250'),
+            vendor_used_spares='2x brake pads', discount=Decimal('50'), updated_total=Decimal('600'),
+            payment_status='paid', actual_amount=Decimal('0'), billing_amount=Decimal('0'),
+        )
+        outwork_return.refresh_from_db()
+        self.assertEqual(outwork_return.entry_date.isoformat(), '2026-08-01')
+        self.assertEqual(outwork_return.invoice_no, 'INV-OWR-001')
+        self.assertEqual(outwork_return.pay_mode, mode)
+        self.assertEqual(outwork_return.cash_account, account)
+        self.assertEqual(outwork_return.spares_total_amount, Decimal('400'))
+        self.assertEqual(outwork_return.labour_total_amount, Decimal('250'))
+        self.assertEqual(outwork_return.vendor_used_spares, '2x brake pads')
+        self.assertEqual(outwork_return.discount, Decimal('50'))
+        self.assertEqual(outwork_return.updated_total, Decimal('600'))
+        self.assertEqual(outwork_return.payment_status, 'paid')

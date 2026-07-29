@@ -271,30 +271,42 @@ no code changes needed. Two real gaps remain open: `helmet_rate`/`helmet_code`/`
 reference form appears to double as a helmet-catalog entry point, a distinct concern from generic
 spares). See `docs/audit/DEVIATIONS.md` for full detail.
 
+## Round 8 — Outwork Entry Return (2026-07-29)
+
+`service.OutworkEntryReturn` had the outwork-issue link and amount rollups but no
+payment-execution or billing fields at all
+(`reference_erp_spec/24_Creation.md:6186-6222`). Fixed by adding `entry_date`/`invoice_no`/
+`pay_mode` (FK to `masters.ModeOfPayment`)/`cash_account` (FK to `masters.Account`)/
+`spares_total_amount`/`labour_total_amount`/`vendor_used_spares`/`discount`/`updated_total`/
+`payment_status` — 9 real fields, additive, 4 pre-existing dev-DB rows confirmed intact.
+`outwork_issue_no`/`job_card_no` were matcher false negatives. `register_number`/`vehicle_code`/
+`naming_series`/`bill_details` recorded as Deviation (transitively available or reference-side
+duplicates). `company` remains genuinely Missing. See `docs/audit/DEVIATIONS.md` for full detail.
+
 ## Final coverage after all rounds
 
 | Status | Count |
 |---|---|
-| Match | 843 |
-| Deviation | 95 |
-| Missing | 844 |
+| Match | 845 |
+| Deviation | 99 |
+| Missing | 828 |
 | N/A | 493 |
-| Fixed | 188 |
+| Fixed | 198 |
 | Deliberate-difference | 13 |
 | Blank (truly unwalked) | 3,104 |
 
-2,476 of 5,580 total rows are now evidence-checked. **21 of the 87 Tier 9b main-nav doctypes** have been
+2,476 of 5,580 total rows are now evidence-checked. **22 of the 87 Tier 9b main-nav doctypes** have been
 individually hand-verified (not just automated-matcher baseline): New Vehicle Delivery Note, Vehicle
 Fittings, Service Invoice, Insurance Claim, Insurance Estimation Master, Used Vehicle Job Card,
 Used Vehicle Spares Issue, Spares Issue Alteration, Exchange Vehicle Master, Exchange Vehicle Dealer,
 Final Inspection, Service Spares Warranty, Sales Enquiry Form, Supplier Payment, Regpay Creation,
-Fuel Slip, Fuel Voucher Master, Fuel Supplier Payment, Fuel Fill Purpose, Add New Spares, plus the
-18-doctype branch-field sweep above.
+Fuel Slip, Fuel Voucher Master, Fuel Supplier Payment, Fuel Fill Purpose, Add New Spares,
+Outwork Entry Return, plus the 18-doctype branch-field sweep above.
 
 ## What's still open after this pass
 
-The automated `Missing` rows for the other **~66 doctypes** (87 total minus the 21 hand-verified above)
+The automated `Missing` rows for the other **~65 doctypes** (87 total minus the 22 hand-verified above)
 are a real triage baseline (grep-verified: "no field by this name exists"), not yet individually
-human-reviewed for the "transitively available vs. genuinely absent" nuance the 21 verified doctypes got.
+human-reviewed for the "transitively available vs. genuinely absent" nuance the 22 verified doctypes got.
 This is the honest boundary of this pass — continuing the same manual-verification discipline
-doctype-by-doctype on the remaining ~66 is the natural next unit of work if this audit continues.
+doctype-by-doctype on the remaining ~65 is the natural next unit of work if this audit continues.

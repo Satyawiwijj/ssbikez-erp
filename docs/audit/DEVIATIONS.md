@@ -379,3 +379,24 @@ tools) by grep and confirmed those are genuinely absent, not further mapping mis
   documented not built: `helmet_rate`/`helmet_code`/`helmet_name` — the reference form appears to
   double as a helmet-catalog entry point, a distinct concern from generic spares that would
   conflate two unrelated masters if force-added to `SparesItem`.
+
+- [x] **Outwork Entry Return — no payment-execution or billing fields at all, 9 real fields fixed** —
+  `service.OutworkEntryReturn` had `outwork_issue`/`job_card`/`rework`/`payment_type`/`supplier`/
+  the amount rollups, but nothing matching the reference's payment/billing section
+  (`reference_erp_spec/24_Creation.md:6186-6222`). Fixed by adding `entry_date` (the reference's
+  `date`), `invoice_no`, `pay_mode` (FK to the existing `masters.ModeOfPayment`), `cash_account`
+  (FK to the existing `masters.Account`), `spares_total_amount`/`labour_total_amount` (plain
+  stored rollups, same non-auto-computed pattern as `FinalInspection`'s equivalent fields —
+  `spares_total_amount` is summable from `out_work_issue_spares_list` and `labour_total_amount`
+  from `outwork_details`, but auto-computing from a document's own child rows inside `save()`
+  doesn't work reliably before the instance has a `pk`, same reasoning `FinalInspection` already
+  established), `vendor_used_spares`, `discount`, `updated_total`, `payment_status` — all
+  additive, 4 pre-existing dev-DB rows confirmed intact. `outwork_issue_no`/`job_card_no` were
+  matcher false negatives (→`outwork_issue`/`job_card`), corrected to `Match`.
+  `register_number`/`vehicle_code` (transitively available via `job_card`, not stored
+  snapshots), `naming_series` (`__str__` already renders `OWR-{pk}`), and `bill_details`
+  (a reference-side duplicate of `outwork_details` — both fields use the same child doctype,
+  "Outwork Entry Return Child") recorded as `Deviation`. `company` remains genuinely `Missing`,
+  consistent with the established no-multi-company pattern. `OutworkEntryReturnForm`'s explicit
+  `Meta.fields` tuple meant no existing form/view code needed touching. See `service/models.py`,
+  `service/migrations/0027_...py`, `service/tests.py::OutworkEntryReturnTier9bFieldsTests`.

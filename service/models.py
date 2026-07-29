@@ -1193,19 +1193,35 @@ class OutworkEntryReturn(DocStatusMixin, models.Model):
     outwork_issue     = models.ForeignKey(OutworkEntryIssue, on_delete=models.PROTECT, related_name='returns')
     job_card          = models.ForeignKey(JobCard, on_delete=models.PROTECT, related_name='outwork_returns')
     branch            = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    entry_date        = models.DateField(null=True, blank=True, verbose_name='Date')
+    invoice_no        = models.CharField(max_length=100, blank=True)
     rework            = models.BooleanField(default=False)
     payment_type      = models.CharField(max_length=20, choices=PaymentType.choices, blank=True)
     supplier          = models.ForeignKey('masters.Supplier', on_delete=models.SET_NULL, null=True, blank=True, related_name='outwork_returns')
+    pay_mode          = models.ForeignKey('masters.ModeOfPayment', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    cash_account      = models.ForeignKey(
+        'masters.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='+', verbose_name='From Account',
+    )
     issue_spares_amount = models.DecimalField(
         max_digits=10, decimal_places=2, default=0, blank=True,
         help_text='Snapshot of the linked Outwork Entry Issue spares total, auto-set on save'
     )
+    spares_total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    labour_total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    vendor_used_spares = models.TextField(blank=True, verbose_name='Vendor Given Spares')
     actual_amount     = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     billing_amount    = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     vendor_spares_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
     total             = models.DecimalField(
         max_digits=10, decimal_places=2, default=0, blank=True,
         help_text='issue_spares_amount + actual_amount + billing_amount, matching the reference formula'
+    )
+    discount          = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    updated_total     = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    payment_status    = models.CharField(
+        max_length=20,
+        choices=[('unpaid', 'Unpaid'), ('paid', 'Paid')],
+        default='unpaid',
     )
     pending_amount    = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
     created_at        = models.DateTimeField(auto_now_add=True)
