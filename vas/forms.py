@@ -5,6 +5,23 @@ from django.forms import inlineformset_factory
 from .models import (AMCPackage, AMCType, ProtectionPlusPackage, RSAPackage, RSAType,
                      RSACreation, VASSupplierInvoice, VASSupplierInvoiceItem, WarrantyType)
 
+
+class RSAStockAddForm(forms.Form):
+    """Reference: 'Add RSA Stock' -- a manual purchase-quantity intake screen.
+    vas.VASStockMovement already models the underlying data (deliberate-
+    difference note, vas/models.py:350-352), but no manual UI existed to
+    create one outside the VAS Supplier Invoice flow -- this closes that gap
+    for RSA specifically (reference has a parallel Add AMC/Warranty Stock
+    pair, out of scope here)."""
+    rsa_type = forms.ModelChoiceField(queryset=RSAType.objects.filter(is_active=True), label='Purchase Type')
+    supplier = forms.ModelChoiceField(queryset=None, label='Supplier')
+    purchase_quantity = forms.IntegerField(min_value=1)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from masters.models import Supplier
+        self.fields['supplier'].queryset = Supplier.objects.filter(is_active=True)
+
 _DATE_WIDGET = forms.DateInput(attrs={'type': 'date'})
 
 

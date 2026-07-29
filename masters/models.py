@@ -918,3 +918,102 @@ class StockLiquidationPlanDetail(models.Model):
 
     def __str__(self):
         return f"{self.plan} — {self.cycle_name}"
+
+
+class DeliveryNoteFeedbackQuestion(models.Model):
+    """Reference: 'Delevery Note Feedback Question Master' -- same Yes/No or
+    Ratings question-catalog shape as ServiceFeedbackQuestion above, for the
+    delivery-note customer feedback flow instead of the service one."""
+    class QuestionType(models.TextChoices):
+        YES_NO = 'yes_no', 'Yes/No'
+        RATING = 'rating', 'Rating (1-5)'
+
+    question_text = models.CharField(max_length=255)
+    question_type = models.CharField(max_length=20, choices=QuestionType.choices, default=QuestionType.YES_NO)
+    is_active     = models.BooleanField(default=True)
+    display_order = models.IntegerField(default=0)
+    created_at    = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.question_text
+
+    class Meta:
+        ordering = ['display_order', 'question_text']
+        verbose_name_plural = 'Delivery Note Feedback Questions'
+
+
+class AllChasisNoList(models.Model):
+    """Reference: 'All Chasis No List' -- a flat chassis/engine/registration
+    number lookup list. Deliberate-difference precedent already established
+    for the used-vehicle equivalent (Used Vehicle Chasis No Master --
+    UsedVehicleRegisterNo is the single source of truth there); this one is
+    scoped separately since it has no confirmed live-data caller, kept as a
+    simple standalone lookup table matching the reference shape as-is."""
+    chasis_no = models.CharField(max_length=100, unique=True, verbose_name='Chasis No')
+    engine_no = models.CharField(max_length=100, blank=True, verbose_name='Engine No')
+    register_no = models.CharField(max_length=100, blank=True, verbose_name='Register No')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.chasis_no
+
+    class Meta:
+        verbose_name_plural = 'All Chasis No Lists'
+
+
+class DiscountPriceMaster(models.Model):
+    """Reference: 'Discount Price Master' -- per-model discount computation
+    record (ex-showroom/insurance/RTO base amounts + a percentage, computing
+    percentage_total/overall_total/round_total). The reference's 'Generate
+    Discount' button computation isn't available in the extracted spec (only
+    the client-trigger is documented, not the server method body) -- Django
+    captures the input/output fields the record persists; recomputing the
+    totals from a save()-time formula is deliberately not attempted without
+    the real reference algorithm to match against."""
+    model_code = models.ForeignKey('customers.BikeModel', on_delete=models.PROTECT, null=True, blank=True,
+                                    related_name='discount_price_masters', verbose_name='Model')
+    ltrt = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True, verbose_name='LTRT')
+    ex_showroom_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    insurance = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    rto = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True, verbose_name='RTO')
+    updated_insurance_rate = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    percentage = models.CharField(max_length=20)
+    iym_percentage = models.DecimalField(max_digits=5, decimal_places=2, verbose_name='IYM Percentage')
+    percentage_total = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    overall_total = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    iym = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True, verbose_name='IYM Price')
+    round_total = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.percentage}% — {self.model_code or self.pk}"
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class DiscountItemPrice(models.Model):
+    """Reference: 'Discount Item Price' -- per-model/percentage discount
+    breakdown header, matching DiscountPriceMaster's disclaimer above about
+    the 'Load Data'/'Update Data' button logic not being ported."""
+    model_code = models.ForeignKey('customers.BikeModel', on_delete=models.PROTECT, null=True, blank=True,
+                                    related_name='discount_item_prices', verbose_name='Model')
+    percentage = models.CharField(max_length=20, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.model_code or self.pk} — {self.percentage}%"
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class DiscountItemPriceDetail(models.Model):
+    header = models.ForeignKey(DiscountItemPrice, on_delete=models.CASCADE, related_name='discount_details')
+    percentage = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    percentage_total = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    overall_total = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    round_total = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.header} — {self.percentage}%"

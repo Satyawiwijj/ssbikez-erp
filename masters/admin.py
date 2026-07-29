@@ -6,7 +6,8 @@ from .models import (SparesCategory, Supplier, Warehouse, Rack, Bin, VehicleType
                       InsPayBaseAmount, InsuranceTax, LedgerNameList, ModelType, ModelSeriesGenerateForm,
                       PostPaidInsuranceSupplierLimit, Relation, SalesVehicleChargesSetting,
                       SparesPurchaseOrderQtyDays, StockAgeingMaster, TCSPercentage, VoucherTypeMaster,
-                      StockLiquidationPlan, FinanceCompany)
+                      StockLiquidationPlan, FinanceCompany, DeliveryNoteFeedbackQuestion,
+                      AllChasisNoList, DiscountPriceMaster, DiscountItemPrice)
 
 # Tier 9 simple settings/masters -- registered generically, no custom list views needed
 for _model in (BankDraftType, ChargesIndirectIncome, ChasisNoDigitMaster, DateMaster,
@@ -14,7 +15,8 @@ for _model in (BankDraftType, ChargesIndirectIncome, ChasisNoDigitMaster, DateMa
                InsPayBaseAmount, InsuranceTax, LedgerNameList, ModelType, ModelSeriesGenerateForm,
                PostPaidInsuranceSupplierLimit, Relation, SalesVehicleChargesSetting,
                SparesPurchaseOrderQtyDays, StockAgeingMaster, TCSPercentage, VoucherTypeMaster,
-               StockLiquidationPlan):
+               StockLiquidationPlan, DeliveryNoteFeedbackQuestion, AllChasisNoList,
+               DiscountPriceMaster, DiscountItemPrice):
     admin.site.register(_model)
 
 

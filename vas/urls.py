@@ -50,6 +50,9 @@ urlpatterns = [
     path('rsa-creation/<int:pk>/submit/', views.rsa_creation_submit, name='rsa_creation_submit'),
     path('rsa-creation/<int:pk>/cancel/', views.rsa_creation_cancel, name='rsa_creation_cancel'),
 
+    # Add RSA Stock
+    path('rsa-stock/add/', views.rsa_stock_add, name='rsa_stock_add'),
+
     # VAS Supplier Invoice
     path('supplier-invoice/',                 views.vas_invoice_list,   name='vas_invoice_list'),
     path('supplier-invoice/create/',          views.vas_invoice_create, name='vas_invoice_create'),

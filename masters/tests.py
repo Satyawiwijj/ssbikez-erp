@@ -384,3 +384,30 @@ class Tier9SimpleMastersTests(TestCase):
         )
         plan.submit(user)
         self.assertEqual(plan.docstatus, StockLiquidationPlan.DocStatus.SUBMITTED)
+
+    def test_delivery_note_feedback_question(self):
+        from masters.models import DeliveryNoteFeedbackQuestion
+        obj = DeliveryNoteFeedbackQuestion.objects.create(
+            question_text='Was the vehicle delivered on time?',
+            question_type=DeliveryNoteFeedbackQuestion.QuestionType.YES_NO
+        )
+        self.assertEqual(str(obj), 'Was the vehicle delivered on time?')
+
+    def test_all_chasis_no_list(self):
+        from masters.models import AllChasisNoList
+        obj = AllChasisNoList.objects.create(chasis_no='CH12345', engine_no='EN98765', register_no='TN01AB1234')
+        self.assertEqual(str(obj), 'CH12345')
+
+    def test_discount_price_master(self):
+        from masters.models import DiscountPriceMaster
+        obj = DiscountPriceMaster.objects.create(percentage='10', iym_percentage=Decimal('2.5'))
+        self.assertIn('10', str(obj))
+
+    def test_discount_item_price_with_detail(self):
+        from masters.models import DiscountItemPrice, DiscountItemPriceDetail
+        header = DiscountItemPrice.objects.create(percentage='15')
+        detail = DiscountItemPriceDetail.objects.create(
+            header=header, percentage=Decimal('15.00'), overall_total=Decimal('50000')
+        )
+        self.assertEqual(header.discount_details.count(), 1)
+        self.assertEqual(detail.overall_total, Decimal('50000'))

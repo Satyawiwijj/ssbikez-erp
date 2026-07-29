@@ -10,10 +10,10 @@ from accounts.audit import log_action
 from accounts.permissions import require_module_action, user_is_manager, user_owns
 
 from .forms import (AMCPackageForm, AMCTypeForm, ProtectionPlusPackageForm, RSAPackageForm,
-                    RSATypeForm, RSACreationForm, VASSupplierInvoiceForm,
+                    RSATypeForm, RSACreationForm, RSAStockAddForm, VASSupplierInvoiceForm,
                     VASSupplierInvoiceItemFormSet, WarrantyTypeForm)
 from .models import (AMCPackage, AMCType, ProtectionPlusPackage, RSAPackage, RSAType,
-                     RSACreation, VASSupplierInvoice, WarrantyType)
+                     RSACreation, VASStockLedger, VASStockMovement, VASSupplierInvoice, WarrantyType)
 
 
 # ---------------------------------------------------------------------------
@@ -530,6 +530,31 @@ def rsa_creation_cancel(request, pk):
     except ValueError as e:
         messages.error(request, str(e))
     return redirect('vas:rsa_creation_detail', pk=pk)
+
+
+# ---------------------------------------------------------------------------
+# Add RSA Stock -- reference: manual purchase-quantity intake, no record
+# identity of its own; creating a VASStockMovement(PURCHASE) row IS the action.
+# ---------------------------------------------------------------------------
+
+@login_required
+@require_module_action('vas', 'create')
+def rsa_stock_add(request):
+    form = RSAStockAddForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        import datetime
+        ledger = VASStockLedger.get_or_create_for(rsa_type=form.cleaned_data['rsa_type'])
+        VASStockMovement.objects.create(
+            ledger=ledger,
+            date=datetime.date.today(),
+            supplier=form.cleaned_data['supplier'],
+            movement_type=VASStockMovement.MovementType.PURCHASE,
+            quantity=form.cleaned_data['purchase_quantity'],
+        )
+        log_action(request, 'Add RSA Stock', 'create', ledger.pk)
+        messages.success(request, f'{form.cleaned_data["purchase_quantity"]} RSA stock added for {form.cleaned_data["rsa_type"]}.')
+        return redirect('vas:rsa_type_list')
+    return render(request, 'vas/rsa_stock_add_form.html', {'form': form, 'title': 'Add RSA Stock'})
 
 
 # ---------------------------------------------------------------------------

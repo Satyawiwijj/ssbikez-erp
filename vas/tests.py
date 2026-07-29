@@ -566,3 +566,37 @@ class VASPackageDuplicateSalesOrderDBConstraintTests(TestCase):
         original.save(update_fields=['docstatus'])
         amended = AMCPackage.objects.create(customer_vehicle=cv, sales_order=order, amc_type=amc_type, amount=Decimal('1000'))
         self.assertIsNotNone(amended.pk)
+
+
+class RSAStockAddViewTests(_TestCase):
+    """Tier 9 deep-parity-walk build-out: 'Add RSA Stock' -- a manual
+    purchase-quantity intake screen with no UI equivalent before this
+    (docs/audit/TIER9_DEEP_PARITY_FINDINGS.md)."""
+
+    def setUp(self):
+        self.user = _User.objects.create_superuser(username='rsastock_admin', email='rsastockadmin@example.com', password='Test-Pass-123!')
+        self.client.force_login(self.user)
+        self.rsa_type = _RSAType.objects.create(code='RSASTK', name='RSA Stock Test Type')
+        self.supplier = _Supplier.objects.create(supplier_name='RSA Stock Supplier')
+
+    def test_add_stock_creates_a_purchase_movement_and_updates_the_ledger(self):
+        response = self.client.post(_reverse('vas:rsa_stock_add'), {
+            'rsa_type': self.rsa_type.pk, 'supplier': self.supplier.pk, 'purchase_quantity': '10',
+        })
+        self.assertEqual(response.status_code, 302)
+        ledger = VASStockLedger.objects.get(rsa_type=self.rsa_type)
+        self.assertEqual(ledger.current_stock, 10)
+        movement = ledger.movements.get()
+        self.assertEqual(movement.movement_type, movement.MovementType.PURCHASE)
+        self.assertEqual(movement.quantity, 10)
+        self.assertEqual(movement.supplier, self.supplier)
+
+    def test_add_stock_twice_accumulates(self):
+        self.client.post(_reverse('vas:rsa_stock_add'), {
+            'rsa_type': self.rsa_type.pk, 'supplier': self.supplier.pk, 'purchase_quantity': '5',
+        })
+        self.client.post(_reverse('vas:rsa_stock_add'), {
+            'rsa_type': self.rsa_type.pk, 'supplier': self.supplier.pk, 'purchase_quantity': '3',
+        })
+        ledger = VASStockLedger.objects.get(rsa_type=self.rsa_type)
+        self.assertEqual(ledger.current_stock, 8)
