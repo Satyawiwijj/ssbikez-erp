@@ -237,3 +237,141 @@ class VehicleFittingSparesCreateTests(TestCase):
         self.assertEqual(response.status_code, 302)
         from masters.models import VehicleFittingSpares
         self.assertTrue(VehicleFittingSpares.objects.filter(vehicle=self.bike_model).exists())
+
+
+class Tier9SimpleMastersTests(TestCase):
+    """Tier 9 deep-parity-walk build-out: single/few-field admin-managed
+    catalogs with no business logic of their own (docs/audit/
+    TIER9_DEEP_PARITY_FINDINGS.md). One creation+str test per model is
+    proportionate -- these are pure data masters, not workflow documents."""
+
+    def test_bank_draft_type(self):
+        from masters.models import BankDraftType
+        obj = BankDraftType.objects.create(name='DD')
+        self.assertEqual(str(obj), 'DD')
+
+    def test_charges_indirect_income(self):
+        from masters.models import ChargesIndirectIncome
+        obj = ChargesIndirectIncome.objects.create(
+            charge_name='Handling Charge', charge_percentage=Decimal('2.50'),
+            hsn_code='9985', order_number=1
+        )
+        self.assertEqual(str(obj), 'Handling Charge')
+        self.assertFalse(obj.is_taxable)
+
+    def test_chasis_no_digit_master(self):
+        from masters.models import ChasisNoDigitMaster
+        obj = ChasisNoDigitMaster.objects.create(digit_count=17)
+        self.assertEqual(str(obj), '17')
+
+    def test_date_master(self):
+        from masters.models import DateMaster
+        obj = DateMaster.objects.create(number_of_days='30', days_label='30 Days')
+        self.assertIn('30 Days', str(obj))
+
+    def test_enquiry_status_master(self):
+        from masters.models import EnquiryStatusMaster
+        obj = EnquiryStatusMaster.objects.create(status_name='Interested', is_positive=True)
+        self.assertEqual(str(obj), 'Interested')
+        self.assertTrue(obj.is_positive)
+
+    def test_form20_digit_master(self):
+        from masters.models import Form20DigitMaster
+        obj = Form20DigitMaster.objects.create(digits='10')
+        self.assertEqual(str(obj), '10')
+
+    def test_freight_tax_percentage(self):
+        from masters.models import FreightTaxPercentage
+        obj = FreightTaxPercentage.objects.create(tax_percentage=Decimal('5.00'))
+        self.assertEqual(str(obj), '5.00%')
+
+    def test_group_creation_master(self):
+        from masters.models import GroupCreationMaster
+        obj = GroupCreationMaster.objects.create(group_name='Two Wheeler')
+        self.assertEqual(str(obj), 'Two Wheeler')
+
+    def test_inspay_base_amount(self):
+        from masters.models import InsPayBaseAmount
+        obj = InsPayBaseAmount.objects.create(policy_no='POL-001', amount=Decimal('5000'))
+        self.assertIn('POL-001', str(obj))
+
+    def test_insurance_tax(self):
+        from masters.models import InsuranceTax
+        obj = InsuranceTax.objects.create(tax_percentage=Decimal('18.00'))
+        self.assertEqual(str(obj), '18.00%')
+
+    def test_ledger_name_list(self):
+        from masters.models import LedgerNameList
+        obj = LedgerNameList.objects.create(ledger_name='Sales Ledger', is_purchase_item=False)
+        self.assertEqual(str(obj), 'Sales Ledger')
+
+    def test_model_type(self):
+        from masters.models import ModelType
+        obj = ModelType.objects.create(type_name='Customer')
+        self.assertEqual(str(obj), 'Customer')
+
+    def test_model_series_generate_form(self):
+        from masters.models import ModelType, ModelSeriesGenerateForm
+        model_type = ModelType.objects.create(type_name='Customer')
+        obj = ModelSeriesGenerateForm.objects.create(type=model_type, warranty=Decimal('1000'))
+        self.assertIn('Customer', str(obj))
+
+    def test_post_paid_insurance_supplier_limit(self):
+        from masters.models import PostPaidInsuranceSupplierLimit
+        obj = PostPaidInsuranceSupplierLimit.objects.create(limit_amount=Decimal('100000'))
+        self.assertEqual(obj.supplier_type, 'Post Paid')
+
+    def test_relation(self):
+        from masters.models import Relation
+        obj = Relation.objects.create(relation_name='Father')
+        self.assertEqual(str(obj), 'Father')
+
+    def test_sales_vehicle_charges_setting_with_item(self):
+        from masters.models import SalesVehicleChargesSetting, SalesVehicleChargesSettingItem
+        setting = SalesVehicleChargesSetting.objects.create(vehicle_name='Splendor Plus')
+        item = SalesVehicleChargesSettingItem.objects.create(setting=setting, item_name='Insurance', amount=Decimal('1500'))
+        self.assertEqual(setting.splitup.count(), 1)
+        self.assertIn('Insurance', str(item))
+
+    def test_spares_purchase_order_qty_days(self):
+        from masters.models import SparesPurchaseOrderQtyDays
+        obj = SparesPurchaseOrderQtyDays.objects.create(used_order_qty_get_days=30)
+        self.assertEqual(str(obj), '30')
+
+    def test_stock_ageing_master(self):
+        from masters.models import StockAgeingMaster
+        obj = StockAgeingMaster.objects.create(first_cycle_from_days=0, first_cycle_to_days=30)
+        self.assertEqual(obj.first_cycle_to_days, 30)
+
+    def test_tcs_percentage(self):
+        from masters.models import TCSPercentage
+        obj = TCSPercentage.objects.create(tcs_percentage=Decimal('1.00'))
+        self.assertEqual(str(obj), '1.00%')
+
+    def test_voucher_type_master(self):
+        from masters.models import VoucherTypeMaster
+        obj = VoucherTypeMaster.objects.create(type_name='Journal')
+        self.assertEqual(str(obj), 'Journal')
+
+    def test_stock_liquidation_plan_with_detail(self):
+        from masters.models import StockLiquidationPlan, StockLiquidationPlanDetail
+        plan = StockLiquidationPlan.objects.create(
+            plan_name='Aged Spares Clearance', based_on=StockLiquidationPlan.BasedOn.AGE_DAYS
+        )
+        detail = StockLiquidationPlanDetail.objects.create(
+            plan=plan, from_days=0, to_days=30,
+            cycle_name=StockLiquidationPlanDetail.CycleName.FIRST_CYCLE,
+            action=StockLiquidationPlanDetail.Action.NORMAL_SALE
+        )
+        self.assertEqual(plan.details.count(), 1)
+        self.assertEqual(str(detail), f"{plan} — first_cycle")
+
+    def test_stock_liquidation_plan_submittable(self):
+        from accounts.models import User
+        from masters.models import StockLiquidationPlan
+        user = User.objects.create_superuser(username='slp_admin', email='slpadmin@example.com', password='Test-Pass-123!')
+        plan = StockLiquidationPlan.objects.create(
+            plan_name='Dead Stock Plan', based_on=StockLiquidationPlan.BasedOn.LAST_SALES_DATE
+        )
+        plan.submit(user)
+        self.assertEqual(plan.docstatus, StockLiquidationPlan.DocStatus.SUBMITTED)

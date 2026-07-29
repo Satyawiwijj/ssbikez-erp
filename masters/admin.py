@@ -1,6 +1,21 @@
 from django.contrib import admin
 from .models import (SparesCategory, Supplier, Warehouse, Rack, Bin, VehicleType, NormalHelmetMaster,
-                      ServiceTypeMaster, ServiceFeedbackQuestion, Account, ModeOfPayment)
+                      ServiceTypeMaster, ServiceFeedbackQuestion, Account, ModeOfPayment,
+                      BankDraftType, ChargesIndirectIncome, ChasisNoDigitMaster, DateMaster,
+                      EnquiryStatusMaster, Form20DigitMaster, FreightTaxPercentage, GroupCreationMaster,
+                      InsPayBaseAmount, InsuranceTax, LedgerNameList, ModelType, ModelSeriesGenerateForm,
+                      PostPaidInsuranceSupplierLimit, Relation, SalesVehicleChargesSetting,
+                      SparesPurchaseOrderQtyDays, StockAgeingMaster, TCSPercentage, VoucherTypeMaster,
+                      StockLiquidationPlan)
+
+# Tier 9 simple settings/masters -- registered generically, no custom list views needed
+for _model in (BankDraftType, ChargesIndirectIncome, ChasisNoDigitMaster, DateMaster,
+               EnquiryStatusMaster, Form20DigitMaster, FreightTaxPercentage, GroupCreationMaster,
+               InsPayBaseAmount, InsuranceTax, LedgerNameList, ModelType, ModelSeriesGenerateForm,
+               PostPaidInsuranceSupplierLimit, Relation, SalesVehicleChargesSetting,
+               SparesPurchaseOrderQtyDays, StockAgeingMaster, TCSPercentage, VoucherTypeMaster,
+               StockLiquidationPlan):
+    admin.site.register(_model)
 
 
 @admin.register(SparesCategory)

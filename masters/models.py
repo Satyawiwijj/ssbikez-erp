@@ -588,3 +588,322 @@ class NormalHelmetMaster(models.Model):
     class Meta:
         ordering = ['helmet_name']
         verbose_name_plural = 'Normal Helmet Masters'
+
+
+# ---------------------------------------------------------------------------
+# Tier 9 simple settings/masters -- single or few-field admin-managed catalogs
+# with no business logic of their own (reference_erp_spec/27_not_in_main_nav.md).
+# ---------------------------------------------------------------------------
+
+class BankDraftType(models.Model):
+    """Reference: 'Bank Draft Type Master'."""
+    name = models.CharField(max_length=100, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        ordering = ['name']
+
+
+class ChargesIndirectIncome(models.Model):
+    """Reference: 'Charges Indirect Income' -- indirect-income charge catalog
+    used on sales/purchase documents (charge name, %, HSN code, order number)."""
+    charge_name = models.CharField(max_length=200)
+    is_taxable = models.BooleanField(default=False, verbose_name='Tax')
+    charge_percentage = models.DecimalField(max_digits=5, decimal_places=2, verbose_name='Charge %')
+    hsn_code = models.CharField(max_length=20, verbose_name='HSN Code')
+    order_number = models.IntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.charge_name
+
+    class Meta:
+        ordering = ['order_number']
+        verbose_name_plural = 'Charges Indirect Income'
+
+
+class ChasisNoDigitMaster(models.Model):
+    """Reference: 'Chasis No Digit Master' -- expected chassis-number digit count."""
+    digit_count = models.PositiveIntegerField(verbose_name='Chasis No Digit')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return str(self.digit_count)
+
+
+class DateMaster(models.Model):
+    """Reference: 'Date Master' -- named day-count presets used elsewhere as a
+    dropdown of common durations."""
+    number_of_days = models.CharField(max_length=20)
+    days_label = models.CharField(max_length=100, verbose_name='Days')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.days_label} ({self.number_of_days})"
+
+
+class EnquiryStatusMaster(models.Model):
+    """Reference: 'Enquiry Status Master' -- configurable enquiry-status catalog
+    with positive/negative classification, shared conceptually by Service Enquiry
+    and Sales Enquiry status fields (both currently fixed TextChoices in Django)."""
+    status_name = models.CharField(max_length=100, verbose_name='Enquiry Status')
+    is_positive = models.BooleanField(default=False, verbose_name='Positive')
+    negative_note = models.CharField(max_length=255, blank=True, verbose_name='Negative')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.status_name
+
+    class Meta:
+        ordering = ['status_name']
+        verbose_name_plural = 'Enquiry Status Masters'
+
+
+class Form20DigitMaster(models.Model):
+    """Reference: 'Form 20 Digit Master' -- expected Form 20 number digit count."""
+    digits = models.CharField(max_length=20)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.digits
+
+
+class FreightTaxPercentage(models.Model):
+    """Reference: 'Freight Tax Percentage' -- Link to Item Tax Template; no such
+    model exists in Django, so a plain percent field instead (same pattern as
+    NormalHelmetMaster.gst_percent above)."""
+    tax_percentage = models.DecimalField(max_digits=5, decimal_places=2, verbose_name='Tax')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.tax_percentage}%"
+
+    class Meta:
+        verbose_name_plural = 'Freight Tax Percentages'
+
+
+class GroupCreationMaster(models.Model):
+    """Reference: 'Group Creation Master' -- generic named grouping catalog."""
+    group_name = models.CharField(max_length=200, verbose_name='Group')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.group_name
+
+
+class InsPayBaseAmount(models.Model):
+    """Reference: 'InsPay Base Amount' -- naming series INSPAY-BA-."""
+    policy_no = models.CharField(max_length=100, blank=True, verbose_name='Policy No')
+    amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"INSPAY-BA-{self.pk} — {self.policy_no}"
+
+
+class InsuranceTax(models.Model):
+    """Reference: 'Insurance Tax' -- Link to Item Tax Template; plain percent field,
+    same pattern as FreightTaxPercentage above."""
+    tax_percentage = models.DecimalField(max_digits=5, decimal_places=2, verbose_name='Tax')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.tax_percentage}%"
+
+    class Meta:
+        verbose_name_plural = 'Insurance Taxes'
+
+
+class LedgerNameList(models.Model):
+    """Reference: 'Ledger Name List' -- named ledger catalog (the child table
+    'Ledger Accounts'/Account link is out of scope until a real caller needs
+    per-ledger account rows -- masters.Account already exists as the Chart of
+    Accounts, this record links to it via account_name for now)."""
+    ledger_name = models.CharField(max_length=200)
+    is_purchase_item = models.BooleanField(default=False, verbose_name='Is Purchase Item')
+    hsn_code = models.CharField(max_length=20, blank=True, verbose_name='HSN Code')
+    gst_percentage = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True, verbose_name='GST')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.ledger_name
+
+    class Meta:
+        ordering = ['ledger_name']
+
+
+class ModelType(models.Model):
+    """Reference: 'Model Type' -- used as the Type Link on Model Series Generate Form."""
+    type_name = models.CharField(max_length=100, unique=True, verbose_name='Type')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.type_name
+
+
+class ModelSeriesGenerateForm(models.Model):
+    """Reference: 'Model Series Generate Form' -- a pricing-rule generator whose
+    reference implementation is a large client-script-driven conditional form
+    (~40 fields gated by doc.type/dealer_name/individual checkboxes) that
+    culminates in a 'Generate' button producing Dealer Price Master rows.
+    Django captures the persisted rule data the reference form collects;
+    the generation button's batch-creation logic is out of scope here --
+    Dealer Price Master rows are created directly via Dealer Price Creation
+    instead (see dealers.py), the same end result reached a different way."""
+    type = models.ForeignKey(ModelType, on_delete=models.PROTECT, related_name='+')
+    model_type = models.ForeignKey(VehicleType, on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name='+', verbose_name='Model type')
+    dealer_name = models.ForeignKey('customers.Customer', on_delete=models.SET_NULL, null=True, blank=True,
+                                     related_name='+', verbose_name='Dealer Name')
+    warranty = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    rsa = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True, verbose_name='RSA')
+    amc = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True, verbose_name='AMC')
+    ltrt_add_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True,
+                                           verbose_name='LTRT Add Amount')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.type} — {self.model_type or self.dealer_name or self.pk}"
+
+
+class PostPaidInsuranceSupplierLimit(models.Model):
+    """Reference: 'Post Paid Insurance Supplier Limit'."""
+    supplier_type = models.CharField(max_length=100, default='Post Paid')
+    limit_amount = models.DecimalField(max_digits=12, decimal_places=2)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.supplier_type} — {self.limit_amount}"
+
+
+class Relation(models.Model):
+    """Reference: 'Relation' -- relationship-type catalog (e.g. for next-of-kin
+    or reference-contact fields elsewhere)."""
+    relation_name = models.CharField(max_length=100, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.relation_name
+
+
+class SalesVehicleChargesSetting(models.Model):
+    """Reference: 'Sales Vehicle Charges Setting' -- per-vehicle-model default
+    charges breakdown; the 'vehicle_splitup' child table (type/item_name/
+    description/uom/amount) is a genuinely reusable shape, added as
+    SalesVehicleChargesSettingItem below."""
+    vehicle = models.ForeignKey('customers.VehicleStock', on_delete=models.PROTECT, related_name='+',
+                                 null=True, blank=True)
+    vehicle_name = models.CharField(max_length=200)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.vehicle_name
+
+    class Meta:
+        ordering = ['vehicle_name']
+
+
+class SalesVehicleChargesSettingItem(models.Model):
+    setting = models.ForeignKey(SalesVehicleChargesSetting, on_delete=models.CASCADE, related_name='splitup')
+    item_name = models.CharField(max_length=200, blank=True)
+    description = models.CharField(max_length=255, blank=True)
+    uom = models.CharField(max_length=20, blank=True)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+
+    def __str__(self):
+        return f"{self.item_name} — {self.amount}"
+
+
+class SparesPurchaseOrderQtyDays(models.Model):
+    """Reference: 'Spares Purchase order Used or Order Qty Days'."""
+    used_order_qty_get_days = models.PositiveIntegerField(verbose_name='Used/Order Qty Get Days')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return str(self.used_order_qty_get_days)
+
+
+class StockAgeingMaster(models.Model):
+    """Reference: 'Stock Ageing Master' -- 3-cycle from/to day ranges used to
+    bucket aging stock."""
+    first_cycle_from_days = models.PositiveIntegerField(null=True, blank=True, verbose_name='First Cycle From Days')
+    first_cycle_to_days = models.PositiveIntegerField(null=True, blank=True, verbose_name='First Cycle To Days')
+    second_cycle_from_days = models.PositiveIntegerField(null=True, blank=True, verbose_name='Second Cycle From Days')
+    second_cycle_to_days = models.PositiveIntegerField(null=True, blank=True, verbose_name='Second Cycle To Days')
+    third_cycle_from_days = models.PositiveIntegerField(null=True, blank=True, verbose_name='Third Cycle From Days')
+    third_cycle_to_days = models.PositiveIntegerField(null=True, blank=True, verbose_name='Third Cycle To Days')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Stock Ageing Master #{self.pk}"
+
+
+class TCSPercentage(models.Model):
+    """Reference: 'TCS Percentage'."""
+    tcs_percentage = models.DecimalField(max_digits=5, decimal_places=2, verbose_name='TCS')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.tcs_percentage}%"
+
+    class Meta:
+        verbose_name_plural = 'TCS Percentages'
+
+
+class VoucherTypeMaster(models.Model):
+    """Reference: 'Voucher Type Master'."""
+    type_name = models.CharField(max_length=100, verbose_name='Types')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.type_name
+
+
+class StockLiquidationPlan(DocStatusMixin, models.Model):
+    """Reference: 'Stock Liquidation Plan' -- aging-based clearance plan,
+    Submittable so a plan can be activated/retired with an audit trail."""
+    class BasedOn(models.TextChoices):
+        AGE_DAYS = 'age_days', 'Age (Days)'
+        LAST_SALES_DATE = 'last_sales_date', 'Last Sales Date'
+        LAST_PURCHASE_DATE = 'last_purchase_date', 'Last Purchase Date'
+
+    plan_name = models.CharField(max_length=200)
+    is_active = models.BooleanField(default=False)
+    based_on = models.CharField(max_length=20, choices=BasedOn.choices)
+    created_at = models.DateTimeField(auto_now_add=True)
+    amended_from = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+
+    def __str__(self):
+        return self.plan_name
+
+    class Meta:
+        ordering = ['plan_name']
+
+
+class StockLiquidationPlanDetail(models.Model):
+    class CycleName(models.TextChoices):
+        FIRST_CYCLE = 'first_cycle', 'First Cycle'
+        SECOND_CYCLE = 'second_cycle', 'Second Cycle'
+        THIRD_CYCLE = 'third_cycle', 'Third Cycle'
+        DEAD_STOCK = 'dead_stock', 'Dead Stock'
+
+    class Action(models.TextChoices):
+        NORMAL_SALE = 'normal_sale', 'Normal Sale'
+        PUSH_SALES = 'push_sales', 'Push Sales'
+        DISCOUNT_SALE = 'discount_sale', 'Discount Sale'
+        CLEARANCE = 'clearance', 'Clearance'
+        SCRAP = 'scrap', 'Scrap'
+
+    plan = models.ForeignKey(StockLiquidationPlan, on_delete=models.CASCADE, related_name='details')
+    from_days = models.PositiveIntegerField(null=True, blank=True)
+    to_days = models.PositiveIntegerField(null=True, blank=True)
+    cycle_name = models.CharField(max_length=20, choices=CycleName.choices, blank=True)
+    discount_percentage = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True,
+                                                verbose_name='Discount %')
+    action = models.CharField(max_length=20, choices=Action.choices, blank=True)
+
+    def __str__(self):
+        return f"{self.plan} — {self.cycle_name}"
