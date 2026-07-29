@@ -117,8 +117,19 @@ class Bin(models.Model):
 
 
 class FinanceCompany(models.Model):
-    """Lender/finance-company master referenced by Sales Order (Sales Finance)."""
+    """Lender/finance-company master referenced by Sales Order (Sales Finance).
+    address_1-4/pincode/phone_number/city/state added 2026-07-29 (Tier 9 deep
+    parity walk -- reference's 'Finance' doctype had these, this master
+    previously didn't; see docs/audit/TIER9_DEEP_PARITY_FINDINGS.md Batch 1)."""
     name = models.CharField(max_length=200, unique=True)
+    address_1 = models.CharField(max_length=255, blank=True)
+    address_2 = models.CharField(max_length=255, blank=True)
+    address_3 = models.CharField(max_length=255, blank=True)
+    address_4 = models.CharField(max_length=255, blank=True)
+    pincode = models.CharField(max_length=10, blank=True)
+    phone_number = models.CharField(max_length=20, blank=True)
+    city = models.CharField(max_length=100, blank=True)
+    state = models.CharField(max_length=100, blank=True)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

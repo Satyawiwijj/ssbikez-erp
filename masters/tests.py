@@ -366,6 +366,15 @@ class Tier9SimpleMastersTests(TestCase):
         self.assertEqual(plan.details.count(), 1)
         self.assertEqual(str(detail), f"{plan} — first_cycle")
 
+    def test_finance_company_address_fields(self):
+        from masters.models import FinanceCompany
+        obj = FinanceCompany.objects.create(
+            name='Bajaj Finance', address_1='123 Main St', pincode='641001',
+            phone_number='9876543210', city='Coimbatore', state='Tamil Nadu'
+        )
+        self.assertEqual(obj.city, 'Coimbatore')
+        self.assertEqual(obj.pincode, '641001')
+
     def test_stock_liquidation_plan_submittable(self):
         from accounts.models import User
         from masters.models import StockLiquidationPlan

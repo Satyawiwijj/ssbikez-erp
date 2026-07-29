@@ -6,7 +6,7 @@ from .models import (SparesCategory, Supplier, Warehouse, Rack, Bin, VehicleType
                       InsPayBaseAmount, InsuranceTax, LedgerNameList, ModelType, ModelSeriesGenerateForm,
                       PostPaidInsuranceSupplierLimit, Relation, SalesVehicleChargesSetting,
                       SparesPurchaseOrderQtyDays, StockAgeingMaster, TCSPercentage, VoucherTypeMaster,
-                      StockLiquidationPlan)
+                      StockLiquidationPlan, FinanceCompany)
 
 # Tier 9 simple settings/masters -- registered generically, no custom list views needed
 for _model in (BankDraftType, ChargesIndirectIncome, ChasisNoDigitMaster, DateMaster,
@@ -16,6 +16,13 @@ for _model in (BankDraftType, ChargesIndirectIncome, ChasisNoDigitMaster, DateMa
                SparesPurchaseOrderQtyDays, StockAgeingMaster, TCSPercentage, VoucherTypeMaster,
                StockLiquidationPlan):
     admin.site.register(_model)
+
+
+@admin.register(FinanceCompany)
+class FinanceCompanyAdmin(admin.ModelAdmin):
+    list_display = ['name', 'city', 'state', 'phone_number', 'is_active']
+    list_filter = ['is_active', 'state']
+    search_fields = ['name', 'phone_number']
 
 
 @admin.register(SparesCategory)
