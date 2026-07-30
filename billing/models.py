@@ -448,7 +448,12 @@ class InsurancePolicy(models.Model):
         return f"{self.policy_number} | {self.provider_name} — Rs.{self.premium_amount}"
 
 
-class FinanceLoan(models.Model):
+class FinanceLoan(DocStatusMixin, models.Model):
+    """DocStatusMixin added 2026-07-29 (Tier 9b main-nav findings: reference's
+    'Sales Finance' is is_submittable=1 with a mandatory naming_series/
+    amended_from, this was a plain models.Model -- mirrors the same
+    conversion already done for used_vehicles.UsedVehicleFinanceLoan.
+    reference_erp_spec/18_Sales_Form.md:2340-2364."""
     class LoanStatus(models.TextChoices):
         ACTIVE   = 'active',   'Active'
         CLOSED   = 'closed',   'Closed'
@@ -459,12 +464,35 @@ class FinanceLoan(models.Model):
         on_delete=models.PROTECT,
         related_name='loan'
     )
+    entry_date      = models.DateField(null=True, blank=True, verbose_name='Date')
+    order_form      = models.ForeignKey(
+        'masters.OrderFormSeries', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='+', verbose_name='Order Form ID',
+    )
+    customer_name   = models.ForeignKey(
+        'customers.Customer', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    vehicle_name    = models.ForeignKey(
+        'customers.BikeModel', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
     branch          = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    edit_finance_name = models.BooleanField(default=False, verbose_name='Edit Finance')
+    finance_name    = models.ForeignKey(
+        'masters.FinanceCompany', on_delete=models.SET_NULL, null=True, blank=True, related_name='+', verbose_name='Finance Name',
+    )
     bank_name       = models.CharField(max_length=100)
     loan_amount     = models.DecimalField(max_digits=10, decimal_places=2)
     interest_rate   = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
     tenure_months   = models.IntegerField(null=True, blank=True)
     emi_amount      = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    emi_months      = models.IntegerField(default=0, blank=True)
+    pfdc_amount     = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True, verbose_name='PF/DC Amount')
+    disbursement_amount = models.DecimalField(
+        max_digits=10, decimal_places=2, default=0, blank=True,
+        help_text='Amount actually disbursed by the finance company -- if PF/DC amount exists, the reference reduces it before applying.',
+    )
+    approval_date   = models.DateField(null=True, blank=True)
+    approval_no     = models.CharField(max_length=100, blank=True)
     loan_status     = models.CharField(
         max_length=20,
         choices=LoanStatus.choices,

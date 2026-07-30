@@ -305,30 +305,43 @@ to `Match`, not a new fix. `gst` (Item Tax Template Link) remains genuinely open
 exists, GST is centralized via `split_gst()` elsewhere. See `docs/audit/DEVIATIONS.md` for full
 detail.
 
+## Round 11 — Sales Finance (2026-07-30)
+
+`billing.FinanceLoan` was a plain `models.Model` despite the reference marking it Submittable —
+mirroring the exact class of gap already fixed once for `used_vehicles.UsedVehicleFinanceLoan`
+earlier in this audit. Converted to `DocStatusMixin` and added 11 fields
+(`entry_date`/`order_form`/`customer_name`/`vehicle_name`/`edit_finance_name`/`finance_name`/
+`emi_months`/`pfdc_amount`/`disbursement_amount`/`approval_date`/`approval_no`), reusing existing
+masters (`OrderFormSeries`/`FinanceCompany`) throughout. 6 pre-existing dev-DB rows confirmed
+intact. Scoped to model-level parity only — no new submit/cancel UI, matching every other
+new-doctype fix in this pass. `company` remains genuinely Missing. See `docs/audit/DEVIATIONS.md`
+for full detail.
+
 ## Final coverage after all rounds
 
 | Status | Count |
 |---|---|
 | Match | 848 |
-| Deviation | 100 |
-| Missing | 797 |
+| Deviation | 101 |
+| Missing | 784 |
 | N/A | 493 |
-| Fixed | 225 |
+| Fixed | 237 |
 | Deliberate-difference | 13 |
 | Blank (truly unwalked) | 3,104 |
 
-2,476 of 5,580 total rows are now evidence-checked. **24 of the 87 Tier 9b main-nav doctypes** have been
+2,476 of 5,580 total rows are now evidence-checked. **25 of the 87 Tier 9b main-nav doctypes** have been
 individually hand-verified (not just automated-matcher baseline): New Vehicle Delivery Note, Vehicle
 Fittings, Service Invoice, Insurance Claim, Insurance Estimation Master, Used Vehicle Job Card,
 Used Vehicle Spares Issue, Spares Issue Alteration, Exchange Vehicle Master, Exchange Vehicle Dealer,
 Final Inspection, Service Spares Warranty, Sales Enquiry Form, Supplier Payment, Regpay Creation,
 Fuel Slip, Fuel Voucher Master, Fuel Supplier Payment, Fuel Fill Purpose, Add New Spares,
-Outwork Entry Return, Inspay Creation, Ledger Creation, plus the 18-doctype branch-field sweep above.
+Outwork Entry Return, Inspay Creation, Ledger Creation, Sales Finance, plus the 18-doctype
+branch-field sweep above.
 
 ## What's still open after this pass
 
-The automated `Missing` rows for the other **~63 doctypes** (87 total minus the 24 hand-verified above)
+The automated `Missing` rows for the other **~62 doctypes** (87 total minus the 25 hand-verified above)
 are a real triage baseline (grep-verified: "no field by this name exists"), not yet individually
-human-reviewed for the "transitively available vs. genuinely absent" nuance the 24 verified doctypes got.
+human-reviewed for the "transitively available vs. genuinely absent" nuance the 25 verified doctypes got.
 This is the honest boundary of this pass — continuing the same manual-verification discipline
-doctype-by-doctype on the remaining ~63 is the natural next unit of work if this audit continues.
+doctype-by-doctype on the remaining ~62 is the natural next unit of work if this audit continues.

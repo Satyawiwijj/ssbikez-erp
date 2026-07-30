@@ -444,3 +444,24 @@ tools) by grep and confirmed those are genuinely absent, not further mapping mis
   tax-template system for one field would be disproportionate — documented, not built. See
   `billing/models.py` (`JournalEntry`), `billing/migrations/0030_...py`,
   `billing/tests.py::JournalEntryTier9bFieldsTests`.
+
+- [x] **Sales Finance — billing.FinanceLoan was a plain models.Model despite the reference marking
+  it Submittable, mirroring the exact class of gap already fixed once for
+  used_vehicles.UsedVehicleFinanceLoan** — `reference_erp_spec/18_Sales_Form.md:2340-2364` shows
+  the reference's `amended_from`/`naming_series` mark this doctype Submittable, and 4 fields
+  (`order_form_id`/`customer_name`/`vehicle_name`/`finance_name`) are mandatory. Converted
+  `FinanceLoan` to `DocStatusMixin` (same conversion already applied to
+  `UsedVehicleFinanceLoan` earlier in this audit) and added `entry_date`, `order_form` (FK to the
+  existing `masters.OrderFormSeries`), `customer_name` (FK to `customers.Customer`), `vehicle_name`
+  (FK to `customers.BikeModel`, matching the reference's "Item" Link target), `edit_finance_name`,
+  `finance_name` (FK to the existing `masters.FinanceCompany`), `emi_months`, `pfdc_amount`,
+  `disbursement_amount`, `approval_date`, `approval_no` — all additive, 6 pre-existing dev-DB rows
+  confirmed intact. `FinanceLoanForm`'s explicit `Meta.fields` tuple meant no existing form/view
+  code needed touching. Scoped to model-level parity only, matching every other new-doctype/
+  Submittable-conversion fix in this Tier 9b pass — no dedicated submit/cancel UI was built
+  (`UsedVehicleFinanceLoan` got one in an earlier tier; this doctype's `docstatus` lifecycle is
+  directly usable via `submit()`/`cancel()`, same as every other `DocStatusMixin` model, but
+  wiring a UI for it is separate follow-up work). `naming_series` recorded as `Deviation`
+  (`__str__` already renders `LOAN-{pk}`). `company` remains genuinely `Missing`, consistent with
+  the established no-multi-company pattern. See `billing/models.py` (`FinanceLoan`),
+  `billing/migrations/0031_...py`, `billing/tests.py::FinanceLoanTier9bFieldsTests`.

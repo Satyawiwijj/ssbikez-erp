@@ -117,6 +117,46 @@ class FinanceLoanCRUDTests(_TestCase):
         self.assertEqual(loan.loan_status, 'closed')
 
 
+class FinanceLoanTier9bFieldsTests(_TestCase):
+    """Tier 9b main-nav findings: Sales Finance's real field gaps against
+    billing.FinanceLoan -- DocStatusMixin conversion + 11 new fields, mirroring
+    the same conversion already done for used_vehicles.UsedVehicleFinanceLoan
+    (reference_erp_spec/18_Sales_Form.md:2340-2364,
+    docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)."""
+
+    def test_new_fields_round_trip(self):
+        from customers.models import BikeModel, Customer
+        from masters.models import FinanceCompany, OrderFormSeries
+        from accounts.models import Branch
+        from billing.models import FinanceLoan
+
+        order = _make_order('LN9B')
+        customer = Customer.objects.create(full_name='LN9B Customer', phone='9000000900')
+        bike_model = BikeModel.objects.create(brand='Honda', model_name='LN9B Activa', ex_showroom_price=_Decimal('80000'))
+        branch = Branch.objects.create(branch_name='LN9B Branch')
+        order_form = OrderFormSeries.objects.create(order_form_no='LN9B-ORD-0001', branch=branch)
+        finance = FinanceCompany.objects.create(name='LN9B Finance Co')
+
+        loan = FinanceLoan.objects.create(
+            sales_order=order, bank_name='HDFC Bank', loan_amount=_Decimal('60000'),
+            entry_date='2026-08-01', order_form=order_form, customer_name=customer,
+            vehicle_name=bike_model, branch=branch, edit_finance_name=True, finance_name=finance,
+            emi_months=12, pfdc_amount=_Decimal('500'), disbursement_amount=_Decimal('59500'),
+            approval_date='2026-08-02', approval_no='APR-9B-001',
+        )
+        loan.refresh_from_db()
+        self.assertEqual(loan.order_form, order_form)
+        self.assertEqual(loan.customer_name, customer)
+        self.assertEqual(loan.vehicle_name, bike_model)
+        self.assertTrue(loan.edit_finance_name)
+        self.assertEqual(loan.finance_name, finance)
+        self.assertEqual(loan.emi_months, 12)
+        self.assertEqual(loan.pfdc_amount, _Decimal('500'))
+        self.assertEqual(loan.disbursement_amount, _Decimal('59500'))
+        self.assertEqual(loan.approval_no, 'APR-9B-001')
+        self.assertEqual(loan.docstatus, loan.DocStatus.DRAFT)
+
+
 class InvoiceLifecycleCRUDTests(_TestCase):
     """Invoice create (auto GST calc) -> MD approval gate -> submit,
     covering the real create view rather than direct model construction."""
