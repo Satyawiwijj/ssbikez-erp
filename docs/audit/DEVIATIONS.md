@@ -481,3 +481,26 @@ tools) by grep and confirmed those are genuinely absent, not further mapping mis
   explicit `Meta.fields` tuple meant no existing form/view code needed touching. See
   `service/models.py` (`LaborChargesAlteration`/`LaborChargeRemove`),
   `service/migrations/0029_...py`, `service/tests.py::LaborChargesAlterationTier9bFieldsTests`.
+
+- [x] **Customer Payment — 7 real fields fixed on billing.Payment; 2 stale CSV rows corrected
+  (payment_number/PaymentAllocation had already been built in earlier tiers but the matrix wasn't
+  updated)** — `reference_erp_spec/14_Receipts.md:3-29` shows `billing.Payment` was missing
+  `branch`, `pay_mode` (a distinct mandatory Link to Mode of Payment, separate from
+  `payment_method`), `bank_name`/`bank_ref_no`/`bank_ref_date` (matching the `RTOPayment.bank_name`
+  CharField precedent since no Bank master exists), and `payment_default_account` — all additive,
+  14 pre-existing dev-DB rows confirmed intact.
+  While re-checking this doctype, found `customer_items` (→ `PaymentAllocation`, built in an
+  earlier tier for the "Customer Payment multi-invoice allocation" gap) and `naming_series`
+  (→ `payment_number`, built in an earlier tier for the "Customer/Supplier Payment naming series"
+  gap) were **already Match** — the Tier 9b automated-pass CSV rows still showed `Missing`/stale
+  evidence, since those fixes predated this doctype's automated mapping — a stale-evidence
+  correction, not a new capability, same class of finding as the Ledger Creation round.
+  `account_from`/`account_to`/`account_balance_from`/`account_balance_to` remain genuinely
+  `Missing` — the same ambiguous from/to-account-transfer shape already deferred for
+  `billing.SupplierPayment`, not built speculatively here either, for consistency. `amended_from`
+  (a full `DocStatusMixin` conversion) remains out of scope — `Payment.payment_status` transitioning
+  to `COMPLETED` already triggers GL posting, so touching its lifecycle model would be a much
+  larger, riskier rewrite than this pass's scope, the same judgment call already made for
+  `ServiceEnquiry`. `company` remains genuinely `Missing`. `PaymentForm`'s explicit `Meta.fields`
+  tuple meant no existing form/view code needed touching. See `billing/models.py` (`Payment`),
+  `billing/migrations/0032_...py`, `billing/tests.py::PaymentTier9bFieldsTests`.

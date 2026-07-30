@@ -273,6 +273,15 @@ class Payment(models.Model):
         related_name='payments'
     )
     payment_number        = models.CharField(max_length=30, unique=True, blank=True, editable=False)
+    branch                = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    pay_mode              = models.ForeignKey(
+        'masters.ModeOfPayment', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+        help_text="Reference: mandatory Link, distinct from payment_method.",
+    )
+    bank_name             = models.CharField(max_length=200, blank=True, help_text="eval:doc.payment_type === 'Bank' in the reference.")
+    bank_ref_no           = models.CharField(max_length=100, blank=True)
+    bank_ref_date         = models.DateField(null=True, blank=True)
+    payment_default_account = models.CharField(max_length=200, blank=True)
     payment_method        = models.CharField(
         max_length=50,
         choices=Method.choices,

@@ -157,6 +157,60 @@ class FinanceLoanTier9bFieldsTests(_TestCase):
         self.assertEqual(loan.docstatus, loan.DocStatus.DRAFT)
 
 
+class PaymentTier9bFieldsTests(_TestCase):
+    """Tier 9b main-nav findings: Customer Payment's real field gaps against
+    billing.Payment (reference_erp_spec/14_Receipts.md:3-29,
+    docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)."""
+
+    def test_new_fields_round_trip(self):
+        from accounts.models import Branch
+        from masters.models import ModeOfPayment
+        from billing.models import Payment
+
+        order = _make_order('PAY9B1')
+        invoice = Invoice.objects.create(
+            sales_order=order, invoice_number='PAY9B-INV-0001', subtotal=_Decimal('10000'),
+            final_amount=_Decimal('10000'), invoice_date='2026-08-01',
+        )
+        branch = Branch.objects.create(branch_name='PAY9B Branch')
+        mode = ModeOfPayment.objects.create(name='Bank Transfer')
+
+        payment = Payment.objects.create(
+            invoice=invoice, payment_method=Payment.Method.NEFT, amount=_Decimal('10000'),
+            branch=branch, pay_mode=mode, bank_name='HDFC Bank', bank_ref_no='REF-9B-001',
+            bank_ref_date='2026-08-02', payment_default_account='Default Bank Account',
+        )
+        payment.refresh_from_db()
+        self.assertEqual(payment.branch, branch)
+        self.assertEqual(payment.pay_mode, mode)
+        self.assertEqual(payment.bank_name, 'HDFC Bank')
+        self.assertEqual(payment.bank_ref_no, 'REF-9B-001')
+        self.assertEqual(payment.payment_default_account, 'Default Bank Account')
+
+    def test_customer_items_allocation_already_covers_multi_invoice(self):
+        # PaymentAllocation already covers this -- see docs/audit/DEVIATIONS.md
+        # ("Customer Payment multi-invoice allocation") and the Tier 9b
+        # correction of the customer_items CSV row (was stale-Missing).
+        from billing.models import Payment, PaymentAllocation
+        order = _make_order('PAY9B2')
+        invoice1 = Invoice.objects.create(
+            sales_order=order, invoice_number='PAY9B-INV-0002', subtotal=_Decimal('5000'),
+            final_amount=_Decimal('5000'), invoice_date='2026-08-01',
+        )
+        invoice2 = Invoice.objects.create(
+            sales_order=order, invoice_number='PAY9B-INV-0003', subtotal=_Decimal('3000'),
+            final_amount=_Decimal('3000'), invoice_date='2026-08-01',
+        )
+        payment = Payment.objects.create(
+            invoice=invoice1, payment_method=Payment.Method.CASH, amount=_Decimal('8000'),
+        )
+        allocation = PaymentAllocation.objects.create(
+            payment=payment, invoice=invoice2, allocated_amount=_Decimal('3000'),
+        )
+        self.assertEqual(payment.additional_allocations.count(), 1)
+        self.assertEqual(allocation.invoice, invoice2)
+
+
 class InvoiceLifecycleCRUDTests(_TestCase):
     """Invoice create (auto GST calc) -> MD approval gate -> submit,
     covering the real create view rather than direct model construction."""
