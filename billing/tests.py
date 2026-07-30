@@ -336,6 +336,46 @@ class JournalEntryApprovalGateTests(_TestCase):
         self.assertTrue(entry.approve)
 
 
+class JournalEntryTier9bFieldsTests(_TestCase):
+    """Tier 9b main-nav findings: Ledger Creation's real field gaps against
+    billing.JournalEntry -- ledger_name/voucher_type are mandatory Links to
+    masters already built in an earlier tier (LedgerNameList/
+    VoucherTypeMaster) but never wired onto JournalEntry
+    (reference_erp_spec/14_Receipts.md:694-722)."""
+
+    def test_new_fields_round_trip(self):
+        from customers.models import Customer
+        from masters.models import Account, LedgerNameList, Supplier, VoucherTypeMaster
+        from billing.models import JournalEntry
+
+        ledger = LedgerNameList.objects.create(ledger_name='JE9B Ledger')
+        voucher_type = VoucherTypeMaster.objects.create(type_name='Journal Entry')
+        supplier = Supplier.objects.create(supplier_name='JE9B Supplier')
+        customer = Customer.objects.create(full_name='JE9B Customer', phone='9000000800')
+        from_account = Account.objects.get(name='Cash')
+        to_account = Account.objects.create(name='JE9B To Account')
+
+        entry = JournalEntry.objects.create(
+            entry_date='2026-08-01', description='Tier 9b field test',
+            ledger_name=ledger, voucher_type=voucher_type, supplier=supplier, customer=customer,
+            voucher_name='PINV-001', voucher_name_sales='SINV-001',
+            payment_mode='bank', bank_name=to_account, is_gst=True,
+            from_account=from_account, to_account=to_account,
+        )
+        entry.refresh_from_db()
+        self.assertEqual(entry.ledger_name, ledger)
+        self.assertEqual(entry.voucher_type, voucher_type)
+        self.assertEqual(entry.supplier, supplier)
+        self.assertEqual(entry.customer, customer)
+        self.assertEqual(entry.voucher_name, 'PINV-001')
+        self.assertEqual(entry.voucher_name_sales, 'SINV-001')
+        self.assertEqual(entry.payment_mode, 'bank')
+        self.assertEqual(entry.bank_name, to_account)
+        self.assertTrue(entry.is_gst)
+        self.assertEqual(entry.from_account, from_account)
+        self.assertEqual(entry.to_account, to_account)
+
+
 class InvoiceCancelReversesJournalEntryTests(_TestCase):
 
     def setUp(self):

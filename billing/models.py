@@ -697,6 +697,36 @@ class JournalEntry(DocStatusMixin, models.Model):
     reference            = models.CharField(max_length=200, blank=True)
     is_vehicle_purchase = models.BooleanField(default=False, verbose_name='Vehicle Purchase')
     company_gstin       = models.CharField(max_length=20, blank=True, verbose_name='Company GSTIN')
+    # Tier 9b main-nav findings: reference's 'Ledger Creation' header fields --
+    # ledger_name/voucher_type are mandatory Links to masters already built in
+    # an earlier tier (LedgerNameList/VoucherTypeMaster) but never wired here.
+    ledger_name         = models.ForeignKey('masters.LedgerNameList', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    voucher_type        = models.ForeignKey('masters.VoucherTypeMaster', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    supplier            = models.ForeignKey(
+        'masters.Supplier', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+        help_text="Reference: shown when voucher_type == 'Purchase Invoice'.",
+    )
+    customer            = models.ForeignKey(
+        'customers.Customer', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+        help_text="Reference: shown when voucher_type == 'Sales Invoice'.",
+    )
+    voucher_name        = models.CharField(max_length=100, blank=True, help_text='Reference: linked Purchase Invoice name.')
+    voucher_name_sales  = models.CharField(max_length=100, blank=True, verbose_name='Voucher Name (Sales)', help_text='Reference: linked Sales Invoice name.')
+    payment_mode        = models.CharField(
+        max_length=10, choices=[('cash', 'Cash'), ('bank', 'Bank')], blank=True,
+    )
+    bank_name           = models.ForeignKey(
+        'masters.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='+', verbose_name='To Account',
+    )
+    is_gst              = models.BooleanField(default=False, verbose_name='Is GST')
+    from_account        = models.ForeignKey(
+        'masters.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+        help_text="Reference: shown once approve is checked.",
+    )
+    to_account          = models.ForeignKey(
+        'masters.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+        help_text="Reference: shown once approve is checked.",
+    )
     reference_doctype   = models.CharField(max_length=100, blank=True)
     reference_docname   = models.CharField(max_length=100, blank=True)
     reference_number    = models.CharField(max_length=100, blank=True)

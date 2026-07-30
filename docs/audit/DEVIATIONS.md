@@ -417,3 +417,30 @@ tools) by grep and confirmed those are genuinely absent, not further mapping mis
   `INSPAY-{pk}`). `company` remains genuinely `Missing`, consistent with the established
   no-multi-company pattern. See `service/models.py` (`InspayCreation`/`InspayCreationItem`),
   `service/migrations/0028_...py`, `service/tests.py::InspayCreationTests`.
+
+- [x] **Ledger Creation — 11 real header fields fixed on billing.JournalEntry; 2 stale CSV rows
+  corrected (approve/amended_from had already been fixed in an earlier tier but the matrix wasn't
+  updated)** — `reference_erp_spec/14_Receipts.md:694-722` shows the reference's mandatory
+  `ledger_name`/`voucher_type` fields are Links to `Ledger Name List`/`Voucher Type Master` — both
+  already exist as `masters.LedgerNameList`/`masters.VoucherTypeMaster` (built in an earlier Tier
+  9 pass) but had never been wired onto `JournalEntry`. Fixed by adding `ledger_name`/
+  `voucher_type` FKs, plus `supplier`/`customer` (conditional on voucher_type, FKs to the existing
+  `masters.Supplier`/`customers.Customer`), `voucher_name`/`voucher_name_sales` (linked
+  PI/SI document-name snapshots for the reference's print-format button logic), `payment_mode`
+  (Cash/Bank choice, matching the reference's simple Select rather than a `ModeOfPayment` Link),
+  `bank_name` (labelled "To Account" in the reference, FK to `masters.Account`), `is_gst`, and
+  `from_account`/`to_account` (FKs to `masters.Account`, shown once `approve` is checked in the
+  reference) — all additive, 7 pre-existing dev-DB rows confirmed intact.
+  While re-checking this doctype, found `approve` and `amended_from` were **already Match**
+  (`approve` and `DocStatusMixin` were added to `JournalEntry` in an earlier Deviations fix pass —
+  see the "Ledger Creation approval gate + docstatus lifecycle" item above) but the Tier 9b
+  automated-pass CSV rows still showed `Missing`, since that fix predated this doctype's automated
+  mapping — a stale-evidence correction, not a new capability.
+  `naming_series` (auto PK, cosmetic) and `amount`/`voucher_amount_split_up`
+  (`JournalEntryLine` is Django's more general line-item breakdown, already recorded as
+  Deliberate-difference) were unchanged from the prior pass. `gst` (Link to Item Tax Template)
+  remains genuinely `Missing` — no Item Tax Template master exists in this codebase; GST is
+  already handled via the centralized `split_gst()` function elsewhere, and building a whole new
+  tax-template system for one field would be disproportionate — documented, not built. See
+  `billing/models.py` (`JournalEntry`), `billing/migrations/0030_...py`,
+  `billing/tests.py::JournalEntryTier9bFieldsTests`.
