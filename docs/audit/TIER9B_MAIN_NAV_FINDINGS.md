@@ -317,31 +317,41 @@ intact. Scoped to model-level parity only — no new submit/cancel UI, matching 
 new-doctype fix in this pass. `company` remains genuinely Missing. See `docs/audit/DEVIATIONS.md`
 for full detail.
 
+## Round 12 — Labor Charges Alteration (2026-07-30)
+
+`reference_erp_spec/24_Creation.md:6812-6837` shows `service.LaborChargesAlteration` was missing
+`date`/`date_time`, the amount rollups (`spares_total_amount`/`labour_total_amount`/
+`outwork_total_amount`/`discount`/`updated_total`, same non-auto-computed pattern already
+established for `FinalInspection`/`OutworkEntryReturn`), and a whole `labor_charge_removes` child
+table (a distinct "removed lines" log, same pattern as
+`spares.SparesIssueAlterationDeletedItem`). Built `service.LaborChargeRemove`. 8 real fields
+fixed, 1 pre-existing dev-DB row confirmed intact. See `docs/audit/DEVIATIONS.md` for full detail.
+
 ## Final coverage after all rounds
 
 | Status | Count |
 |---|---|
-| Match | 848 |
-| Deviation | 101 |
-| Missing | 784 |
+| Match | 849 |
+| Deviation | 104 |
+| Missing | 772 |
 | N/A | 493 |
-| Fixed | 237 |
+| Fixed | 245 |
 | Deliberate-difference | 13 |
 | Blank (truly unwalked) | 3,104 |
 
-2,476 of 5,580 total rows are now evidence-checked. **25 of the 87 Tier 9b main-nav doctypes** have been
+2,476 of 5,580 total rows are now evidence-checked. **26 of the 87 Tier 9b main-nav doctypes** have been
 individually hand-verified (not just automated-matcher baseline): New Vehicle Delivery Note, Vehicle
 Fittings, Service Invoice, Insurance Claim, Insurance Estimation Master, Used Vehicle Job Card,
 Used Vehicle Spares Issue, Spares Issue Alteration, Exchange Vehicle Master, Exchange Vehicle Dealer,
 Final Inspection, Service Spares Warranty, Sales Enquiry Form, Supplier Payment, Regpay Creation,
 Fuel Slip, Fuel Voucher Master, Fuel Supplier Payment, Fuel Fill Purpose, Add New Spares,
-Outwork Entry Return, Inspay Creation, Ledger Creation, Sales Finance, plus the 18-doctype
-branch-field sweep above.
+Outwork Entry Return, Inspay Creation, Ledger Creation, Sales Finance, Labor Charges Alteration,
+plus the 18-doctype branch-field sweep above.
 
 ## What's still open after this pass
 
-The automated `Missing` rows for the other **~62 doctypes** (87 total minus the 25 hand-verified above)
+The automated `Missing` rows for the other **~61 doctypes** (87 total minus the 26 hand-verified above)
 are a real triage baseline (grep-verified: "no field by this name exists"), not yet individually
-human-reviewed for the "transitively available vs. genuinely absent" nuance the 25 verified doctypes got.
+human-reviewed for the "transitively available vs. genuinely absent" nuance the 26 verified doctypes got.
 This is the honest boundary of this pass — continuing the same manual-verification discipline
-doctype-by-doctype on the remaining ~62 is the natural next unit of work if this audit continues.
+doctype-by-doctype on the remaining ~61 is the natural next unit of work if this audit continues.

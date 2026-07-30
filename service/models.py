@@ -1330,10 +1330,17 @@ class OutworkReturnSpareItem(models.Model):
 class LaborChargesAlteration(DocStatusMixin, models.Model):
     job_card      = models.ForeignKey(JobCard, on_delete=models.PROTECT, related_name='labor_alterations')
     branch        = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    entry_date    = models.DateField(null=True, blank=True, verbose_name='Date')
+    date_time     = models.CharField(max_length=100, blank=True, verbose_name='Date Time')
     labours_name  = models.ForeignKey(
         'masters.Supplier', on_delete=models.SET_NULL, null=True, blank=True,
         related_name='labor_alterations', verbose_name='Labour Name (Spares Used Mechanic)'
     )
+    spares_total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    labour_total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    outwork_total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    discount      = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    updated_total = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
     created_at    = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -1377,6 +1384,24 @@ class LaborSpareItem(models.Model):
 
     def __str__(self):
         return f"{self.item} x {self.quantity}"
+
+
+class LaborChargeRemove(models.Model):
+    """Reference's 'Labor Charge Removes' child table -- tracks labor-work
+    lines removed from the alteration during editing, a genuinely distinct
+    concept from the live labor_details table (same pattern as
+    spares.SparesIssueAlterationDeletedItem, not a Frappe modeling
+    artifact)."""
+    alteration = models.ForeignKey(LaborChargesAlteration, on_delete=models.CASCADE, related_name='labor_charge_removes')
+    labor_name = models.ForeignKey('masters.LabourWork', on_delete=models.PROTECT, verbose_name='Labor Work')
+    quantity   = models.DecimalField(max_digits=10, decimal_places=2, default=1, blank=True)
+    amount     = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+
+    class Meta:
+        verbose_name_plural = 'Labor Charge Removes'
+
+    def __str__(self):
+        return f"{self.alteration} | removed {self.labor_name}"
 
 
 # ---------------------------------------------------------------------------

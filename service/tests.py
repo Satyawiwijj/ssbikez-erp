@@ -789,3 +789,36 @@ class InspayCreationTests(TestCase):
         self.assertEqual(inspay.docstatus, inspay.DocStatus.DRAFT)
         self.assertEqual(inspay.items.count(), 1)
         self.assertEqual(inspay.items.first().sales_order, order)
+
+
+class LaborChargesAlterationTier9bFieldsTests(TestCase):
+    """Tier 9b main-nav findings: Labor Charges Alteration's real field gaps
+    against service.LaborChargesAlteration (reference_erp_spec/24_Creation.md:
+    6812-6837, docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)."""
+
+    def test_new_fields_round_trip(self):
+        from masters.models import LabourWork
+        from service.models import LaborChargeRemove, LaborChargesAlteration
+
+        advisor = User.objects.create_user(username='lca9b_advisor', email='lca9badvisor@example.com', password='Test-Pass-123!')
+        job_card = _make_job_card(advisor, suffix='LCA9B')
+
+        alteration = LaborChargesAlteration.objects.create(
+            job_card=job_card, entry_date='2026-08-01', date_time='2026-08-01 10:30:00',
+            spares_total_amount=Decimal('400'), labour_total_amount=Decimal('250'),
+            outwork_total_amount=Decimal('100'), discount=Decimal('50'), updated_total=Decimal('700'),
+        )
+        alteration.refresh_from_db()
+        self.assertEqual(alteration.date_time, '2026-08-01 10:30:00')
+        self.assertEqual(alteration.spares_total_amount, Decimal('400'))
+        self.assertEqual(alteration.labour_total_amount, Decimal('250'))
+        self.assertEqual(alteration.outwork_total_amount, Decimal('100'))
+        self.assertEqual(alteration.discount, Decimal('50'))
+        self.assertEqual(alteration.updated_total, Decimal('700'))
+
+        labor_work = LabourWork.objects.create(code='LCA9B-01', name='Engine Overhaul')
+        removed = LaborChargeRemove.objects.create(
+            alteration=alteration, labor_name=labor_work, quantity=Decimal('1'), amount=Decimal('300'),
+        )
+        self.assertEqual(alteration.labor_charge_removes.count(), 1)
+        self.assertEqual(removed.labor_name, labor_work)

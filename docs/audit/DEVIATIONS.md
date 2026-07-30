@@ -465,3 +465,19 @@ tools) by grep and confirmed those are genuinely absent, not further mapping mis
   (`__str__` already renders `LOAN-{pk}`). `company` remains genuinely `Missing`, consistent with
   the established no-multi-company pattern. See `billing/models.py` (`FinanceLoan`),
   `billing/migrations/0031_...py`, `billing/tests.py::FinanceLoanTier9bFieldsTests`.
+
+- [x] **Labor Charges Alteration — 8 real fields fixed, including a new "Labor Charge Removes"
+  child table** — `reference_erp_spec/24_Creation.md:6812-6837` shows `service.LaborChargesAlteration`
+  was missing `date`/`date_time` (two distinct fields, not a duplicate), the amount rollups
+  (`spares_total_amount`/`labour_total_amount`/`outwork_total_amount`/`discount`/`updated_total`,
+  same non-auto-computed plain-field pattern already established for `FinalInspection`/
+  `OutworkEntryReturn`), and a whole `labor_charge_removes` child table tracking labor-work lines
+  removed during editing — a genuinely distinct concept from the live `labor_details` table, same
+  pattern as `spares.SparesIssueAlterationDeletedItem`. Built `service.LaborChargeRemove`
+  (FK to the existing `masters.LabourWork`). All additive, 1 pre-existing dev-DB row confirmed
+  intact. `job_card_no` was a matcher false negative (→`job_card`). `register_number`/
+  `vehicle_code`/`naming_series` recorded as `Deviation` (transitively available or already
+  covered by `__str__`). `company` remains genuinely `Missing`. `LaborChargesAlterationForm`'s
+  explicit `Meta.fields` tuple meant no existing form/view code needed touching. See
+  `service/models.py` (`LaborChargesAlteration`/`LaborChargeRemove`),
+  `service/migrations/0029_...py`, `service/tests.py::LaborChargesAlterationTier9bFieldsTests`.
