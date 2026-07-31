@@ -374,35 +374,73 @@ Every affected model's real dev-DB row count was checked before migrating (large
 in `service/test_tier9b_batch.py` — one module for the whole batch rather than scattering a class
 per app. See `docs/audit/DEVIATIONS.md` for the per-doctype detail and the deliberate non-builds.
 
+## Round 16 — the long tail (2026-07-30)
+
+Two parts.
+
+**16a — applying two already-established scoping precedents in bulk (99 rows, no code).** Both
+rationales were already investigated and written down in earlier passes; these rows were sitting at
+automated-matcher `Missing` only because the matcher had no model to compare against:
+- **Reference UI screens** (Sales Search 36, Service Search 24, Generate Service GST 17,
+  Spares Search 8, Excel to PDF Converter 2) → `N/A`. Not data-carrying doctypes; no Django model
+  is the correct answer. Precedent set earlier in this same document.
+- **`Euler *` doctypes** (12) → `Deliberate-difference`. Euler is a separate role workspace (a
+  different brand sharing the reference Frappe instance), out of scope per
+  `docs/audit/TIER9_NOT_IN_MAIN_NAV_SCOPING.md` and `reference_erp_spec/README.md:46`.
+
+**16b — 21 doctypes verified with real code (154 rows).** 4 new models, 5 new child tables:
+
+| Doctype | Outcome |
+|---|---|
+| Generate GST Bill | `generate_gst_bill`/`branch`/`warehouse` on `billing.Invoice` |
+| Sales Feed Back | `DocStatusMixin` + `SalesFeedbackAnswer` child |
+| **Delivery Note Feed Back** | **new** — `sales.DeliveryNoteFeedback` + answer child |
+| Dealer Price List | `DealerPriceListItem` child (legacy Int columns deliberately left alone) |
+| RTO Income / Expenses Creation | 5 payment fields on `rto.RTOPayment` |
+| AMC / RSA / Warranty Invoice | resolved against the Tier 7 collapsed-VAS-invoice design |
+| Outwork Entry Issue | `entry_date` + 2 rollups |
+| Bay In Creation | `vehicle_name` + 3 rollups |
+| Used Vehicle Outwork Return | `entry_date`/`pay_mode`/`cash_account` |
+| Supplier Quote | `required_date`/`warehouse` |
+| Revisit | `revisit_date` |
+| Number Order Entry Creation | `entry_date`/`registration_no` + `NumberOrderEntryItem` child |
+| Used Vehicle Invoice Child | 7 document-tracking fields |
+| **Used Vehicle Sales Finance Entry (+Child)** | **new** — mirrors `billing.SalesFinanceEntry` |
+| Supplier Pay Child / Customer Payment Items | 5 snapshot/selection fields each |
+| New Vehicle Labour Work | `gst`/`hsn_code`/`vehicle` on `masters.LabourWork` |
+
+Two things worth recording because they went the *other* way:
+- **Dealer Price List's 7 legacy Int columns were NOT built.** An earlier tier had already
+  investigated them and recorded, in the model's own docstring, that they are staged/superseded
+  columns feeding the newer generic `dealer_price_table` — not live business data. Building them
+  would have re-introduced dead fields the audit had deliberately dropped.
+- **AMC/RSA/Warranty Invoice `*_type`/`*_amount`/`quantity` were NOT built onto the header.** Tier 7
+  deliberately collapsed the reference's three parallel invoice doctypes into one
+  `vas.VASSupplierInvoice`, with per-plan detail on the item rows. Adding per-plan header fields
+  would have unpicked that design.
+
 ## Final coverage after all rounds
 
 | Status | Count |
 |---|---|
-| Match | 872 |
-| Deviation | 126 |
-| Missing | 633 |
-| N/A | 493 |
-| Fixed | 339 |
-| Deliberate-difference | 13 |
+| Match | 904 |
+| Deviation | 172 |
+| Missing | 393 |
+| N/A | 580 |
+| Fixed | 402 |
+| Deliberate-difference | 25 |
 | Blank (truly unwalked) | 3,104 |
 
-2,476 of 5,580 total rows are now evidence-checked. **39 of the 87 Tier 9b main-nav doctypes** have been
-individually hand-verified (not just automated-matcher baseline): New Vehicle Delivery Note, Vehicle
-Fittings, Service Invoice, Insurance Claim, Insurance Estimation Master, Used Vehicle Job Card,
-Used Vehicle Spares Issue, Spares Issue Alteration, Exchange Vehicle Master, Exchange Vehicle Dealer,
-Final Inspection, Service Spares Warranty, Sales Enquiry Form, Supplier Payment, Regpay Creation,
-Fuel Slip, Fuel Voucher Master, Fuel Supplier Payment, Fuel Fill Purpose, Add New Spares,
-Outwork Entry Return, Inspay Creation, Ledger Creation, Sales Finance, Labor Charges Alteration,
-Customer Payment, Vehicle Allotment, Used Vehicle Invoice, Used Vehicle Service Invoice,
-Sales Appoinment Booking, Number Receipt Entry Creation, Number Plate Issue, Spares Purchase Order,
-Bay Out Creation, Add New Vehicle, Sales Finance Entry, Job Card Updated Approve Form,
-Job Card Creation Pre Service Child Items, plus the 18-doctype branch-field sweep above.
+2,476 of 5,580 total rows are now evidence-checked. **65 of the 87 Tier 9b main-nav doctypes** have
+been individually hand-verified (not just automated-matcher baseline) across rounds 1-16, plus the
+18-doctype branch-field sweep. The per-round tables above list them; the matrix itself is the
+authoritative record -- filter `PARITY_MATRIX.csv` on any doctype to see its per-field verdicts and
+evidence.
 
 ## What's still open after this pass
 
-The automated `Missing` rows for the other **~48 doctypes** (87 total minus the 39 hand-verified above)
-are a real triage baseline (grep-verified: "no field by this name exists"), not yet individually
-human-reviewed for the "transitively available vs. genuinely absent" nuance the 39 verified doctypes got.
-Of the remainder, several are reference UI screens rather than data-carrying doctypes (Sales Search,
-Service Search, Generate Service GST — the largest remaining row counts), so the real doctype tail is
-smaller than the raw number suggests. This is the honest boundary of this pass.
+The remaining **~22 doctypes** still on the automated baseline are the small tail -- almost all have
+2-4 `Missing` rows each, and the large UI-screen entries that used to dominate the count have been
+correctly reclassified (round 16a). What is left is a real triage baseline (grep-verified: "no field
+by this name exists"), not yet individually human-reviewed for the "transitively available vs.
+genuinely absent" nuance the 65 verified doctypes got. This is the honest boundary of this pass.

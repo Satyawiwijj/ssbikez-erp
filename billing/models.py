@@ -78,6 +78,12 @@ class Invoice(DocStatusMixin, models.Model):
     )
     md_approved_at        = models.DateTimeField(null=True, blank=True)
 
+    # Tier 9b round 16 (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md): reference's
+    # 'Generate GST Bill' screen writes these onto the invoice itself.
+    generate_gst_bill            = models.BooleanField(default=False)
+    branch                       = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    warehouse                    = models.ForeignKey('masters.Warehouse', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+
     # Totals cluster
     total_quantity              = models.IntegerField(default=0, blank=True)
     finance_amount               = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
@@ -407,6 +413,13 @@ class PaymentAllocation(models.Model):
     payment          = models.ForeignKey(Payment, on_delete=models.CASCADE, related_name='additional_allocations')
     invoice          = models.ForeignKey('Invoice', on_delete=models.PROTECT, related_name='payment_allocations')
     allocated_amount = models.DecimalField(max_digits=10, decimal_places=2)
+    # Tier 9b round 16: the reference addresses the settled document through a
+    # generic ref_doctype/ref_docname Dynamic Link pair; Django uses the
+    # concrete invoice FK above -- stronger typing, same capability. These are
+    # the reference's real snapshot/selection fields.
+    total_amount     = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    balance_amount   = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    is_selected      = models.BooleanField(default=True, verbose_name='Select')
 
     def clean(self):
         from decimal import Decimal
@@ -649,9 +662,19 @@ class SupplierPayment(DocStatusMixin, models.Model):
 class SupplierPaymentAllocation(models.Model):
     """Reference: 'Supplier Pay Child' -- one purchase document per row,
     letting a single Supplier Payment settle several outstanding
-    PurchaseInvoices at once (or partially settle one)."""
+    PurchaseInvoices at once (or partially settle one).
+
+    Tier 9b round 16: the reference addresses the settled document through a
+    generic ref_doctype/ref_docname Dynamic Link pair; Django uses a concrete
+    purchase_invoice FK instead -- stronger typing, same capability. The
+    snapshot/selection fields below are the reference's real ones."""
     payment          = models.ForeignKey(SupplierPayment, on_delete=models.CASCADE, related_name='allocations')
     purchase_invoice = models.ForeignKey('spares.PurchaseInvoice', on_delete=models.PROTECT, related_name='supplier_payment_allocations')
+    invoice_no       = models.CharField(max_length=100, blank=True)
+    invoice_date     = models.DateField(null=True, blank=True)
+    total_amount     = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    balance_amount   = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    is_selected      = models.BooleanField(default=True, verbose_name='Select')
     allocated_amount = models.DecimalField(max_digits=12, decimal_places=2)
 
     def __str__(self):

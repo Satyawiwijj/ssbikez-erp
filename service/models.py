@@ -719,6 +719,7 @@ class JobCardRevisit(models.Model):
     job_card          = models.OneToOneField(
         JobCard, on_delete=models.CASCADE, related_name='revisit'
     )
+    revisit_date      = models.DateField(null=True, blank=True, verbose_name='Date')
     next_service_km   = models.IntegerField(help_text="Odometer reading for next service")
     next_service_days = models.IntegerField(help_text="Days until next service")
     next_service_date = models.DateField(null=True, blank=True)
@@ -1118,6 +1119,10 @@ class BayInCreation(DocStatusMixin, models.Model):
         related_name='bay_in_entries', help_text='Filtered to supplier_group=Labor'
     )
     vehicle_code = models.CharField(max_length=100, blank=True)
+    vehicle_name = models.CharField(max_length=200, blank=True)
+    spares_total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    labour_total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    outwork_total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
     register_no  = models.CharField(max_length=50, blank=True)
     date_time    = models.DateTimeField()
     created_at   = models.DateTimeField(auto_now_add=True)
@@ -1197,6 +1202,9 @@ class OutworkEntryIssue(DocStatusMixin, models.Model):
         NO  = 'no',  'No'
 
     job_card    = models.ForeignKey(JobCard, on_delete=models.PROTECT, related_name='outwork_issues')
+    entry_date  = models.DateField(null=True, blank=True, verbose_name='Date')
+    spares_total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    labour_total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
     branch      = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     vendor_name = models.ForeignKey('masters.Supplier', on_delete=models.PROTECT, related_name='outwork_issues')
     godown      = models.ForeignKey('masters.Warehouse', on_delete=models.SET_NULL, null=True, blank=True, related_name='outwork_issues')

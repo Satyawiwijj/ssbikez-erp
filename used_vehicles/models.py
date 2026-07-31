@@ -380,6 +380,15 @@ class UsedVehiclePurchaseItem(models.Model):
     chassis_no      = models.CharField(max_length=100, blank=True)
     engine_no       = models.CharField(max_length=100, blank=True)
     color           = models.ForeignKey(UsedVehicleColor, on_delete=models.SET_NULL, null=True, blank=True)
+    # Tier 9b round 16: reference marks these document-tracking fields
+    # mandatory on this child row (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md).
+    year            = models.CharField(max_length=10, blank=True)
+    rc_book_number  = models.CharField(max_length=100, blank=True)
+    to_received     = models.CharField(max_length=5, blank=True, choices=[('yes', 'Yes'), ('no', 'No')])
+    noc             = models.CharField(max_length=5, blank=True, choices=[('yes', 'Yes'), ('no', 'No')])
+    insurance       = models.CharField(max_length=5, blank=True, choices=[('yes', 'Yes'), ('no', 'No')])
+    uom             = models.CharField(max_length=20, default='Nos', blank=True)
+    challan_amount  = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
     quantity        = models.DecimalField(max_digits=10, decimal_places=2, default=1, blank=True)
     rate            = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
     amount          = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
@@ -1138,6 +1147,9 @@ class UsedVehicleOutworkEntryReturn(DocStatusMixin, models.Model):
         CASH       = 'cash',       'Cash'
 
     outwork_issue  = models.ForeignKey(UsedVehicleOutworkEntryIssue, on_delete=models.PROTECT, related_name='returns')
+    entry_date     = models.DateField(null=True, blank=True, verbose_name='Date')
+    pay_mode       = models.ForeignKey('masters.ModeOfPayment', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    cash_account   = models.ForeignKey('masters.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='+', verbose_name='From Account')
     job_card       = models.ForeignKey(UsedVehicleJobCard, on_delete=models.PROTECT, related_name='outwork_returns')
     branch         = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     rework         = models.BooleanField(default=False)
@@ -1824,3 +1836,46 @@ class VehicleTransferMaster(DocStatusMixin, models.Model):
 # validator enforcing exactly one is set, and is fully wired into real
 # views/forms (spares/views.py, spares/forms.py) -- not a dangling field.
 # See docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for the correction record.
+
+
+class UsedVehicleSalesFinanceEntry(DocStatusMixin, models.Model):
+    """Reference: 'Used Vehicle Sales Finance Entry' -- the payment-receipt
+    sibling of Used Vehicle Sales Finance (UsedVehicleFinanceLoan), mirroring
+    billing.SalesFinanceEntry on the new-vehicle side. Tier 9b round 16."""
+    class PaymentEntry(models.TextChoices):
+        CASH = 'cash', 'Cash'
+        BANK = 'bank', 'Bank'
+
+    entry_date     = models.DateField(null=True, blank=True, verbose_name='Date')
+    bank_name      = models.ForeignKey(
+        'masters.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    payment_entry  = models.CharField(max_length=10, choices=PaymentEntry.choices, blank=True)
+    reference_no   = models.CharField(max_length=100, blank=True)
+    reference_date = models.DateField(null=True, blank=True)
+    total_amount   = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    created_at     = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"UVSFE-{self.pk}"
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name_plural = 'Used Vehicle Sales Finance Entries'
+
+
+class UsedVehicleSalesFinanceEntryItem(models.Model):
+    """Reference's 'sales_finance_entry' child table -- one approved
+    UsedVehicleFinanceLoan per row within a disbursement batch."""
+    entry        = models.ForeignKey(UsedVehicleSalesFinanceEntry, on_delete=models.CASCADE, related_name='items')
+    finance_loan = models.ForeignKey(UsedVehicleFinanceLoan, on_delete=models.PROTECT, related_name='finance_entries')
+    customer     = models.ForeignKey(
+        'customers.Customer', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    amount       = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+
+    def __str__(self):
+        return f"{self.entry} | {self.finance_loan}"
+
+    class Meta:
+        verbose_name_plural = 'Used Vehicle Sales Finance Entry Items'

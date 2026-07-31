@@ -262,6 +262,10 @@ class LabourWork(models.Model):
     code = models.CharField(max_length=50, unique=True)
     name = models.CharField(max_length=200)
     standard_rate = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    # Tier 9b round 16 (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
+    gst = models.DecimalField(max_digits=5, decimal_places=2, default=0, blank=True)
+    hsn_code = models.CharField(max_length=20, blank=True)
+    vehicle = models.CharField(max_length=200, blank=True)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -1540,3 +1544,19 @@ class JobCardParentCondition(models.Model):
 
     def __str__(self):
         return f"{self.topic} — {self.condition_text}"
+
+
+class DealerPriceListItem(models.Model):
+    """Reference's 'dealer_price_table' child on Dealer Price List -- the
+    live per-component price breakdown that superseded the doctype's hidden
+    legacy Int columns (see DealerPriceList's docstring for why those are
+    deliberately not modelled). Tier 9b round 16."""
+    price_list  = models.ForeignKey(DealerPriceList, on_delete=models.CASCADE, related_name='dealer_price_table')
+    component   = models.CharField(max_length=100, verbose_name='Type')
+    amount      = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+
+    def __str__(self):
+        return f"{self.price_list} | {self.component} — Rs.{self.amount}"
+
+    class Meta:
+        verbose_name_plural = 'Dealer Price List Items'

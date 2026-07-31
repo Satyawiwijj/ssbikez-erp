@@ -347,6 +347,11 @@ class RTOPayment(DocStatusMixin, models.Model):
         PAID   = 'paid',   'Paid'
 
     direction      = models.CharField(max_length=10, choices=Direction.choices)
+    entry_date     = models.DateField(null=True, blank=True, verbose_name='Date')
+    branch         = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    invoice_no     = models.CharField(max_length=100, blank=True)
+    pay_mode       = models.ForeignKey('masters.ModeOfPayment', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    pending_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
     pay_type       = models.CharField(max_length=10, choices=PayType.choices, blank=True)
     cash_account   = models.CharField(max_length=200, blank=True)
     bank_name      = models.CharField(max_length=200, blank=True)
@@ -463,6 +468,8 @@ class NumberOrderEntryCreation(DocStatusMixin, models.Model):
     agent            = models.ForeignKey('masters.Supplier', on_delete=models.PROTECT, related_name='number_order_entries')
     branch           = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     registration_area = models.ForeignKey(RegistrationArea, on_delete=models.SET_NULL, null=True, blank=True, related_name='number_order_entries')
+    entry_date       = models.DateField(null=True, blank=True, verbose_name='Date')
+    registration_no  = models.ForeignKey('rto.RegistrationNoCreation', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     application_type = models.CharField(max_length=20, default='NB')
     chassis_no       = models.CharField(max_length=100, blank=True)
     engine_no        = models.CharField(max_length=100, blank=True)
@@ -660,3 +667,19 @@ class RCBookIssueItem(models.Model):
 
     class Meta:
         verbose_name_plural = 'RC Book Issue Items'
+
+
+class NumberOrderEntryItem(models.Model):
+    """Reference's 'party' child table on Number Order Entry Creation -- one
+    vehicle/customer per row within a single order batch, same header+child
+    shape as NumberReceiptEntryItem. Tier 9b round 16."""
+    order_entry = models.ForeignKey(NumberOrderEntryCreation, on_delete=models.CASCADE, related_name='items')
+    sales_order = models.ForeignKey('sales.VehicleSalesOrder', on_delete=models.PROTECT, related_name='number_order_items')
+    party_name  = models.CharField(max_length=200, blank=True)
+    chassis_no  = models.CharField(max_length=100, blank=True)
+
+    def __str__(self):
+        return f"{self.order_entry} | {self.sales_order}"
+
+    class Meta:
+        verbose_name_plural = 'Number Order Entry Items'

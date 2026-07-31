@@ -331,7 +331,7 @@ class SalesAppointment(DocStatusMixin, models.Model):
 # SalesFeedback
 # ---------------------------------------------------------------------------
 
-class SalesFeedback(models.Model):
+class SalesFeedback(DocStatusMixin, models.Model):
     enquiry            = models.ForeignKey(
         SalesEnquiry,
         on_delete=models.CASCADE,
@@ -1704,3 +1704,63 @@ class VehicleFittingsItem(models.Model):
 
     def __str__(self):
         return f"{self.item_name} x{self.quantity}"
+
+
+class SalesFeedbackAnswer(models.Model):
+    """Reference's 'feed_backs' child table on Sales Feed Back -- one answered
+    question per row, against the existing masters.SalesFeedbackQuestionMaster
+    catalog. Tier 9b round 16."""
+    feedback = models.ForeignKey(SalesFeedback, on_delete=models.CASCADE, related_name='feed_backs')
+    question = models.ForeignKey(
+        'masters.SalesFeedbackQuestionMaster', on_delete=models.PROTECT, related_name='+',
+    )
+    answer   = models.CharField(max_length=200, blank=True)
+    remarks  = models.TextField(blank=True)
+
+    def __str__(self):
+        return f"{self.feedback} | {self.question}"
+
+    class Meta:
+        verbose_name_plural = 'Sales Feedback Answers'
+
+
+class DeliveryNoteFeedback(DocStatusMixin, models.Model):
+    """Reference: 'Delivery Note Feed Back' -- post-delivery customer feedback
+    against a New Vehicle Delivery Note, using the existing
+    masters.DeliveryNoteFeedbackQuestion catalog. Tier 9b round 16."""
+    delivery     = models.ForeignKey(
+        VehicleDelivery, on_delete=models.PROTECT, related_name='feedbacks', null=True, blank=True,
+    )
+    order_form   = models.ForeignKey(
+        'masters.OrderFormSeries', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='+', verbose_name='Order Form ID',
+    )
+    customer     = models.ForeignKey(
+        'customers.Customer', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    vehicle_code = models.CharField(max_length=50, blank=True)
+    vehicle_name = models.CharField(max_length=200, blank=True)
+    created_at   = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"DNFB-{self.pk} | {self.customer or '-'}"
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name_plural = 'Delivery Note Feedbacks'
+
+
+class DeliveryNoteFeedbackAnswer(models.Model):
+    """Reference's 'feed_backs' child on Delivery Note Feed Back."""
+    feedback = models.ForeignKey(DeliveryNoteFeedback, on_delete=models.CASCADE, related_name='feed_backs')
+    question = models.ForeignKey(
+        'masters.DeliveryNoteFeedbackQuestion', on_delete=models.PROTECT, related_name='+',
+    )
+    answer   = models.CharField(max_length=200, blank=True)
+    remarks  = models.TextField(blank=True)
+
+    def __str__(self):
+        return f"{self.feedback} | {self.question}"
+
+    class Meta:
+        verbose_name_plural = 'Delivery Note Feedback Answers'

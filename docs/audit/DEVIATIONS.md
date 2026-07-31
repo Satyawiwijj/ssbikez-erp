@@ -572,3 +572,43 @@ tools) by grep and confirmed those are genuinely absent, not further mapping mis
     none ticked.
   - `company` remains genuinely `Missing` on 5 of the 11, consistent with the no-multi-company
     pattern established throughout this audit. `naming_series` recorded as `Deviation` throughout.
+
+- [x] **Round 16 batch — the long tail: 99 rows closed by applying existing scoping precedents,
+  plus 21 doctypes verified with real code (154 rows)** (2026-07-30). Tests:
+  `service/test_tier9b_batch16.py`. All migrations additive; full suite verified green.
+
+  **16a — two precedents applied in bulk, no code.** Both rationales were already investigated and
+  written down in earlier passes; these rows sat at automated-matcher `Missing` only because the
+  matcher had no model to compare against:
+  - Reference **UI screens** (Sales Search, Service Search, Generate Service GST, Spares Search,
+    Excel to PDF Converter — 87 rows) reclassified to `N/A`. Not data-carrying doctypes.
+  - **`Euler *`** doctypes (12 rows) reclassified to `Deliberate-difference` — a separate role
+    workspace/brand sharing the reference Frappe instance, out of scope per
+    `docs/audit/TIER9_NOT_IN_MAIN_NAV_SCOPING.md`.
+
+  **16b — 21 doctypes with real code.** 4 new models, 5 new child tables:
+  `sales.DeliveryNoteFeedback` (+answer child) and `used_vehicles.UsedVehicleSalesFinanceEntry`
+  (+item child) are new doctypes; `SalesFeedbackAnswer`, `DealerPriceListItem` and
+  `NumberOrderEntryItem` are new child tables on existing models. Field additions across
+  `billing.Invoice` (Generate GST Bill), `rto.RTOPayment` (RTO Income/Expenses Creation),
+  `service.OutworkEntryIssue`/`BayInCreation`/`JobCardRevisit`, `spares.SupplierQuote`,
+  `rto.NumberOrderEntryCreation`, `used_vehicles.UsedVehicleOutworkEntryReturn`/
+  `UsedVehiclePurchaseItem`, `masters.LabourWork`, and the two payment-allocation child tables.
+  `sales.SalesFeedback` converted to `DocStatusMixin`.
+
+  **Two deliberate non-builds worth recording, because the evidence pointed away from building:**
+  - **Dealer Price List's 7 legacy Int columns** (`ltrt_amount`/`insurance_amount`/`pdi_amount`/
+    `other`/`discount`/`ex`/`pp`) were NOT added. An earlier tier had already investigated them and
+    recorded in `masters.DealerPriceList`'s own docstring that they are staged/superseded columns
+    feeding the newer generic `dealer_price_table`, not live business data. Building them would
+    have re-introduced dead fields this audit had deliberately dropped. Built the real
+    `dealer_price_table` child (`DealerPriceListItem`) instead.
+  - **AMC/RSA/Warranty Invoice's per-plan header fields** (`*_type`/`*_amount`/`quantity`) were NOT
+    added to `vas.VASSupplierInvoice`. Tier 7 deliberately collapsed the reference's three parallel
+    invoice doctypes into one shared model with per-plan detail on `VASSupplierInvoiceItem` rows;
+    adding per-plan header fields would have unpicked that design.
+
+  Still genuinely `Missing` and documented, not built: `company` throughout (no multi-company model,
+  the pattern held across this whole audit), and `gst_` on the three VAS invoices (a Link to an Item
+  Tax Template; no such master exists — GST is centralized via `billing.split_gst()`, the same open
+  gap already recorded for `Ledger Creation.gst`).
