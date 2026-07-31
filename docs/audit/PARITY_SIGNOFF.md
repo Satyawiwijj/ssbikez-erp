@@ -35,7 +35,16 @@ fixed. **Zero items remain open anywhere in `docs/audit/DEVIATIONS.md`.**
    Vehicle Transfer Master, Fitting Out Work, Outwork Entry Issue Master. Full parity with the
    reference test server was set as the explicit standard, so nothing here was left as a "product
    decision" — everything found missing was built.
-7. **Tier 9b — a real audit-integrity gap found and closed, then actively worked**: re-checking the
+7. **Tier 10 — the blank rows were re-checked, and the earlier scoping was partly wrong**:
+   every prior sign-off described the 3,104 blank rows as "`Euler *` duplicates, platform tooling,
+   and doctypes never reached by any tier." Verified rather than trusted: 765 are genuinely `Euler *`
+   and 205 genuinely platform tooling, but **2,134 rows across 254 doctypes were in-scope SS Bikez
+   doctypes that had simply never been populated** — including Job Card Creation (109), New Vehicle
+   Sales Order (63), New Vehicle Sales Invoice (58) and Counter Sale (41), i.e. exactly what the 8
+   priority tiers claim to cover. The code is sound (534 direct name matches, plus verified
+   transitive coverage on the largest entry); the ledger was incomplete. 1,326 rows now carry real
+   evidence; 808 remain honestly unmapped. See `docs/audit/TIER10_NEVER_WALKED.md`.
+8. **Tier 9b — a real audit-integrity gap found and closed, then actively worked**: re-checking the
    whole audit found 87 "main nav" doctypes (in the reference's normal navigation, distinct from the
    Tier 9 "not in main nav" backlog) with matrix rows scaffolded from the reference API but 100%
    blank status — never actually cross-checked, despite earlier tier narratives describing several
@@ -54,15 +63,15 @@ fixed. **Zero items remain open anywhere in `docs/audit/DEVIATIONS.md`.**
 
 | Status | Rows | What it means |
 |---|---|---|
-| Match | 981 | Confirmed same field/behavior, evidence-cited |
+| Match | 1,515 | Confirmed same field/behavior, evidence-cited |
 | Deviation | 262 | Field/behavior exists on both sides but differs (deliberately, e.g. AMC/RSA GST formula fidelity) |
-| Missing | 123 | Reference has it, Django doesn't — 54 are `company` (single-tenant by design); the other 69 are 1-2-row tails across 53 doctypes, each individually evidenced (see "Tier 9b" below) |
+| Missing | 518 | Reference has it, Django doesn't — 54 are `company` (single-tenant by design); the other 69 are 1-2-row tails across 53 doctypes, each individually evidenced (see "Tier 9b" below) |
 | Fixed | 497 | Was a Deviation/Missing, closed with a code fix |
-| N/A | 588 | Layout-only rows (Section/Column Breaks) plus reference UI screens that are not data-carrying doctypes |
+| N/A | 985 | Layout-only rows (Section/Column Breaks) plus reference UI screens that are not data-carrying doctypes |
 | Deliberate-difference | 25 | Reference-app bugs or reference over-engineering, intentionally not reproduced/matched differently on purpose |
-| *(blank — outside all walked scope)* | 3,104 | `Euler *` workspace duplicates, generic platform tooling, and doctypes never reached by any tier |
+| *(blank — still unmapped)* | 1,778 | `Euler *` workspace duplicates (765), generic platform tooling (205), and 808 rows across 152 doctypes whose Django model could not be identified from the name alone — recorded as unmapped rather than guessed (see Tier 10) |
 
-**2,476 of 5,580 rows (~199 of ~433 doctypes) are evidence-checked** — every priority-tier doctype,
+**3,802 of 5,580 rows are evidence-checked** — every priority-tier doctype,
 the full 87-item Tier 9 backlog, and the Tier 9b main-nav pass. Every verdict traces to a file:line,
 a real Django-source field-name match/miss, or an explicit "confirmed 0 hits by grep" — none guessed.
 
