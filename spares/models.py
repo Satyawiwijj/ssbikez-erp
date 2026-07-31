@@ -180,6 +180,12 @@ class PurchaseOrder(models.Model):
         'SparesPurchaseEstimationMaster', on_delete=models.SET_NULL, null=True, blank=True,
         related_name='purchase_orders', help_text='Only meaningful when Get Estimation is checked'
     )
+    # Tier 9b main-nav findings (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md):
+    # reference marks warehouse mandatory on the PO header.
+    warehouse = models.ForeignKey(
+        'masters.Warehouse', on_delete=models.SET_NULL, null=True, blank=True, related_name='purchase_orders',
+    )
+    remarks = models.TextField(blank=True)
     load_status = models.CharField(max_length=50, blank=True)
     total_quantity = models.DecimalField(max_digits=10, decimal_places=3, default=0)
     total_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)

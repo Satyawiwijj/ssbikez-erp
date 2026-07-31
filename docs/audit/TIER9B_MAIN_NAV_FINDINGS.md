@@ -350,31 +350,59 @@ existing `vehicle` FK, the same Deliberate-difference architecture already docum
 Vehicle`/`Vehicle Chasis Number Master` earlier in this audit; duplicating them would have been a
 real modeling mistake. See `docs/audit/DEVIATIONS.md` for full detail.
 
+## Round 15 — an 11-doctype batch (2026-07-30)
+
+With the pattern-recognition built up over the first 28 doctypes, per-doctype triage got fast
+enough to verify 11 in a single pass instead of one per round. **127 matrix rows closed**, 2 brand-new
+doctypes and 6 new child tables built, all in one migration set per app:
+
+| Doctype | Outcome |
+|---|---|
+| Used Vehicle Invoice | 11 financial/exchange fields + `UsedVehicleInvoiceAdvancePayment` child |
+| Used Vehicle Service Invoice | 5 snapshot fields; itemized child tables deliberately not duplicated |
+| Sales Appoinment Booking | `DocStatusMixin` conversion + 3 fields |
+| Number Receipt Entry Creation | 7 payment-execution fields + `NumberReceiptEntryItem` child |
+| Number Plate Issue | 5 fields + `NumberPlateIssueItem` child; resolves the earlier `branch` vs `transfer_to_branch` ambiguity |
+| Spares Purchase Order | `warehouse` + `remarks`; 7 matcher false negatives corrected |
+| Bay Out Creation | `vehicle_name`/`vehicle_number` + 4 amount rollups |
+| Add New Vehicle | 5 catalog fields + `BikeModelColor` / `BikeModelSpecialHelmet` children |
+| **Sales Finance Entry** | **new doctype** — `billing.SalesFinanceEntry` + item child |
+| **Job Card Updated Approve Form** | **new doctype** — `service.JobCardUpdateApproval` |
+| **Job Card Creation Pre Service Child Items** | **new doctype** — `service.JobCardPreServiceItem` |
+
+Every affected model's real dev-DB row count was checked before migrating (largest: 30). Tests live
+in `service/test_tier9b_batch.py` — one module for the whole batch rather than scattering a class
+per app. See `docs/audit/DEVIATIONS.md` for the per-doctype detail and the deliberate non-builds.
+
 ## Final coverage after all rounds
 
 | Status | Count |
 |---|---|
-| Match | 851 |
-| Deviation | 109 |
-| Missing | 755 |
+| Match | 872 |
+| Deviation | 126 |
+| Missing | 633 |
 | N/A | 493 |
-| Fixed | 255 |
+| Fixed | 339 |
 | Deliberate-difference | 13 |
 | Blank (truly unwalked) | 3,104 |
 
-2,476 of 5,580 total rows are now evidence-checked. **28 of the 87 Tier 9b main-nav doctypes** have been
+2,476 of 5,580 total rows are now evidence-checked. **39 of the 87 Tier 9b main-nav doctypes** have been
 individually hand-verified (not just automated-matcher baseline): New Vehicle Delivery Note, Vehicle
 Fittings, Service Invoice, Insurance Claim, Insurance Estimation Master, Used Vehicle Job Card,
 Used Vehicle Spares Issue, Spares Issue Alteration, Exchange Vehicle Master, Exchange Vehicle Dealer,
 Final Inspection, Service Spares Warranty, Sales Enquiry Form, Supplier Payment, Regpay Creation,
 Fuel Slip, Fuel Voucher Master, Fuel Supplier Payment, Fuel Fill Purpose, Add New Spares,
 Outwork Entry Return, Inspay Creation, Ledger Creation, Sales Finance, Labor Charges Alteration,
-Customer Payment, Vehicle Allotment, plus the 18-doctype branch-field sweep above.
+Customer Payment, Vehicle Allotment, Used Vehicle Invoice, Used Vehicle Service Invoice,
+Sales Appoinment Booking, Number Receipt Entry Creation, Number Plate Issue, Spares Purchase Order,
+Bay Out Creation, Add New Vehicle, Sales Finance Entry, Job Card Updated Approve Form,
+Job Card Creation Pre Service Child Items, plus the 18-doctype branch-field sweep above.
 
 ## What's still open after this pass
 
-The automated `Missing` rows for the other **~59 doctypes** (87 total minus the 28 hand-verified above)
+The automated `Missing` rows for the other **~48 doctypes** (87 total minus the 39 hand-verified above)
 are a real triage baseline (grep-verified: "no field by this name exists"), not yet individually
-human-reviewed for the "transitively available vs. genuinely absent" nuance the 28 verified doctypes got.
-This is the honest boundary of this pass — continuing the same manual-verification discipline
-doctype-by-doctype on the remaining ~59 is the natural next unit of work if this audit continues.
+human-reviewed for the "transitively available vs. genuinely absent" nuance the 39 verified doctypes got.
+Of the remainder, several are reference UI screens rather than data-carrying doctypes (Sales Search,
+Service Search, Generate Service GST — the largest remaining row counts), so the real doctype tail is
+smaller than the raw number suggests. This is the honest boundary of this pass.

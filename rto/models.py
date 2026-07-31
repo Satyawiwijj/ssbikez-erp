@@ -484,6 +484,17 @@ class NumberReceiptEntryCreation(DocStatusMixin, models.Model):
     order_entry  = models.ForeignKey(NumberOrderEntryCreation, on_delete=models.PROTECT, related_name='receipt_entries')
     branch       = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     agent        = models.ForeignKey('masters.Supplier', on_delete=models.PROTECT, related_name='number_receipt_entries')
+    # Tier 9b main-nav findings (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md):
+    # payment-execution fields, same gap class already fixed on RegpayCreation.
+    entry_date        = models.DateField(null=True, blank=True, verbose_name='Date')
+    pay_from_account  = models.ForeignKey('masters.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    pay_mode          = models.ForeignKey('masters.ModeOfPayment', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    registration_area = models.ForeignKey(RegistrationArea, on_delete=models.SET_NULL, null=True, blank=True, related_name='number_receipt_entries')
+    invoice_no        = models.CharField(max_length=100, blank=True)
+    pending_amount    = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    payment_status    = models.CharField(
+        max_length=20, choices=[('unpaid', 'Unpaid'), ('paid', 'Paid')], default='unpaid',
+    )
     payment_type = models.CharField(max_length=10, choices=PaymentType.choices, blank=True)
     rate         = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True, validators=[MinValueValidator(0)])
     cgst_amount  = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True, validators=[MinValueValidator(0)])
@@ -533,6 +544,15 @@ class NumberPlateIssue(DocStatusMixin, models.Model):
         BRANCH     = 'branch',     'Issue to Branch'
 
     receipt_entry       = models.ForeignKey(NumberReceiptEntryCreation, on_delete=models.PROTECT, related_name='plate_issues')
+    # Tier 9b main-nav findings (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md).
+    # NOTE: `branch` here is the branch that OWNS this document, deliberately
+    # distinct from transfer_to_branch below (the destination when issue_type
+    # is BRANCH) -- two different concepts the reference also keeps separate.
+    issue_date          = models.DateField(null=True, blank=True)
+    branch              = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    number_plate_count  = models.IntegerField(default=0, blank=True)
+    number_plate_fitting_charges = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    cash_account        = models.ForeignKey('masters.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     issue_type          = models.CharField(max_length=20, choices=IssueType.choices, default=IssueType.CUSTOMER)
     sub_dealer_name      = models.ForeignKey('masters.Supplier', on_delete=models.SET_NULL, null=True, blank=True, related_name='number_plate_issues_as_sub_dealer', help_text='Only when Issue Type = Sub Dealer')
     transfer_to_branch   = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='number_plate_issues', help_text='Only when Issue Type = Branch')
@@ -550,6 +570,38 @@ class NumberPlateIssue(DocStatusMixin, models.Model):
     class Meta:
         ordering = ['-created_at']
         verbose_name_plural = 'Number Plate Issues'
+
+
+class NumberReceiptEntryItem(models.Model):
+    """Reference's 'party' child table on Number Receipt Entry Creation --
+    one vehicle/customer per row within a single receipt batch, same
+    header+child batch shape as RegpayCreationItem/RTOPaymentItem."""
+    receipt_entry = models.ForeignKey(NumberReceiptEntryCreation, on_delete=models.CASCADE, related_name='items')
+    sales_order   = models.ForeignKey('sales.VehicleSalesOrder', on_delete=models.PROTECT, related_name='number_receipt_items')
+    party_name    = models.CharField(max_length=200, blank=True)
+    amount        = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+
+    def __str__(self):
+        return f"{self.receipt_entry} | {self.sales_order}"
+
+    class Meta:
+        verbose_name_plural = 'Number Receipt Entry Items'
+
+
+class NumberPlateIssueItem(models.Model):
+    """Reference's 'party' child table on Number Plate Issue -- one
+    vehicle/customer per row within a single issue batch."""
+    issue        = models.ForeignKey(NumberPlateIssue, on_delete=models.CASCADE, related_name='items')
+    sales_order  = models.ForeignKey('sales.VehicleSalesOrder', on_delete=models.PROTECT, related_name='number_plate_issue_items')
+    party_name   = models.CharField(max_length=200, blank=True)
+    register_no  = models.CharField(max_length=50, blank=True)
+    amount       = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+
+    def __str__(self):
+        return f"{self.issue} | {self.sales_order}"
+
+    class Meta:
+        verbose_name_plural = 'Number Plate Issue Items'
 
 
 # ---------------------------------------------------------------------------

@@ -270,7 +270,9 @@ class SalesEnquiryStatusHistory(models.Model):
 # SalesAppointment
 # ---------------------------------------------------------------------------
 
-class SalesAppointment(models.Model):
+class SalesAppointment(DocStatusMixin, models.Model):
+    """DocStatusMixin added 2026-07-30 (Tier 9b: reference's 'Sales Appoinment
+    Booking' is is_submittable=1). See docs/audit/TIER9B_MAIN_NAV_FINDINGS.md."""
     class Status(models.TextChoices):
         SCHEDULED = 'scheduled', 'Scheduled'
         COMPLETED = 'completed', 'Completed'
@@ -300,6 +302,9 @@ class SalesAppointment(models.Model):
         default=Status.SCHEDULED
     )
     # ERP-matched fields
+    appointment_time        = models.TimeField(null=True, blank=True, verbose_name='Appoinment Time')
+    name1                   = models.CharField(max_length=200, blank=True, default='', verbose_name='Name')
+    duplicate_data          = models.BooleanField(default=False, verbose_name='Duplicate Data')
     vehicle_code            = models.CharField(max_length=50, blank=True, default='', verbose_name='Vehicle Code')
     vehicle_name            = models.CharField(max_length=200, blank=True, default='')
     gender                  = models.CharField(max_length=20, blank=True, default='')

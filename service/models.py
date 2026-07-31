@@ -1139,6 +1139,13 @@ class BayOutCreation(DocStatusMixin, models.Model):
         related_name='bay_out_entries'
     )
     vehicle_code = models.CharField(max_length=100, blank=True)
+    # Tier 9b main-nav findings (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
+    vehicle_name = models.CharField(max_length=200, blank=True)
+    vehicle_number = models.CharField(max_length=50, blank=True)
+    spares_total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    labour_total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    outwork_total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
     remarks      = models.TextField()
     date_time    = models.DateTimeField()
     created_at   = models.DateTimeField(auto_now_add=True)
@@ -1604,3 +1611,60 @@ class ServiceCustomer(models.Model):
 
     class Meta:
         ordering = ['customer_name']
+
+
+# ---------------------------------------------------------------------------
+# Tier 9b main-nav findings: reference's 'Job Card Updated Approve Form' and
+# 'Job Card Creation Pre Service Child Items'. See docs/audit/DEVIATIONS.md.
+# ---------------------------------------------------------------------------
+
+class JobCardUpdateApproval(DocStatusMixin, models.Model):
+    """Reference: 'Job Card Updated Approve Form' -- an approval record for a
+    customer contact/address change requested against an existing Job Card,
+    keeping the old and new values side by side for audit."""
+    job_card         = models.ForeignKey(JobCard, on_delete=models.PROTECT, related_name='update_approvals')
+    old_phone_number = models.CharField(max_length=20, blank=True)
+    new_phone_number = models.CharField(max_length=20, blank=True)
+    old_address      = models.TextField(blank=True)
+    address_line_1   = models.CharField(max_length=200, blank=True)
+    address_line_2   = models.CharField(max_length=200, blank=True)
+    city             = models.CharField(max_length=100, blank=True)
+    state            = models.CharField(max_length=100, blank=True)
+    pincode          = models.CharField(max_length=10, blank=True)
+    created_at       = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"JCUPD-{self.pk} | JC-{self.job_card_id}"
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name_plural = 'Job Card Update Approvals'
+
+
+class JobCardPreServiceItem(models.Model):
+    """Reference: 'Job Card Creation Pre Service Child Items' -- the per-topic
+    pre-service inspection checklist row on a Job Card. The reference models
+    each verdict as its own independent Check box (a vehicle part can be both
+    'ok' and 'mention_area', and a topic may legitimately have none ticked),
+    so these are deliberately separate BooleanFields rather than one choice
+    field."""
+    job_card     = models.ForeignKey(JobCard, on_delete=models.CASCADE, related_name='pre_service_items')
+    topic        = models.ForeignKey(
+        'masters.JobCardPreServiceTopic', on_delete=models.PROTECT, related_name='+', verbose_name='Parent',
+    )
+    item         = models.CharField(max_length=200, verbose_name='Items')
+    yes          = models.BooleanField(default=False)
+    no           = models.BooleanField(default=False)
+    ok           = models.BooleanField(default=False)
+    high         = models.BooleanField(default=False)
+    low          = models.BooleanField(default=False)
+    good         = models.BooleanField(default=False)
+    bad          = models.BooleanField(default=False)
+    na           = models.BooleanField(default=False, verbose_name='N/A')
+    mention_area = models.BooleanField(default=False)
+
+    def __str__(self):
+        return f"JC-{self.job_card_id} | {self.item}"
+
+    class Meta:
+        verbose_name_plural = 'Job Card Pre Service Items'

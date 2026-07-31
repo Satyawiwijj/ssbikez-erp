@@ -68,6 +68,16 @@ class BikeModel(models.Model):
         null=True, blank=True,
         help_text='Dealer purchase price from manufacturer (used for profit calculations)'
     )
+    # Tier 9b main-nav findings (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md):
+    # reference's 'Add New Vehicle' is the vehicle-item master this model
+    # already backs; these are its catalog-identity fields.
+    item_code          = models.CharField(max_length=50, blank=True, verbose_name='Item Code')
+    item_group         = models.CharField(max_length=100, blank=True)
+    item_subgroup      = models.CharField(max_length=100, blank=True)
+    vehicle_category   = models.ForeignKey(
+        'masters.VehicleType', on_delete=models.SET_NULL, null=True, blank=True, related_name='bike_models',
+    )
+    hsn_sac            = models.CharField(max_length=20, blank=True, verbose_name='HSN/SAC')
     created_at         = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -76,6 +86,36 @@ class BikeModel(models.Model):
 
     def __str__(self):
         return f"{self.brand} {self.model_name} {self.variant or ''}".strip()
+
+
+class BikeModelColor(models.Model):
+    """Reference's 'vehicle_color' child table on Add New Vehicle -- the
+    per-model color catalog. Distinct from VehicleStock.color, which is the
+    actual color of one physical unit."""
+    bike_model = models.ForeignKey(BikeModel, on_delete=models.CASCADE, related_name='colors')
+    color_name = models.CharField(max_length=100)
+    color_code = models.CharField(max_length=50, blank=True)
+
+    def __str__(self):
+        return f"{self.bike_model} — {self.color_name}"
+
+    class Meta:
+        verbose_name_plural = 'Bike Model Colors'
+
+
+class BikeModelSpecialHelmet(models.Model):
+    """Reference's 'special_helmet' child table on Add New Vehicle -- helmets
+    bundled with a specific vehicle model."""
+    bike_model  = models.ForeignKey(BikeModel, on_delete=models.CASCADE, related_name='special_helmets')
+    helmet_name = models.CharField(max_length=200)
+    helmet_code = models.CharField(max_length=50, blank=True)
+    price       = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+
+    def __str__(self):
+        return f"{self.bike_model} — {self.helmet_name}"
+
+    class Meta:
+        verbose_name_plural = 'Bike Model Special Helmets'
 
 
 class VehicleStock(models.Model):

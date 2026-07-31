@@ -877,3 +877,60 @@ class InvoiceSparesListItem(models.Model):
 
     def __str__(self):
         return f"{self.item_name} x{self.qty}"
+
+
+# ---------------------------------------------------------------------------
+# Tier 9b main-nav findings: reference's 'Sales Finance Entry' -- the
+# payment-receipt sibling of Sales Finance (billing.FinanceLoan). Records the
+# finance company actually disbursing against one or more approved loans.
+# reference_erp_spec/18_Sales_Form.md:7182. See docs/audit/DEVIATIONS.md.
+# ---------------------------------------------------------------------------
+
+class SalesFinanceEntry(DocStatusMixin, models.Model):
+    class PaymentType(models.TextChoices):
+        CASH = 'cash', 'Cash'
+        BANK = 'bank', 'Bank'
+
+    entry_date     = models.DateField(null=True, blank=True, verbose_name='Date')
+    finance        = models.ForeignKey(
+        'masters.FinanceCompany', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    bank_name      = models.ForeignKey(
+        'masters.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    payment_type   = models.CharField(max_length=10, choices=PaymentType.choices, blank=True)
+    reference_no   = models.CharField(max_length=100, blank=True, verbose_name='Reference No (Transfer No)')
+    reference_date = models.DateField(null=True, blank=True)
+    payment_status = models.CharField(
+        max_length=20, choices=[('unpaid', 'Unpaid'), ('completed', 'Completed')], default='unpaid',
+    )
+    total_amount   = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    created_at     = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"SFE-{self.pk} | {self.finance}"
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name_plural = 'Sales Finance Entries'
+
+
+class SalesFinanceEntryItem(models.Model):
+    """Reference's 'sales_finance_entry_child' table -- one approved Sales
+    Finance (FinanceLoan) per row within a single disbursement batch."""
+    entry        = models.ForeignKey(SalesFinanceEntry, on_delete=models.CASCADE, related_name='items')
+    finance_loan = models.ForeignKey(FinanceLoan, on_delete=models.PROTECT, related_name='finance_entries')
+    order_form   = models.ForeignKey(
+        'masters.OrderFormSeries', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='+', verbose_name='Order Form ID',
+    )
+    customer     = models.ForeignKey(
+        'customers.Customer', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    amount       = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+
+    def __str__(self):
+        return f"{self.entry} | {self.finance_loan}"
+
+    class Meta:
+        verbose_name_plural = 'Sales Finance Entry Items'

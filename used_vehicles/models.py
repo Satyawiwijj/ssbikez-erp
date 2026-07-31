@@ -736,8 +736,26 @@ class UsedVehicleInvoice(DocStatusMixin, models.Model):
 
     _amend_reset_number_field = 'invoice_number'
 
+    class FinanceClosing(models.TextChoices):
+        YES = 'yes', 'Yes'
+        NO  = 'no',  'No'
+
     sale                  = models.ForeignKey(UsedVehicleSale, on_delete=models.PROTECT, related_name='invoices')
     invoice_number        = models.CharField(max_length=30, unique=True, blank=True, editable=False)
+    # Tier 9b main-nav findings (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md):
+    # exchange-closing + financial-breakdown fields the reference stores on
+    # the invoice itself.
+    has_exchange          = models.BooleanField(default=False)
+    finance_closing       = models.CharField(max_length=10, choices=FinanceClosing.choices, blank=True)
+    exchange_amount       = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    item_qty              = models.IntegerField(default=0, blank=True)
+    base_rate             = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    additional_discount   = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    delivery_discount     = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    advance_payment       = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    finance_amount        = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    invoice_paid_amount   = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    balance_amount        = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
     subtotal              = models.DecimalField(max_digits=12, decimal_places=2)
     gst_amount            = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
     gst_category          = models.CharField(max_length=30, blank=True)
@@ -814,6 +832,22 @@ class UsedVehicleInvoiceItem(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+
+
+class UsedVehicleInvoiceAdvancePayment(models.Model):
+    """Reference's 'advance_payment_details' child table on Used Vehicle
+    Invoice -- one row per advance already collected against the sale."""
+    invoice      = models.ForeignKey(UsedVehicleInvoice, on_delete=models.CASCADE, related_name='advance_payment_details')
+    payment_date = models.DateField(null=True, blank=True)
+    payment_mode = models.CharField(max_length=50, blank=True)
+    reference_no = models.CharField(max_length=100, blank=True)
+    amount       = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+
+    def __str__(self):
+        return f"{self.invoice} | advance Rs.{self.amount}"
+
+    class Meta:
+        verbose_name_plural = 'Used Vehicle Invoice Advance Payments'
 
 
 # ---------------------------------------------------------------------------
@@ -1225,6 +1259,18 @@ class UsedVehicleLaborSpareItem(models.Model):
 class UsedVehicleServiceInvoice(DocStatusMixin, models.Model):
     job_card        = models.OneToOneField(UsedVehicleJobCard, on_delete=models.PROTECT, related_name='service_invoice')
     branch          = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    # Tier 9b main-nav findings: the reference snapshots customer/vehicle info
+    # onto the invoice; Django otherwise derives it through job_card. Added
+    # additively -- same snapshot-field treatment already applied to
+    # service.ServiceInvoice. The reference's itemized billing_details/
+    # spares_list child tables are deliberately NOT duplicated (totals stay
+    # computed from the labor/spares/outwork sources), same acknowledged
+    # boundary as service.ServiceInvoice. See docs/audit/DEVIATIONS.md.
+    warehouse_status = models.CharField(max_length=50, blank=True)
+    vehicle_no      = models.CharField(max_length=50, blank=True)
+    vehicle_name    = models.CharField(max_length=200, blank=True)
+    party_name      = models.ForeignKey('customers.Customer', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    email           = models.EmailField(blank=True)
     labor_total     = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
     spares_total    = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
     outwork_total   = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)

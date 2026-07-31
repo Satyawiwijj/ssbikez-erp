@@ -973,6 +973,7 @@ class VehicleAllotmentTier9bFieldsTests(TestCase):
     docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)."""
 
     def test_new_fields_round_trip(self):
+        from accounts.models import Branch
         from masters.models import OrderFormSeries
         from sales.models import VehicleAllotment
 
@@ -982,7 +983,8 @@ class VehicleAllotmentTier9bFieldsTests(TestCase):
         order = VehicleSalesOrder.objects.create(
             customer=customer, booking_amount=Decimal('1000'), total_amount=Decimal('75000'), vehicle=vehicle,
         )
-        order_form = OrderFormSeries.objects.create(order_form_no='VALT9B-ORD-0001')
+        branch = Branch.objects.create(branch_name='VALT9B Branch')
+        order_form = OrderFormSeries.objects.create(order_form_no='VALT9B-ORD-0001', branch=branch)
 
         allotment = VehicleAllotment.objects.create(
             sales_order=order, vehicle=vehicle, order_form=order_form, customer=customer,

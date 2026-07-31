@@ -524,3 +524,51 @@ tools) by grep and confirmed those are genuinely absent, not further mapping mis
   `VehicleAllotmentForm`'s explicit `Meta.fields` tuple meant no existing form/view code needed
   touching. See `sales/models.py` (`VehicleAllotment`), `sales/migrations/0030_...py`,
   `sales/tests.py::VehicleAllotmentTier9bFieldsTests`.
+
+- [x] **Round 15 batch — 11 doctypes verified in one pass, 127 matrix rows closed, 2 brand-new
+  doctypes + 6 new child tables built** (2026-07-30). Verified together rather than one at a time
+  now that the pattern-recognition from the first 28 made per-doctype triage fast. All migrations
+  additive, every affected model's real dev-DB row count checked first (largest was 30). Tests:
+  `service/test_tier9b_batch.py` (one module for the whole batch, 10 classes).
+  - **Used Vehicle Invoice** — 11 real financial/exchange fields added (`has_exchange`/
+    `finance_closing`/`exchange_amount`/`item_qty`/`base_rate`/`additional_discount`/
+    `delivery_discount`/`advance_payment`/`finance_amount`/`invoice_paid_amount`/`balance_amount`)
+    plus a new `UsedVehicleInvoiceAdvancePayment` child table. `login` recorded as `Deviation` — a
+    Frappe session artifact, not a business field.
+  - **Used Vehicle Service Invoice** — 5 snapshot fields added (`warehouse_status`/`vehicle_no`/
+    `vehicle_name`/`party_name`/`email`); `date`/`job_card_no`/`total` were matcher false negatives.
+    The itemized `billing_details`/`spares_list` child tables were deliberately **not** duplicated —
+    same acknowledged boundary already set for `service.ServiceInvoice`.
+  - **Sales Appoinment Booking** — converted `sales.SalesAppointment` to `DocStatusMixin`, added
+    `appointment_time`/`name1`/`duplicate_data`; 3 matcher false negatives corrected. The reference's
+    per-appointment call-logs table recorded as `Deviation` (call logs belong to the enquiry).
+  - **Number Receipt Entry Creation** — 7 payment-execution fields (same gap class already fixed on
+    `RegpayCreation`) plus a new `NumberReceiptEntryItem` party child table.
+  - **Number Plate Issue** — `issue_date`/`branch`/`number_plate_count`/
+    `number_plate_fitting_charges`/`cash_account` plus a new `NumberPlateIssueItem` party child.
+    Note `branch` (document owner) is deliberately kept distinct from the pre-existing
+    `transfer_to_branch` (destination when issue_type is BRANCH) — this resolves the ambiguity
+    flagged-but-deferred during the earlier 18-doctype branch sweep, without conflating the two.
+  - **Spares Purchase Order** — `warehouse` (reference marks it mandatory) and `remarks` added;
+    7 matcher false negatives corrected. A `DocStatusMixin` conversion deferred — `PurchaseOrder`
+    has its own draft/submitted/received/cancelled status field, same judgment call as
+    `billing.Payment`/`ServiceEnquiry`.
+  - **Bay Out Creation** — `vehicle_name`/`vehicle_number` + 4 amount rollups.
+  - **Add New Vehicle** — `customers.BikeModel` gained `item_code`/`item_group`/`item_subgroup`/
+    `vehicle_category` (FK to the existing `masters.VehicleType`)/`hsn_sac`, plus new
+    `BikeModelColor` and `BikeModelSpecialHelmet` child tables. `BikeModelColor` is the per-model
+    color *catalog* — deliberately distinct from `VehicleStock.color`, which is one physical unit's
+    actual color.
+  - **Sales Finance Entry** (new doctype) — `billing.SalesFinanceEntry` + `SalesFinanceEntryItem`,
+    the payment-receipt sibling of Sales Finance (`FinanceLoan`), recording a finance company
+    actually disbursing against one or more approved loans.
+  - **Job Card Updated Approve Form** (new doctype) — `service.JobCardUpdateApproval`, an approval
+    record for a customer contact/address change against an existing Job Card, keeping old and new
+    values side by side for audit.
+  - **Job Card Creation Pre Service Child Items** (new doctype) — `service.JobCardPreServiceItem`,
+    the per-topic pre-service inspection row (FK to the existing `masters.JobCardPreServiceTopic`).
+    The reference's 9 verdict flags are modeled as independent `BooleanField`s rather than one
+    choice field, deliberately: a row can legitimately be both `ok` and `mention_area`, or have
+    none ticked.
+  - `company` remains genuinely `Missing` on 5 of the 11, consistent with the no-multi-company
+    pattern established throughout this audit. `naming_series` recorded as `Deviation` throughout.
