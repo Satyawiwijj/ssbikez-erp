@@ -156,6 +156,12 @@ class SalesEnquiry(models.Model):
         max_length=10, blank=True, default='', verbose_name='Customer Interested in Exchange',
         choices=[('Yes', 'Yes'), ('No', 'No')]
     )
+    # Tier 9b round 17 (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
+    name1                 = models.CharField(max_length=200, blank=True, default='', verbose_name='Name')
+    down_payment          = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    emi                   = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True, verbose_name='EMI')
+    tenure                = models.IntegerField(null=True, blank=True)
+    which_finance         = models.ForeignKey('masters.FinanceCompany', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     source_of_information = models.CharField(max_length=100, blank=True, default='', verbose_name='Source of Information')
     # ERP alignment — address
     address_line1 = models.CharField(max_length=200, blank=True, default='', verbose_name='Address 1')
@@ -756,7 +762,8 @@ class DeliveryNotePaymentEntry(models.Model):
 # ExchangeVehicle
 # ---------------------------------------------------------------------------
 
-class ExchangeVehicle(models.Model):
+class ExchangeVehicle(DocStatusMixin, models.Model):
+    #  Tier 9b round 17 (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
     class VehicleCategory(models.TextChoices):
         MOTORCYCLE = 'motorcycle', 'Motorcycle'
         SCOOTER    = 'scooter',    'Scooter'
@@ -772,6 +779,13 @@ class ExchangeVehicle(models.Model):
         on_delete=models.CASCADE,
         related_name='exchange_vehicle'
     )
+    entry_date          = models.DateField(null=True, blank=True, verbose_name='Date')
+    exchange_vehicle_name = models.CharField(max_length=200, blank=True)
+    party_name          = models.CharField(max_length=200, blank=True)
+    registration_number = models.CharField(max_length=50, blank=True)
+    engine_number       = models.CharField(max_length=100, blank=True)
+    vehicle_amount      = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    rc_book_received    = models.CharField(max_length=5, blank=True, choices=[('yes', 'Yes'), ('no', 'No')])
     old_vehicle_model = models.CharField(max_length=100, blank=True, null=True)
     registration_no   = models.CharField(max_length=50, blank=True, null=True)
     valuation_amount  = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)

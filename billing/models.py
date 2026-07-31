@@ -589,6 +589,12 @@ class SupplierPayment(DocStatusMixin, models.Model):
     branch         = models.ForeignKey(
         'accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
     )
+    # Tier 9b round 17 (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
+    payment_type   = models.CharField(max_length=10, blank=True, choices=[('cash', 'Cash'), ('bank', 'Bank')])
+    bank_name      = models.CharField(max_length=200, blank=True)
+    bank_ref_no    = models.CharField(max_length=100, blank=True)
+    bank_ref_date  = models.DateField(null=True, blank=True)
+    reference_date = models.DateField(null=True, blank=True)
     payment_date   = models.DateField()
     account        = models.ForeignKey(
         'masters.Account', on_delete=models.PROTECT, related_name='supplier_payments',

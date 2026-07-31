@@ -419,19 +419,52 @@ Two things worth recording because they went the *other* way:
   `vas.VASSupplierInvoice`, with per-plan detail on the item rows. Adding per-plan header fields
   would have unpicked that design.
 
+## Round 17 — closing the tail (2026-07-30)
+
+**17a — three systematic verdicts applied in bulk (100 rows).** Each had already been decided
+identically, with written rationale, dozens of times across rounds 1-16. Applying them one doctype
+at a time adds no information; what matters is that the rule is stated once and the matrix reflects
+it consistently: layout Section/Column/Tab Breaks -> `N/A` (8), `naming_series` -> `Deviation` (38),
+`company` re-evidenced as the single-tenant design decision (54, still `Missing` and visible).
+
+**17b — the vehicle-condition inspection checklist, the largest remaining real gap.**
+The reference models this as **eight parallel child doctypes** — `engine_table`, `brake_details`,
+`fork_details`, `lights`, `cables_details`, `bulb_details`, `others`, `supervisor_observation` — and
+repeats that whole set across **five parents** (Job Card Creation, Used Vehicle Job Card, Insurance
+Claim, Insurance Estimation Master, Final Inspection). That is up to 40 near-identical tables
+differing only in which section a row belongs to. Earlier rounds had flagged this repeatedly and
+deferred it ("the complaints/engine/lights/chasis vehicle-condition child tables were not
+duplicated").
+
+Built as **one** `service.VehicleConditionItem` table with a `section` discriminator and nullable
+parent FKs — the same collapse this codebase already applies in `vas.VASStockLedger` (3 parallel "X
+Stock" doctypes into one ledger) and `used_vehicles.UsedVehicleComplaintDetail` (already shared
+across two parents by nullable FK). The "exactly one parent set" rule is enforced by which inline
+formset creates the row, deliberately not a `clean()` check — for the reason already documented on
+`UsedVehicleComplaintDetail`: Django assigns an inline formset child's FK only at `save()` time,
+after `is_valid()` has run, so a `clean()`-level check would reject every legitimate new row.
+
+**17c — remaining scalar gaps closed**, including several the audit had explicitly left open in
+earlier rounds and can now close: Sales Enquiry Form's enquiry-stage finance terms
+(`down_payment`/`emi`/`tenure`/`which_finance`/`name1`, open since round 3), Add New Spares' helmet
+cluster (open since round 7), and Supplier Payment's bank/reference cluster (open since its round).
+Plus `sales.ExchangeVehicle` converted to `DocStatusMixin` with its own traded-in-vehicle identity
+fields, Insurance Claim/Estimation date+amount fields, Service Invoice and Spares Issue Alteration
+rollups, and Discount Percentage Master's per-document discount caps.
+
 ## Final coverage after all rounds
 
 | Status | Count |
 |---|---|
-| Match | 904 |
-| Deviation | 172 |
-| Missing | 393 |
-| N/A | 580 |
-| Fixed | 402 |
+| Match | 937 |
+| Deviation | 241 |
+| Missing | 222 |
+| N/A | 588 |
+| Fixed | 463 |
 | Deliberate-difference | 25 |
 | Blank (truly unwalked) | 3,104 |
 
-2,476 of 5,580 total rows are now evidence-checked. **65 of the 87 Tier 9b main-nav doctypes** have
+2,476 of 5,580 total rows are now evidence-checked. **80 of the 87 Tier 9b main-nav doctypes** have
 been individually hand-verified (not just automated-matcher baseline) across rounds 1-16, plus the
 18-doctype branch-field sweep. The per-round tables above list them; the matrix itself is the
 authoritative record -- filter `PARITY_MATRIX.csv` on any doctype to see its per-field verdicts and
@@ -439,8 +472,13 @@ evidence.
 
 ## What's still open after this pass
 
-The remaining **~22 doctypes** still on the automated baseline are the small tail -- almost all have
-2-4 `Missing` rows each, and the large UI-screen entries that used to dominate the count have been
-correctly reclassified (round 16a). What is left is a real triage baseline (grep-verified: "no field
-by this name exists"), not yet individually human-reviewed for the "transitively available vs.
-genuinely absent" nuance the 65 verified doctypes got. This is the honest boundary of this pass.
+**222 `Missing` rows remain, and 54 of them are `company`** -- a single, well-understood design
+decision (this app is single-tenant; the reference is multi-company) recorded consistently rather
+than built. The other ~168 are spread thinly across ~87 doctypes, almost all 1-4 rows each: mostly
+small snapshot/convenience fields on child tables and masters. No large structural gap is known to
+remain -- the last one (the inspection checklist) closed in round 17b.
+
+The honest boundary: those ~168 rows carry real grep-verified evidence that no same-named Django
+field exists, but have not each been individually judged for "transitively available vs. genuinely
+absent" the way the 80 verified doctypes were. Given the density (1-4 rows per doctype) that is a
+tidying pass, not a discovery pass.

@@ -612,3 +612,48 @@ tools) by grep and confirmed those are genuinely absent, not further mapping mis
   the pattern held across this whole audit), and `gst_` on the three VAS invoices (a Link to an Item
   Tax Template; no such master exists — GST is centralized via `billing.split_gst()`, the same open
   gap already recorded for `Ledger Creation.gst`).
+
+- [x] **Round 17 — closing the tail: the vehicle-condition inspection checklist, plus every
+  remaining explicitly-deferred item** (2026-07-30). Tests: `service/test_tier9b_batch17.py`.
+
+  **The headline fix — one table instead of forty.** The reference models the vehicle inspection
+  checklist as **eight parallel child doctypes** (`engine_table`, `brake_details`, `fork_details`,
+  `lights`, `cables_details`, `bulb_details`, `others`, `supervisor_observation`) and repeats that
+  whole set across **five parents** (Job Card Creation, Used Vehicle Job Card, Insurance Claim,
+  Insurance Estimation Master, Final Inspection) — up to 40 near-identical tables differing only in
+  which section a row belongs to. Earlier rounds flagged this repeatedly and deferred it.
+  Built as one `service.VehicleConditionItem` with a `section` discriminator and nullable parent
+  FKs. This is the same collapse this codebase already applies in `vas.VASStockLedger` (3 parallel
+  "X Stock" doctypes → one ledger) and `used_vehicles.UsedVehicleComplaintDetail` (already shared
+  across two parents by nullable FK), so it is consistent with the architecture rather than a new
+  idea. The "exactly one parent set" rule is enforced by which inline formset creates the row and
+  deliberately **not** by `clean()` — for the reason already documented on
+  `UsedVehicleComplaintDetail`: Django assigns an inline formset child's FK only at `save()` time,
+  after `is_valid()` has run, so a `clean()`-level check would reject every legitimate new row.
+
+  **Items this audit had explicitly left open in earlier rounds, now closed:**
+  - Sales Enquiry Form's enquiry-stage finance terms (`down_payment`/`emi`/`tenure`/
+    `which_finance`/`name1`) — open since round 3.
+  - Add New Spares' helmet cluster (`helmet_code`/`helmet_name`/`helmet_rate`) — open since round 7.
+    Added to `spares.SparesItem` with an in-code note that they are only meaningful on helmet items,
+    which is what the reference form actually does.
+  - Supplier Payment's bank/reference cluster (`payment_type`/`bank_name`/`bank_ref_no`/
+    `bank_ref_date`/`reference_date`) — open since its round.
+
+  **Also fixed:** `sales.ExchangeVehicle` converted to `DocStatusMixin` and given the traded-in
+  vehicle's own identity fields; Insurance Claim/Estimation date + amount + surveyor-approval
+  fields; `service.ServiceInvoice` and `spares.SparesIssueAlteration` rollups; Discount Percentage
+  Master's per-document discount caps.
+
+  **The from/to-account question, finally answered rather than deferred again.** Customer Payment
+  and Supplier Payment both show `account_from`/`account_to`/`account_balance_from`/
+  `account_balance_to` as reference fields. Earlier rounds deferred these twice as "ambiguous."
+  Resolved as `Deviation`, not built: Django models a single account on the document and resolves
+  the counterparty through the posted `JournalEntry`, and running balances are derived from the
+  General Ledger on demand rather than snapshotted onto the document. Storing a balance on a
+  document is precisely the kind of denormalisation that goes stale — the GL is the source of truth
+  here, and it already answers the question.
+
+  **Systematic verdicts applied in bulk (100 rows):** layout Section/Column/Tab Breaks → `N/A` (8);
+  `naming_series` → `Deviation` (38); `company` re-evidenced against the single-tenant design
+  decision (54 — still `Missing` and visible in the matrix, not hidden).

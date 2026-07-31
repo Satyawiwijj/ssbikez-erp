@@ -982,6 +982,11 @@ class AllChasisNoList(models.Model):
 
 
 class DiscountPriceMaster(models.Model):
+    # Tier 9b round 17 (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
+    labor_charge_discount = models.DecimalField(max_digits=6, decimal_places=2, default=0, blank=True)
+    out_work_return_discount = models.DecimalField(max_digits=6, decimal_places=2, default=0, blank=True)
+    spares_issue_alteration_discount = models.DecimalField(max_digits=6, decimal_places=2, default=0, blank=True)
+
     """Reference: 'Discount Price Master' -- per-model discount computation
     record (ex-showroom/insurance/RTO base amounts + a percentage, computing
     percentage_total/overall_total/round_total). The reference's 'Generate

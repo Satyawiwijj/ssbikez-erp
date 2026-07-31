@@ -39,6 +39,12 @@ class SparesItem(models.Model):
     is_ineligible_for_itc = models.BooleanField(default=False)
     reorder_level = models.DecimalField(max_digits=10, decimal_places=3, default=0)
     reorder_qty = models.DecimalField(max_digits=10, decimal_places=3, default=0)
+    # Tier 9b round 17 (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
+    # The reference's Add New Spares form doubles as a helmet-catalog entry
+    # point; these are only meaningful on helmet items.
+    helmet_code = models.CharField(max_length=50, blank=True)
+    helmet_name = models.CharField(max_length=200, blank=True)
+    helmet_rate = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
     warranty_period_days = models.IntegerField(default=0)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -723,6 +729,12 @@ def on_counter_sale_return_status_changed(sender, instance, **kwargs):
 
 class SparesIssueAlteration(models.Model):
     JOB_TYPES = [('service', 'Service'), ('repair', 'Repair'), ('warranty', 'Warranty')]
+    # Tier 9b round 17 (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
+    mechanic = models.ForeignKey('masters.Supplier', on_delete=models.SET_NULL, null=True, blank=True, related_name='spares_issue_alterations')
+    date_time = models.CharField(max_length=100, blank=True)
+    spares_total_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    labour_total_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    outwork_total_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
     # Reference-parity fix: this was a plain CharField label (not a real FK),
     # a data-integrity gap flagged during the Phase 2 gap analysis.
     job_card = models.ForeignKey(

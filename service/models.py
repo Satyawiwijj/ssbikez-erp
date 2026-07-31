@@ -321,6 +321,13 @@ class ServiceInvoice(models.Model):
         related_name='service_invoice'
     )
     invoice_number  = models.CharField(max_length=100, unique=True, blank=True, null=True)
+    # Tier 9b round 17 (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
+    warehouse_status = models.CharField(max_length=50, blank=True)
+    spares_total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    labour_total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    outwork_total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    update_total    = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    ledger_voucher_no = models.CharField(max_length=100, blank=True)
     labor_total     = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     spares_total    = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     outwork_total   = models.DecimalField(max_digits=10, decimal_places=2, default=0)
@@ -680,6 +687,11 @@ class InsuranceEstimation(DocStatusMixin, models.Model):
     insurance_rejected_date = models.DateField(null=True, blank=True)
     insurance_status = models.CharField(max_length=20, blank=True, choices=InsuranceStatus.choices, verbose_name='Insurance Status')
     service_invoice = models.ForeignKey('ServiceInvoice', on_delete=models.SET_NULL, null=True, blank=True, related_name='insurance_estimations')
+    # Tier 9b round 17 (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
+    estimation_date = models.DateField(null=True, blank=True, verbose_name='Date')
+    estimation_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    status_change = models.BooleanField(default=False)
+
 
     class Meta:
         ordering = ['-created_at']
@@ -842,6 +854,14 @@ class InsuranceClaim(DocStatusMixin, models.Model):
     # Reference fields added additively (Tier 9b)
     branch = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     service_invoice = models.ForeignKey('ServiceInvoice', on_delete=models.SET_NULL, null=True, blank=True, related_name='insurance_claims')
+    # Tier 9b round 17 (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
+    claim_date = models.DateField(null=True, blank=True, verbose_name='Date')
+    has_insurance = models.BooleanField(default=False)
+    estimation_cost = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    advance_payment = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    old_parts_and_new_parts_photo_by_surveyor = models.BooleanField(default=False)
+    final_approval_by_surveyor = models.BooleanField(default=False)
+
     is_cashless = models.BooleanField(default=False, verbose_name='Is Cashless')
     survey_inspection_date = models.DateField(null=True, blank=True)
     insurance_sanction_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
@@ -1676,3 +1696,73 @@ class JobCardPreServiceItem(models.Model):
 
     class Meta:
         verbose_name_plural = 'Job Card Pre Service Items'
+
+
+# ---------------------------------------------------------------------------
+# Tier 9b round 17: the reference's vehicle-condition inspection checklist.
+#
+# The reference models this as EIGHT parallel child doctypes -- engine_table,
+# brake_details, fork_details, lights, cables_details, bulb_details, others,
+# supervisor_observation -- and repeats that whole set on FOUR parents (Job
+# Card Creation, Used Vehicle Job Card, Insurance Claim, Insurance Estimation
+# Master), plus Final Inspection. That is 8 x 5 = 40 near-identical tables
+# differing only in which section they belong to.
+#
+# Collapsed here into ONE table with a `section` discriminator and nullable
+# parent FKs -- the same shape this codebase already uses for
+# vas.VASStockLedger (which collapses the reference's 3 parallel "X Stock"
+# doctypes) and used_vehicles.UsedVehicleComplaintDetail (which is already
+# shared across two parents by nullable FK). Same capability, one table.
+#
+# See docs/audit/DEVIATIONS.md.
+# ---------------------------------------------------------------------------
+
+class VehicleConditionItem(models.Model):
+    class Section(models.TextChoices):
+        ENGINE                 = 'engine',                 'Engine'
+        BRAKE                  = 'brake',                  'Brake Details'
+        FORK                   = 'fork',                   'Fork Details'
+        LIGHTS                 = 'lights',                 'Lights'
+        CABLES                 = 'cables',                 'Cables Details'
+        BULBS                  = 'bulbs',                  'Bulb Details'
+        OTHERS                 = 'others',                 'Others'
+        SUPERVISOR_OBSERVATION = 'supervisor_observation', 'Supervisor Observation'
+
+    class Condition(models.TextChoices):
+        OK      = 'ok',      'OK'
+        NOT_OK  = 'not_ok',  'Not OK'
+        NA      = 'na',      'N/A'
+
+    # Exactly one parent is set in practice, determined by which inline
+    # formset the row is created through -- deliberately not a clean()
+    # check, for the same reason documented on
+    # used_vehicles.UsedVehicleComplaintDetail: Django assigns an inline
+    # formset child's FK only at save() time, after is_valid() has run, so a
+    # clean()-level check would reject every legitimate new row.
+    job_card             = models.ForeignKey(
+        JobCard, on_delete=models.CASCADE, null=True, blank=True, related_name='condition_items',
+    )
+    used_vehicle_job_card = models.ForeignKey(
+        'used_vehicles.UsedVehicleJobCard', on_delete=models.CASCADE, null=True, blank=True,
+        related_name='condition_items',
+    )
+    insurance_claim      = models.ForeignKey(
+        'InsuranceClaim', on_delete=models.CASCADE, null=True, blank=True, related_name='condition_items',
+    )
+    insurance_estimation = models.ForeignKey(
+        'InsuranceEstimation', on_delete=models.CASCADE, null=True, blank=True, related_name='condition_items',
+    )
+    final_inspection     = models.ForeignKey(
+        'FinalInspection', on_delete=models.CASCADE, null=True, blank=True, related_name='condition_items',
+    )
+
+    section    = models.CharField(max_length=30, choices=Section.choices)
+    item_name  = models.CharField(max_length=200)
+    condition  = models.CharField(max_length=10, choices=Condition.choices, blank=True)
+    remarks    = models.TextField(blank=True)
+
+    def __str__(self):
+        return f"{self.get_section_display()} — {self.item_name}"
+
+    class Meta:
+        verbose_name_plural = 'Vehicle Condition Items'
