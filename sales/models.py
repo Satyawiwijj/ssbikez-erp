@@ -1057,17 +1057,29 @@ class DealerRCHandOverItem(models.Model):
 # VehicleAllotment — formal chassis/engine assignment to an order
 # ---------------------------------------------------------------------------
 
-class VehicleAllotment(models.Model):
+class VehicleAllotment(DocStatusMixin, models.Model):
+    """DocStatusMixin added 2026-07-29 (Tier 9b main-nav findings: reference's
+    'Vehicle Allotment' is is_submittable=1 with a mandatory naming_series/
+    amended_from, this was a plain models.Model.
+    reference_erp_spec/18_Sales_Form.md:3194-3214."""
     sales_order    = models.OneToOneField(
         VehicleSalesOrder,
         on_delete=models.CASCADE,
         related_name='allotment'
+    )
+    order_form     = models.ForeignKey(
+        'masters.OrderFormSeries', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='+', verbose_name='Order Form ID',
+    )
+    customer       = models.ForeignKey(
+        'customers.Customer', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
     )
     vehicle        = models.ForeignKey(
         'customers.VehicleStock',
         on_delete=models.PROTECT,
         related_name='allotments'
     )
+    service_book_no = models.CharField(max_length=100, blank=True)
     branch         = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     allotted_by    = models.ForeignKey(
         settings.AUTH_USER_MODEL,

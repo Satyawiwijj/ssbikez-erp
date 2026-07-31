@@ -504,3 +504,23 @@ tools) by grep and confirmed those are genuinely absent, not further mapping mis
   `ServiceEnquiry`. `company` remains genuinely `Missing`. `PaymentForm`'s explicit `Meta.fields`
   tuple meant no existing form/view code needed touching. See `billing/models.py` (`Payment`),
   `billing/migrations/0032_...py`, `billing/tests.py::PaymentTier9bFieldsTests`.
+
+- [x] **Vehicle Allotment — sales.VehicleAllotment was a plain models.Model despite the reference
+  marking it Submittable; 4 real fields fixed, several false positives spotted and NOT built** —
+  `reference_erp_spec/18_Sales_Form.md:3194-3214` marks `amended_from`/`naming_series` present
+  (Submittable) and `order_form_id`/`customer`/`vehicle_name`/`chasis_no` mandatory. Converted to
+  `DocStatusMixin` and added `order_form` (FK to the existing `masters.OrderFormSeries`),
+  `customer` (FK to `customers.Customer` — real, since the reference doesn't require `sales_order`
+  itself), and `service_book_no` — additive, 3 pre-existing dev-DB rows confirmed intact.
+  Deliberately did NOT build `vehicle_name`/`chasis_no`/`product_color`/`vehicle_description` as
+  separate fields — all four are already transitively available via the existing `vehicle` FK
+  (`customers.VehicleStock` already stores `chassis_no`/`color` directly), the exact same
+  Deliberate-difference architecture already documented for `Used Vehicle`/`Vehicle Chasis Number
+  Master` and `Vehicle List.vehicle_color` earlier in this audit — building near-duplicate fields
+  here would have been a real modeling mistake, not a fix. `vehicle_series` (an apparent
+  reference-side duplicate of `order_form_id`, both Link to Order Form Series) and `date`
+  (`allotment_date` already exists, `auto_now_add=True` rather than user-editable — same concept,
+  auto vs. editable) recorded as `Deviation`. `company` remains genuinely `Missing`.
+  `VehicleAllotmentForm`'s explicit `Meta.fields` tuple meant no existing form/view code needed
+  touching. See `sales/models.py` (`VehicleAllotment`), `sales/migrations/0030_...py`,
+  `sales/tests.py::VehicleAllotmentTier9bFieldsTests`.

@@ -963,3 +963,33 @@ class SalesEnquiryStatusHistoryTests(TestCase):
         enquiry.remarks = 'unrelated update'
         enquiry.save()
         self.assertEqual(enquiry.status_history.count(), 0)
+
+
+class VehicleAllotmentTier9bFieldsTests(TestCase):
+    """Tier 9b main-nav findings: Vehicle Allotment's real field gaps
+    against sales.VehicleAllotment -- DocStatusMixin conversion +
+    order_form/customer/service_book_no
+    (reference_erp_spec/18_Sales_Form.md:3194-3214,
+    docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)."""
+
+    def test_new_fields_round_trip(self):
+        from masters.models import OrderFormSeries
+        from sales.models import VehicleAllotment
+
+        customer = _make_customer('valt9b')
+        bike_model = BikeModel.objects.create(brand='VALT9B Brand', model_name='VALT9B Model', ex_showroom_price=Decimal('75000'))
+        vehicle = VehicleStock.objects.create(bike_model=bike_model, chassis_no='VALT9BCH001')
+        order = VehicleSalesOrder.objects.create(
+            customer=customer, booking_amount=Decimal('1000'), total_amount=Decimal('75000'), vehicle=vehicle,
+        )
+        order_form = OrderFormSeries.objects.create(order_form_no='VALT9B-ORD-0001')
+
+        allotment = VehicleAllotment.objects.create(
+            sales_order=order, vehicle=vehicle, order_form=order_form, customer=customer,
+            service_book_no='SVCBOOK-9B-001',
+        )
+        allotment.refresh_from_db()
+        self.assertEqual(allotment.order_form, order_form)
+        self.assertEqual(allotment.customer, customer)
+        self.assertEqual(allotment.service_book_no, 'SVCBOOK-9B-001')
+        self.assertEqual(allotment.docstatus, allotment.DocStatus.DRAFT)

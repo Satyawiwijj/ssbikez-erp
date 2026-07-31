@@ -339,31 +339,42 @@ automated mapping existed. `account_from`/`account_to`/`account_balance_from`/
 already applied to `SupplierPayment`/`ServiceEnquiry` respectively. See `docs/audit/DEVIATIONS.md`
 for full detail.
 
+## Round 14 — Vehicle Allotment (2026-07-30)
+
+`sales.VehicleAllotment` was a plain `models.Model` despite the reference marking it Submittable
+(`reference_erp_spec/18_Sales_Form.md:3194-3214`). Converted to `DocStatusMixin` and added
+`order_form`, `customer`, `service_book_no` — 4 real fields, additive, 3 pre-existing dev-DB rows
+confirmed intact. Deliberately did NOT build `vehicle_name`/`chasis_no`/`product_color`/
+`vehicle_description` as separate fields — all four are already transitively available via the
+existing `vehicle` FK, the same Deliberate-difference architecture already documented for `Used
+Vehicle`/`Vehicle Chasis Number Master` earlier in this audit; duplicating them would have been a
+real modeling mistake. See `docs/audit/DEVIATIONS.md` for full detail.
+
 ## Final coverage after all rounds
 
 | Status | Count |
 |---|---|
 | Match | 851 |
-| Deviation | 102 |
-| Missing | 766 |
+| Deviation | 109 |
+| Missing | 755 |
 | N/A | 493 |
-| Fixed | 251 |
+| Fixed | 255 |
 | Deliberate-difference | 13 |
 | Blank (truly unwalked) | 3,104 |
 
-2,476 of 5,580 total rows are now evidence-checked. **27 of the 87 Tier 9b main-nav doctypes** have been
+2,476 of 5,580 total rows are now evidence-checked. **28 of the 87 Tier 9b main-nav doctypes** have been
 individually hand-verified (not just automated-matcher baseline): New Vehicle Delivery Note, Vehicle
 Fittings, Service Invoice, Insurance Claim, Insurance Estimation Master, Used Vehicle Job Card,
 Used Vehicle Spares Issue, Spares Issue Alteration, Exchange Vehicle Master, Exchange Vehicle Dealer,
 Final Inspection, Service Spares Warranty, Sales Enquiry Form, Supplier Payment, Regpay Creation,
 Fuel Slip, Fuel Voucher Master, Fuel Supplier Payment, Fuel Fill Purpose, Add New Spares,
 Outwork Entry Return, Inspay Creation, Ledger Creation, Sales Finance, Labor Charges Alteration,
-Customer Payment, plus the 18-doctype branch-field sweep above.
+Customer Payment, Vehicle Allotment, plus the 18-doctype branch-field sweep above.
 
 ## What's still open after this pass
 
-The automated `Missing` rows for the other **~60 doctypes** (87 total minus the 27 hand-verified above)
+The automated `Missing` rows for the other **~59 doctypes** (87 total minus the 28 hand-verified above)
 are a real triage baseline (grep-verified: "no field by this name exists"), not yet individually
-human-reviewed for the "transitively available vs. genuinely absent" nuance the 27 verified doctypes got.
+human-reviewed for the "transitively available vs. genuinely absent" nuance the 28 verified doctypes got.
 This is the honest boundary of this pass — continuing the same manual-verification discipline
-doctype-by-doctype on the remaining ~60 is the natural next unit of work if this audit continues.
+doctype-by-doctype on the remaining ~59 is the natural next unit of work if this audit continues.
