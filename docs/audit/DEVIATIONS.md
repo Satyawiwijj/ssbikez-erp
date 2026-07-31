@@ -657,3 +657,40 @@ tools) by grep and confirmed those are genuinely absent, not further mapping mis
   **Systematic verdicts applied in bulk (100 rows):** layout Section/Column/Tab Breaks → `N/A` (8);
   `naming_series` → `Deviation` (38); `company` re-evidenced against the single-tenant design
   decision (54 — still `Missing` and visible in the matrix, not hidden).
+
+- [x] **Round 18 — the last real field gaps; all 87 main-nav doctypes now individually reviewed**
+  (2026-08-01). 104 rows closed. Tests: `service/test_tier9b_batch18.py`.
+
+  **Fixed with code:** the three VAS type masters (AMC/RSA/Warranty Type) gained `branch` +
+  `reference_number`; `vas.VASSupplierInvoiceItem` gained per-line scheduling/payment fields;
+  `used_vehicles.UsedVehicleAdvancePayment` gained the reference's payment-entry tracking cluster
+  (`payment_entry_id`/`advance_entry_status`/`draft_type`/`swipe_charges`/`ref_no`/`ref_date`);
+  `UsedVehicleFitting` gained rack/bin/balance_count/uom; `UsedVechileRCBookIssue` gained issue
+  routing (`issue_type`/`from_branch`/`to_branch`/`sub_dealer_name`), deliberately mirroring
+  `rto.NumberPlateIssue.IssueType` rather than inventing a second shape for the same idea;
+  `service.VehicleServiceMaster` gained `branch`; `masters.BunkName` gained `mobile_number`;
+  `masters.ServiceTypeMaster` gained `is_default`.
+
+  **The round-17 collapse paid off.** 15 further Used Vehicle Job Card rows turned out to be yet
+  more per-part inspection sections (`oil_seals_details`, `packing_details`, `chain_details`,
+  `clutch_details`, `wheel_details`, …). They needed no new tables — they map onto
+  `service.VehicleConditionItem` with `section=others`. Had round 17 built 8 literal tables instead
+  of one discriminated table, each of these would have been another migration.
+  `InspectionSectionCoverageTests` asserts this directly rather than leaving it as an assumption.
+
+  **A silent-failure near-miss, recorded because it is the kind of thing that hides.** The edit pass
+  initially added `opening_time`/`closing_time` to `service.JobCard` — but the model *already had*
+  both, as `TimeField`s, ~60 lines further down. Python silently shadows a duplicate class
+  attribute: no error, no migration, and the second definition just wins. It surfaced only because
+  `makemigrations` produced nothing for the app when something was expected. Duplicates removed,
+  originals mapped as `Match`. The lesson worth keeping: a name-matcher saying "field missing" and
+  the model actually lacking the field are different claims, and verifying the second one means
+  reading the model, not trusting the matcher.
+
+  **What remains, stated plainly:** 123 `Missing` rows. 54 are `company` — one decision (single-
+  tenant vs the reference's multi-company), recorded consistently rather than built. The other 69
+  are spread across 53 doctypes at ~1.3 rows each: small snapshot/convenience fields on child tables
+  and masters. The most substantial named ones are `gst_`/`gst` on the VAS invoices and Ledger
+  Creation — a Link to an Item Tax Template. No such master exists in this codebase and GST is
+  centralized through `billing.split_gst()`; building one would be a tax-architecture change, not a
+  field addition, and is not something to do speculatively at the end of a parity audit.

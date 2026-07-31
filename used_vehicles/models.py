@@ -505,6 +505,12 @@ class UsedVehicleSale(DocStatusMixin, models.Model):
 
 
 class UsedVehicleFitting(models.Model):
+    # Tier 9b round 18 (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
+    rack          = models.ForeignKey('masters.Rack', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    bin           = models.ForeignKey('masters.Bin', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    balance_count = models.IntegerField(default=0, blank=True)
+    uom           = models.CharField(max_length=20, default='Nos', blank=True)
+
     sale        = models.ForeignKey(UsedVehicleSale, on_delete=models.CASCADE, related_name='fittings')
     item_code   = models.CharField(max_length=100, blank=True)
     item_name   = models.CharField(max_length=200)
@@ -538,6 +544,14 @@ class UsedVehicleSaleItem(models.Model):
 
 
 class UsedVehicleAdvancePayment(models.Model):
+    # Tier 9b round 18 (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
+    payment_entry_id      = models.CharField(max_length=100, blank=True)
+    advance_entry_status  = models.CharField(max_length=50, blank=True)
+    draft_type            = models.ForeignKey('masters.BankDraftType', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    swipe_charges         = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    ref_no                = models.CharField(max_length=100, blank=True)
+    ref_date              = models.DateField(null=True, blank=True)
+
     sale             = models.ForeignKey(UsedVehicleSale, on_delete=models.CASCADE, related_name='advance_payments')
     mode_of_payment  = models.CharField(max_length=100, blank=True)
     date             = models.DateField()
@@ -905,6 +919,17 @@ class UsedVehicleRCHandOver(DocStatusMixin, models.Model):
 
 
 class UsedVechileRCBookIssue(DocStatusMixin, models.Model):
+    # Tier 9b round 18: issue routing, mirroring rto.NumberPlateIssue.IssueType.
+    class IssueType(models.TextChoices):
+        CUSTOMER   = 'customer',   'Issue to Customer'
+        SUB_DEALER = 'sub_dealer', 'Issue to Sub Dealer'
+        BRANCH     = 'branch',     'Issue to Branch'
+
+    issue_type      = models.CharField(max_length=20, choices=IssueType.choices, default=IssueType.CUSTOMER)
+    from_branch     = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    to_branch       = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    sub_dealer_name = models.ForeignKey('masters.Supplier', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+
     """Reference: 'Used Vechile RC Book Issue' (sic, reference's own spelling) --
     tracks issuing the NEW RC book to the buyer after RTO transfer.
 

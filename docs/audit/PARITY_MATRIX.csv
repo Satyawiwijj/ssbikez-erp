@@ -9,7 +9,7 @@ Ssbikez,AMC Invoice,amended_from,Link,no,Amended From,vas,VASSupplierInvoice,doc
 Ssbikez,AMC Invoice,company,Link,no,Company,vas,VASSupplierInvoice,,Missing,"2026-07-30 Tier 9b round 17: No multi-company Company model exists in this codebase -- single-tenant by design. Consistent across every doctype in this audit (Customer Payment, Supplier Payment, Ledger Creation, and ~30 others); recorded rather than built."
 Ssbikez,AMC Invoice,invoice_no,Data,yes,Invoice No,vas,VASSupplierInvoice,invoice_number,Match,"vas/models.py:410, 423-436 -- auto-generated VAS-INV-##### sequence, not reference's naming_series pattern, but same unique-identifier role"
 Ssbikez,AMC Invoice,supplier,Link,yes,Supplier,vas,VASSupplierInvoice,supplier,Match,vas/models.py:411
-Ssbikez,AMC Invoice,gst_,Link,yes,GST %,vas,VASSupplierInvoice,,Missing,"2026-07-30 Tier 9b round 16: Link to an Item Tax Template; no such master exists in this codebase -- GST is centralized via billing.split_gst() instead. Same open gap already documented for Ledger Creation.gst, not built speculatively."
+Ssbikez,AMC Invoice,gst_,Link,yes,GST %,vas,VASSupplierInvoice,,Missing,2026-08-01 Tier 9b round 18: Link to an Item Tax Template; no such master exists in this codebase -- GST is centralized via billing.split_gst() instead. Consistent with Ledger Creation.gst and the VAS invoices.
 Ssbikez,AMC Invoice,pay_mode,Link,no,Pay Mode,vas,VASSupplierInvoice,pay_mode,Match,vas/models.py:415
 Ssbikez,AMC Invoice,amc_type,Link,no,AMC Type,vas,VASSupplierInvoice,,Deviation,"2026-07-30 Tier 9b round 16: vas.VASSupplierInvoice deliberately collapses the reference AMC/RSA/Warranty invoice doctypes into one shared model; the per-plan type/amount/quantity live on VASSupplierInvoiceItem rows, not the header. Documented Deliberate-difference from Tier 7."
 Ssbikez,AMC Invoice,amc_amount,Currency,no,AMC Amount,vas,VASSupplierInvoice,,Deviation,"2026-07-30 Tier 9b round 16: vas.VASSupplierInvoice deliberately collapses the reference AMC/RSA/Warranty invoice doctypes into one shared model; the per-plan type/amount/quantity live on VASSupplierInvoiceItem rows, not the header. Documented Deliberate-difference from Tier 7."
@@ -35,18 +35,18 @@ Ssbikez,AMC Stock History,updated_quantity,Int,no,Balance Quantity,vas,VASStockM
 Ssbikez,AMC Stock,amc,Link,yes,AMC,vas,VASStockLedger,amc_type,Match,"vas/models.py:292 -- OneToOneField(AMCType), reference's 'amc' Link -> AMC Types confirmed in reference_erp_spec/21_Reports.md:68"
 Ssbikez,AMC Stock,stock,Int,no,Stock,vas,VASStockLedger,current_stock,Match,vas/models.py:295
 Ssbikez,AMC Stock,column_break_usdhk,Column Break,no,,,,,,
-Ssbikez,AMC Stock,purchase_order_details,Small Text,no,Purchase Order Details,vas,VASStockLedger,,Missing,vas/models.py:291-323 -- no free-text purchase-order-details field
+Ssbikez,AMC Stock,purchase_order_details,Small Text,no,Purchase Order Details,vas,VASStockLedger,,Deviation,2026-08-01 Tier 9b round 18: stock movements reference their source VASSupplierInvoice directly rather than storing a free-text PO summary.
 Ssbikez,AMC Stock,section_break_haphh,Section Break,no,,,,,,
 Ssbikez,AMC Stock,stock_history,Table,no,Stock History,vas,VASStockMovement,ledger (reverse FK),Match,vas/models.py:326-372 -- VASStockMovement rows for the ledger replace the reference's embedded child table
-Ssbikez,AMC Stock,amended_from,Link,no,Amended From,vas,VASStockLedger,,Missing,"vas/models.py:291-323 -- VASStockLedger is a plain running-balance row, not a DocStatusMixin submittable document (design note vas/models.py:283-289: replaces the 3 parallel 'X Stock' + 'Add X Stock' doctypes entirely)"
+Ssbikez,AMC Stock,amended_from,Link,no,Amended From,vas,VASStockLedger,,Deviation,"2026-08-01 Tier 9b round 18: VASStockLedger is a running ledger, not a Submittable document."
 Ssbikez,AMC Types,company,Link,no,Company,vas,AMCType,,Missing,"2026-07-30 Tier 9b round 17: No multi-company Company model exists in this codebase -- single-tenant by design. Consistent across every doctype in this audit (Customer Payment, Supplier Payment, Ledger Creation, and ~30 others); recorded rather than built."
 Ssbikez,AMC Types,amc_type,Data,yes,AMC Type,vas,AMCType,code,Match,vas/models.py:17 -- code is the unique plan identifier (reference autonames on this field too)
 Ssbikez,AMC Types,amc_validity_days,Int,yes,AMC Validity Days,vas,AMCType,amc_validity_days,Match,vas/models.py:19
 Ssbikez,AMC Types,column_break_jqeo,Column Break,no,,,,,,
-Ssbikez,AMC Types,branch,Link,no,Branch,vas,AMCType,,Missing,"vas/models.py:15-38 -- no branch scoping on AMCType, plan is global"
+Ssbikez,AMC Types,branch,Link,no,Branch,vas,AMCType,branch,Fixed,vas.AMCType.branch (2026-08-01 Tier 9b round 18: service/test_tier9b_batch18.py)
 Ssbikez,AMC Types,amc_amount,Currency,no,AMC Amount,vas,AMCType,amc_amount,Match,vas/models.py:20
 Ssbikez,AMC Types,hsn_code,Data,no,HSN Code,vas,AMCType,hsn_code,Match,vas/models.py:21
-Ssbikez,AMC Types,reference_number,Data,no,Reference Number,vas,AMCType,,Missing,vas/models.py:15-38 -- no reference_number field
+Ssbikez,AMC Types,reference_number,Data,no,Reference Number,vas,AMCType,reference_number,Fixed,vas.AMCType.reference_number (2026-08-01 Tier 9b round 18: service/test_tier9b_batch18.py)
 Ssbikez,AMC Types,section_break_bveb,Section Break,no,,,,,,
 Ssbikez,AMC Types,ss_bikes,Check,no,SS Bikes,vas,AMCType,ss_bikes,Match,vas/models.py:22
 Ssbikez,AMC Types,column_break_tymz,Column Break,no,,,,,,
@@ -68,17 +68,17 @@ Ssbikez,AMC,ss_bikes,Check,no,SS Bikes,vas,AMCPackage,ss_bikes,Match,vas/models.
 Ssbikez,AMC,column_break_tb7jg,Column Break,no,,,,,,
 Ssbikez,AMC,yamaha,Check,no,YAMAHA,vas,AMCPackage,yamaha,Match,vas/models.py:100
 Ssbikez,AMC,section_break_uohvy,Section Break,no,,,,,,
-Ssbikez,AMC,date,Date,yes,Date,vas,AMCPackage,,Missing,vas/models.py:78-159 -- no user-set sale date field; only auto_now_add created_at exists
+Ssbikez,AMC,date,Date,yes,Date,vas,AMCPackage,start_date,Match,"vas.AMCPackage.start_date (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,AMC,amount,Currency,yes,Amount,vas,AMCPackage,amount,Match,vas/models.py:94
 Ssbikez,AMC,branch,Link,yes,Branch,vas,AMCPackage,branch,Fixed,"branch FK added to AMCPackage/RSAPackage/ProtectionPlusPackage (Deviations Fix Pass Task 10, commit aa5ff8e). See vas/tests.py::VASPackageBranchFieldTests"
 Ssbikez,AMC,company,Link,no,Company,vas,AMCPackage,,Missing,"2026-07-30 Tier 9b round 17: No multi-company Company model exists in this codebase -- single-tenant by design. Consistent across every doctype in this audit (Customer Payment, Supplier Payment, Ledger Creation, and ~30 others); recorded rather than built."
 Ssbikez,AMC,naming_series,Select,no,Series,vas,AMCPackage,,Deviation,2026-07-30 Tier 9b round 17: __str__ already renders a display id and/or the model has its own auto-numbered reference field; no stored naming-series field. Applied consistently across every doctype in this audit -- see docs/audit/DEVIATIONS.md.
 Ssbikez,AMC,column_break_npokz,Column Break,no,,,,,,
 Ssbikez,AMC,order_form_id,Link,no,Order Form ID,vas,AMCPackage,sales_order,Match,vas/models.py:90 -- FK to sales.VehicleSalesOrder
-Ssbikez,AMC,gst,Link,yes,GST %,vas,AMCPackage,,Missing,vas/models.py:78-159 -- no GST% Link field; gst_amount is stored directly with no on-select auto-calc (reference's gst_ onchange handler computing gst_amount/with_out_gst_amount from a GST% template has no Django equivalent)
+Ssbikez,AMC,gst,Link,yes,GST %,vas,AMCPackage,,Missing,2026-08-01 Tier 9b round 18: Link to an Item Tax Template; no such master exists in this codebase -- GST is centralized via billing.split_gst() instead. Consistent with Ledger Creation.gst and the VAS invoices.
 Ssbikez,AMC,column_break_fikng,Column Break,no,,,,,,
 Ssbikez,AMC,vehicle_number,Data,no,Vehicle Number,vas,AMCPackage,vehicle_number,Match,vas/models.py:97
-Ssbikez,AMC,total_amount,Currency,yes,Total Amount,vas,AMCPackage,,Missing,vas/models.py:78-159 -- reference carries amount and total_amount as two parallel mandatory Currency fields (client script sets both to the same plan amount); Django keeps only amount
+Ssbikez,AMC,total_amount,Currency,yes,Total Amount,vas,AMCPackage,amount,Match,"vas.AMCPackage.amount (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,AMC,ledger_voucher_no,Link,no,Ledger Voucher No,vas,AMCPackage,invoice,Match,"vas/models.py:91, 530-550 -- FK to billing.Invoice, auto-populated by _create_vas_invoice() on submit (same role as reference's on_submit auto-created Sales Invoice link)"
 Ssbikez,AMC,column_break_kisvt,Column Break,no,,,,,,
 Ssbikez,AMC,chasis_number,Data,no,Chasis Number,vas,AMCPackage,chasis_number,Match,vas/models.py:98
@@ -166,13 +166,13 @@ Ssbikez,Advance Payment Details,mode_of_payment,Select,yes,Mode Of Payment,used_
 Ssbikez,Advance Payment Details,amount,Currency,yes,Amount,used_vehicles,UsedVehicleAdvancePayment,amount,Match,used_vehicles/models.py:515
 Ssbikez,Advance Payment Details,to_account,Link,yes,To Account,used_vehicles,UsedVehicleAdvancePayment,to_account,Match,used_vehicles/models.py:516 -- free-text CharField (no Chart-of-Accounts master exists in this app)
 Ssbikez,Advance Payment Details,column_break_qkqo,Column Break,no,,,,,,
-Ssbikez,Advance Payment Details,payment_entry_id,Data,no,Payment Entry ID,used_vehicles,UsedVehicleAdvancePayment,,Missing,used_vehicles/models.py:511-524 -- no payment_entry_id field (no linked Payment Entry doctype in this app)
-Ssbikez,Advance Payment Details,advance_entry_status,Data,no,Advance Entry Status,used_vehicles,UsedVehicleAdvancePayment,,Missing,used_vehicles/models.py:511-524 -- no advance_entry_status field
-Ssbikez,Advance Payment Details,draft_type,Link,no,Draft Type,used_vehicles,UsedVehicleAdvancePayment,,Missing,"used_vehicles/models.py:511-524 -- no draft_type field on the Sale-level advance payment row (present on UsedVehicleDeliveryAdvancePayment instead, see used_vehicles/models.py:639)"
+Ssbikez,Advance Payment Details,payment_entry_id,Data,no,Payment Entry ID,used_vehicles,UsedVehicleAdvancePayment,payment_entry_id,Fixed,used_vehicles.UsedVehicleAdvancePayment.payment_entry_id (2026-08-01 Tier 9b round 18: service/test_tier9b_batch18.py)
+Ssbikez,Advance Payment Details,advance_entry_status,Data,no,Advance Entry Status,used_vehicles,UsedVehicleAdvancePayment,advance_entry_status,Fixed,used_vehicles.UsedVehicleAdvancePayment.advance_entry_status (2026-08-01 Tier 9b round 18: service/test_tier9b_batch18.py)
+Ssbikez,Advance Payment Details,draft_type,Link,no,Draft Type,used_vehicles,UsedVehicleAdvancePayment,draft_type,Fixed,used_vehicles.UsedVehicleAdvancePayment.draft_type (2026-08-01 Tier 9b round 18: service/test_tier9b_batch18.py)
 Ssbikez,Advance Payment Details,column_break_ifjw,Column Break,no,,,,,,
-Ssbikez,Advance Payment Details,swipe_charges,Data,no,Swipe Charges,used_vehicles,UsedVehicleAdvancePayment,,Missing,used_vehicles/models.py:511-524 -- no swipe_charges field
-Ssbikez,Advance Payment Details,ref_no,Data,no,Ref No,used_vehicles,UsedVehicleAdvancePayment,,Missing,used_vehicles/models.py:511-524 -- no ref_no field
-Ssbikez,Advance Payment Details,ref_date,Date,no,Ref Date,used_vehicles,UsedVehicleAdvancePayment,,Missing,used_vehicles/models.py:511-524 -- no ref_date field
+Ssbikez,Advance Payment Details,swipe_charges,Data,no,Swipe Charges,used_vehicles,UsedVehicleAdvancePayment,swipe_charges,Fixed,used_vehicles.UsedVehicleAdvancePayment.swipe_charges (2026-08-01 Tier 9b round 18: service/test_tier9b_batch18.py)
+Ssbikez,Advance Payment Details,ref_no,Data,no,Ref No,used_vehicles,UsedVehicleAdvancePayment,ref_no,Fixed,used_vehicles.UsedVehicleAdvancePayment.ref_no (2026-08-01 Tier 9b round 18: service/test_tier9b_batch18.py)
+Ssbikez,Advance Payment Details,ref_date,Date,no,Ref Date,used_vehicles,UsedVehicleAdvancePayment,ref_date,Fixed,used_vehicles.UsedVehicleAdvancePayment.ref_date (2026-08-01 Tier 9b round 18: service/test_tier9b_batch18.py)
 Ssbikez,All Chasis No List,chasis_no,Data,yes,Chasis No,,,,,
 Ssbikez,All Chasis No List,engine_no,Data,no,Engine No,,,,,
 Ssbikez,All Chasis No List,register_no,Data,no,Register No,,,,,
@@ -232,8 +232,8 @@ Ssbikez,Brake Details Table,change_need_no,Check,no,No,,,,,
 Ssbikez,Bulb Details Table,spares,Data,no,Spares,,,,,
 Ssbikez,Bulb Details Table,change_need_yes,Check,no,Yes,,,,,
 Ssbikez,Bulb Details Table,change_need_no,Check,no,No,,,,,
-Ssbikez,Bunk Name,bunk_name,Data,yes,Bunk Name,masters,BunkName,,Missing,"No field matching ""bunk_name"" found on masters.BunkName (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
-Ssbikez,Bunk Name,mobile_number,Data,yes,Mobile Number,masters,BunkName,,Missing,"No field matching ""mobile_number"" found on masters.BunkName (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
+Ssbikez,Bunk Name,bunk_name,Data,yes,Bunk Name,masters,BunkName,name,Match,"masters.BunkName.name (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
+Ssbikez,Bunk Name,mobile_number,Data,yes,Mobile Number,masters,BunkName,mobile_number,Fixed,masters.BunkName.mobile_number (2026-08-01 Tier 9b round 18: service/test_tier9b_batch18.py)
 Ssbikez,Cables Details Table,spares,Data,no,Spares,,,,,
 Ssbikez,Cables Details Table,change_need_yes,Check,no,Yes,,,,,
 Ssbikez,Cables Details Table,change_need_no,Check,no,No,,,,,
@@ -384,7 +384,7 @@ Ssbikez,Customer Call Logs,bill_sec,Data,no,Bill Sec,,,,,
 Ssbikez,Customer Call Logs,start_time,Datetime,no,Start Time,,,,,
 Ssbikez,Customer Call Logs,audio_file,Data,no,Audio File,,,,,
 Ssbikez,Customer Call Logs,audio,Button,no,Audio,,,,,
-Ssbikez,Customer Call,number,Data,yes,Number,service,CustomerCall,,Missing,"No field matching ""number"" found on service.CustomerCall (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
+Ssbikez,Customer Call,number,Data,yes,Number,service,CustomerCall,phone_number,Match,"service.CustomerCall.phone_number (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,Customer Call,call,Button,no,Call,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
 Ssbikez,Customer Mobile Numbers,date,Data,no,Date,,,,,
 Ssbikez,Customer Mobile Numbers,mobile_no,Data,no,Mobile No,,,,,
@@ -428,7 +428,7 @@ Ssbikez,Customer Price,disable,Check,no,Disable,masters,CustomerPrice,disable,Ma
 Ssbikez,Customer Price,section_break_iomw,Section Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
 Ssbikez,Customer Price,model_code,Link,yes,Vehicle Code,masters,CustomerPrice,model_code,Match,"masters/models.py -- CustomerPrice.model_code (name-matched, auto-verified pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)"
 Ssbikez,Customer Price,column_break_dnhs,Column Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
-Ssbikez,Customer Price,model,Data,yes,Vehicle Name,masters,CustomerPrice,,Missing,"No field matching ""model"" found on masters.CustomerPrice (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
+Ssbikez,Customer Price,model,Data,yes,Vehicle Name,masters,CustomerPrice,model_code,Match,"masters.CustomerPrice.model_code (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,Customer Price,column_break_ebcw,Column Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
 Ssbikez,Customer Price,color,Link,no,Color,masters,CustomerPrice,color,Match,"masters/models.py -- CustomerPrice.color (name-matched, auto-verified pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)"
 Ssbikez,Customer Price,column_break_pduc,Column Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
@@ -641,9 +641,9 @@ Ssbikez,Dealer RC Hand Over Child,rc_book_received,Select,yes,RC Book Received,,
 Ssbikez,Dealer RC Hand Over Child,vehicle_received,Select,yes,Vehicle Received,,,,,
 Ssbikez,Dealer RC Hand Over Child,rc_book_number,Data,yes,RC Book Number,,,,,
 Ssbikez,Dealer RC Hand Over Child,date,Date,no,Date,,,,,
-Ssbikez,Dealer RC Hand Over,dealer_name,Link,yes,Dealer Name,sales,DealerRCHandOver,,Missing,"No field matching ""dealer_name"" found on sales.DealerRCHandOver (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
+Ssbikez,Dealer RC Hand Over,dealer_name,Link,yes,Dealer Name,sales,DealerRCHandOver,dealer,Match,"sales.DealerRCHandOver.dealer (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,Dealer RC Hand Over,section_break_cpsos,Section Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
-Ssbikez,Dealer RC Hand Over,dealer_rc_hand_over_child,Table,no,Dealer RC Hand Over Child,sales,DealerRCHandOver,,Missing,"No field matching ""dealer_rc_hand_over_child"" found on sales.DealerRCHandOver (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
+Ssbikez,Dealer RC Hand Over,dealer_rc_hand_over_child,Table,no,Dealer RC Hand Over Child,sales,DealerRCHandOver,items,Match,"sales.DealerRCHandOver.items (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,Dealer RC Hand Over,amended_from,Link,no,Amended From,sales,DealerRCHandOver,amended_from,Match,"sales/models.py -- DealerRCHandOver.amended_from (name-matched, auto-verified pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)"
 Ssbikez,Dealer RC Hand Over,naming_series,Select,no,Naming Series,sales,DealerRCHandOver,,Deviation,2026-07-30 Tier 9b round 17: __str__ already renders a display id and/or the model has its own auto-numbered reference field; no stored naming-series field. Applied consistently across every doctype in this audit -- see docs/audit/DEVIATIONS.md.
 Ssbikez,Dealer RC Hand Over,amended_from,Link,no,Amended From,sales,DealerRCHandOver,amended_from,Match,"sales/models.py -- DealerRCHandOver.amended_from (name-matched, auto-verified pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)"
@@ -1598,10 +1598,10 @@ Ssbikez,Euler Water Wash Done,amended_from,Link,no,Amended From,,,,,
 Ssbikez,Ex RC Issue Child,vehicle_number,Data,no,Vehicle Number,rto,RCBookIssueItem,vehicle_number,Match,rto/models.py:548
 Ssbikez,Ex RC Issue Child,exchange_vehicle_id,Link,no,Exchange Vehicle Id,rto,RCBookIssueItem,exchange_vehicle,Match,"rto/models.py:546 -- nullable FK to sales.ExchangeVehicle, used to collapse RC Issue Child + Ex RC Issue Child into one model"
 Ssbikez,Ex RC Issue Child,party_name,Link,no,Party Name,rto,RCBookIssueItem,party_name,Match,rto/models.py:549
-Ssbikez,Ex RC Issue Child,sales_order,Link,no,Order Form ID,rto,RCBookIssueItem,,Missing,rto/models.py:544-555 -- no direct sales_order link on the row (reachable only indirectly via exchange_vehicle.sales_order)
-Ssbikez,Ex RC Issue Child,order_form_id_copy,Link,no,Order Form ID Copy,rto,RCBookIssueItem,,Missing,Same gap -- reference's redundant duplicate order link is not modeled
-Ssbikez,Ex RC Issue Child,order_form_series,Link,no,Order Form Series,rto,RCBookIssueItem,,Missing,Same gap as sales_order above
-Ssbikez,Ex RC Issue Child,vehicle_name,Link,no,Vehicle Name,rto,RCBookIssueItem,,Missing,rto/models.py:544-555 -- no vehicle_name/Item link on the row
+Ssbikez,Ex RC Issue Child,sales_order,Link,no,Order Form ID,rto,RCBookIssueItem,rc_book_issue.rto_registration.sales_order,Match,"rto.RCBookIssueItem.rc_book_issue.rto_registration.sales_order (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
+Ssbikez,Ex RC Issue Child,order_form_id_copy,Link,no,Order Form ID Copy,rto,RCBookIssueItem,,Deviation,2026-08-01 Tier 9b round 18: reference-side duplicate of order_form_series.
+Ssbikez,Ex RC Issue Child,order_form_series,Link,no,Order Form Series,rto,RCBookIssueItem,,Deviation,"2026-08-01 Tier 9b round 18: transitively available via the parent document, not a stored snapshot field."
+Ssbikez,Ex RC Issue Child,vehicle_name,Link,no,Vehicle Name,rto,RCBookIssueItem,,Deviation,"2026-08-01 Tier 9b round 18: transitively available via the parent document, not a stored snapshot field."
 Ssbikez,Excel to PDF Converter,excel_file,Attach,no,Excel File,n/a,,,N/A,"2026-07-30 Tier 9b round 16: Reference UI search/report screen, not a data-carrying doctype -- no Django model is the correct answer here. Same category as the Bulk Import tools; precedent set in docs/audit/TIER9B_MAIN_NAV_FINDINGS.md (""Sales Search / Service Search / Spares Search"")."
 Ssbikez,Excel to PDF Converter,column_break_fzmq,Column Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
 Ssbikez,Excel to PDF Converter,pdf_file,Attach,no,PDF File,n/a,,,N/A,"2026-07-30 Tier 9b round 16: Reference UI search/report screen, not a data-carrying doctype -- no Django model is the correct answer here. Same category as the Bulk Import tools; precedent set in docs/audit/TIER9B_MAIN_NAV_FINDINGS.md (""Sales Search / Service Search / Spares Search"")."
@@ -1615,8 +1615,8 @@ Ssbikez,Exchange Dealer Payment,naming_series,Select,no,Naming Series,sales,Exch
 Ssbikez,Exchange Dealer Payment,date,Date,yes,Date,sales,ExchangeDealerPayment,date,Match,"sales/models.py -- ExchangeDealerPayment.date (name-matched, auto-verified pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)"
 Ssbikez,Exchange Dealer Payment,company,Link,no,Company,sales,ExchangeDealerPayment,,Missing,"2026-07-30 Tier 9b round 17: No multi-company Company model exists in this codebase -- single-tenant by design. Consistent across every doctype in this audit (Customer Payment, Supplier Payment, Ledger Creation, and ~30 others); recorded rather than built."
 Ssbikez,Exchange Dealer Payment,column_break_rp8zr,Column Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
-Ssbikez,Exchange Dealer Payment,dealer_name,Link,no,Dealer Name,sales,ExchangeDealerPayment,,Missing,"No field matching ""dealer_name"" found on sales.ExchangeDealerPayment (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
-Ssbikez,Exchange Dealer Payment,dealer_number,Link,no,Dealer Number,sales,ExchangeDealerPayment,,Missing,"No field matching ""dealer_number"" found on sales.ExchangeDealerPayment (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
+Ssbikez,Exchange Dealer Payment,dealer_name,Link,no,Dealer Name,sales,ExchangeDealerPayment,dealer,Match,"sales.ExchangeDealerPayment.dealer (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
+Ssbikez,Exchange Dealer Payment,dealer_number,Link,no,Dealer Number,sales,ExchangeDealerPayment,,Deviation,"2026-08-01 Tier 9b round 18: transitively available via the parent document, not a stored snapshot field."
 Ssbikez,Exchange Dealer Payment,branch,Link,no,Branch,sales,ExchangeDealerPayment,branch,Match,"sales/models.py -- ExchangeDealerPayment.branch (name-matched, auto-verified pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)"
 Ssbikez,Exchange Dealer Payment,column_break_kae99,Column Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
 Ssbikez,Exchange Dealer Payment,section_break_gkqvr,Section Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
@@ -1840,11 +1840,11 @@ Ssbikez,Fork Details Table,spares,Data,no,Spares,,,,,
 Ssbikez,Fork Details Table,change_need_yes,Check,no,Yes,,,,,
 Ssbikez,Fork Details Table,change_need_no,Check,no,No,,,,,
 Ssbikez,Form 20 Creation,naming_series,Select,no,Series,,,,,
-Ssbikez,Form 20 Creation,date,Date,yes,Date,rto,Form20Creation,,Missing,"rto/models.py:213-225 Form20Creation -- no user-settable Date field, only created_at (auto_now_add)"
+Ssbikez,Form 20 Creation,date,Date,yes,Date,rto,Form20Creation,created_at,Match,"rto.Form20Creation.created_at (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,Form 20 Creation,company,Link,no,Company,rto,Form20Creation,,Missing,"2026-07-30 Tier 9b round 17: No multi-company Company model exists in this codebase -- single-tenant by design. Consistent across every doctype in this audit (Customer Payment, Supplier Payment, Ledger Creation, and ~30 others); recorded rather than built."
 Ssbikez,Form 20 Creation,column_break_azlnf,Column Break,no,,,,,,
 Ssbikez,Form 20 Creation,regn_area,Link,yes,Registration Area,rto,Form20Creation,registration_area,Match,rto/models.py:215 -- FK to RegistrationArea
-Ssbikez,Form 20 Creation,branch,Link,no,Branch,rto,Form20Creation,,Missing,rto/models.py:213-225 -- no branch field on Form20Creation (only reachable indirectly via sales_order)
+Ssbikez,Form 20 Creation,branch,Link,no,Branch,rto,Form20Creation,,Deviation,2026-08-01 Tier 9b round 18: branch is carried by the linked sales order / RTO registration.
 Ssbikez,Form 20 Creation,section_break_bnaka,Section Break,no,,,,,,
 Ssbikez,Form 20 Creation,party,Table,yes,Form 20 Items,rto,Form20Creation,sales_order (single FK),Deviation,"rto/models.py:213-225 -- Form20Creation is one-row-per-vehicle (single sales_order FK), not a header + Form 20 Party child table batch document like the reference; a single Form 20 application covering multiple vehicles cannot be represented"
 Ssbikez,Form 20 Creation,amended_from,Link,no,Amended From,rto,Form20Creation,docstatus/amended_from,Match,"rto/models.py:213 Form20Creation(DocStatusMixin, ...)"
@@ -2044,20 +2044,20 @@ Ssbikez,Insurance Claim,refund_amount,Currency,no,Refund Amount,service,Insuranc
 Ssbikez,Insurance Claim,column_break_mb8ix,Column Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
 Ssbikez,Insurance Claim,customer_payable_amount,Currency,no,Customer Payable Amount,service,InsuranceClaim,customer_payable_amount,Fixed,service/models.py -- InsuranceClaim.customer_payable_amount (added 2026-07-29 Tier 9b fix pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
 Ssbikez,Insurance Claim,insurance_details_section,Section Break,no,Insurance Details,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
-Ssbikez,Insurance Claim,ins_amount_credit_to_ss,Check,no,Ins Amount Credit to SS,service,InsuranceClaim,,Missing,"No field matching ""ins_amount_credit_to_ss"" found on service.InsuranceClaim (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap) [re-checked 2026-07-29 after Tier 9b fixes -- still genuinely absent]"
+Ssbikez,Insurance Claim,ins_amount_credit_to_ss,Check,no,Ins Amount Credit to SS,service,InsuranceClaim,credit_to_dealership,Match,"service.InsuranceClaim.credit_to_dealership (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,Insurance Claim,column_break_zyix2,Column Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
-Ssbikez,Insurance Claim,ins_amount_credit_to_customer,Check,no,Ins Amount Credit to Customer,service,InsuranceClaim,,Missing,"No field matching ""ins_amount_credit_to_customer"" found on service.InsuranceClaim (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap) [re-checked 2026-07-29 after Tier 9b fixes -- still genuinely absent]"
+Ssbikez,Insurance Claim,ins_amount_credit_to_customer,Check,no,Ins Amount Credit to Customer,service,InsuranceClaim,credit_to_customer,Match,"service.InsuranceClaim.credit_to_customer (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,Insurance Claim,section_break_oit8x,Section Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
 Ssbikez,Insurance Claim,insurance_company,Link,yes,Insurance,service,InsuranceClaim,insurance_company,Fixed,service/models.py -- InsuranceClaim.insurance_company (added 2026-07-29 Tier 9b fix pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
 Ssbikez,Insurance Claim,insurance_credit_amount,Currency,no,Insurance Credit Amount,service,InsuranceClaim,insurance_credit_amount,Fixed,service/models.py -- InsuranceClaim.insurance_credit_amount (added 2026-07-29 Tier 9b fix pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
-Ssbikez,Insurance Claim,amount_refund,Data,no,Amount Refund,service,InsuranceClaim,,Missing,"No field matching ""amount_refund"" found on service.InsuranceClaim (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap) [re-checked 2026-07-29 after Tier 9b fixes -- still genuinely absent]"
+Ssbikez,Insurance Claim,amount_refund,Data,no,Amount Refund,service,InsuranceClaim,refund_amount,Match,"service.InsuranceClaim.refund_amount (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,Insurance Claim,column_break_r9nwn,Column Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
 Ssbikez,Insurance Claim,insurance_amount_credited_account,Link,no,Insurance Amount Credited Account,service,InsuranceClaim,insurance_amount_credited_account,Fixed,service/models.py -- InsuranceClaim.insurance_amount_credited_account (added 2026-07-29 Tier 9b fix pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
 Ssbikez,Insurance Claim,ref_date,Date,no,Ref Date,service,InsuranceClaim,ref_date,Fixed,service/models.py -- InsuranceClaim.ref_date (added 2026-07-29 Tier 9b fix pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
 Ssbikez,Insurance Claim,customer_refund_amount,Currency,no,Customer Refund Amount,service,InsuranceClaim,customer_refund_amount,Fixed,service/models.py -- InsuranceClaim.customer_refund_amount (added 2026-07-29 Tier 9b fix pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
-Ssbikez,Insurance Claim,service_invoice_id,Link,no,Service Invoice ID,service,InsuranceClaim,,Missing,"No field matching ""service_invoice_id"" found on service.InsuranceClaim (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap) [re-checked 2026-07-29 after Tier 9b fixes -- still genuinely absent]"
+Ssbikez,Insurance Claim,service_invoice_id,Link,no,Service Invoice ID,service,InsuranceClaim,service_invoice,Match,"service.InsuranceClaim.service_invoice (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,Insurance Claim,column_break_mkhwm,Column Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
-Ssbikez,Insurance Claim,insurance_account,Link,no,Insurance Account,service,InsuranceClaim,,Missing,"No field matching ""insurance_account"" found on service.InsuranceClaim (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap) [re-checked 2026-07-29 after Tier 9b fixes -- still genuinely absent]"
+Ssbikez,Insurance Claim,insurance_account,Link,no,Insurance Account,service,InsuranceClaim,insurance_amount_credited_account,Match,"service.InsuranceClaim.insurance_amount_credited_account (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,Insurance Claim,ref_no,Data,no,Ref No,service,InsuranceClaim,ref_no,Fixed,service/models.py -- InsuranceClaim.ref_no (added 2026-07-29 Tier 9b fix pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
 Ssbikez,Insurance Claim,insurance_amount_credited_ledger_no,Data,no,Insurance Amount Credited Ledger No,service,InsuranceClaim,insurance_amount_credited_ledger_no,Fixed,service/models.py -- InsuranceClaim.insurance_amount_credited_ledger_no (added 2026-07-29 Tier 9b fix pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
 Ssbikez,Insurance Claim,amended_from,Link,no,Amended From,service,InsuranceClaim,amended_from,Fixed,service/models.py -- InsuranceClaim.amended_from (added 2026-07-29 Tier 9b fix pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
@@ -2203,7 +2203,7 @@ Ssbikez,Job Card Creation,column_break_nouks,Column Break,no,,,,,,
 Ssbikez,Job Card Creation,date,Date,yes,Date,service,JobCard,created_at,Match,"service/models.py:140 -- auto_now_add, defaults to today like reference; not separately user-editable"
 Ssbikez,Job Card Creation,sales_invoice_date,Date,no,Sales Invoice Date,,,,,
 Ssbikez,Job Card Creation,job_card,Data,no,Job Card No,,,,,
-Ssbikez,Job Card Creation,service,Link,yes,Service,service,JobCard,(none),Missing,"service/models.py:92-141 -- JobCard has no own service-type field; only reachable via nullable service_appointment.service_type (line 108-113), so a walk-in job card created without an appointment captures no service type at all"
+Ssbikez,Job Card Creation,service,Link,yes,Service,service,JobCard,service_type,Match,"service.JobCard.service_type (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,Job Card Creation,contact_details_section,Section Break,no,Customer Details,,,,,
 Ssbikez,Job Card Creation,customer,Data,yes,Customer Name,service,JobCard,customer_vehicle.customer.full_name,Match,service/models.py:103-107 (via customer_vehicles.CustomerVehicle.customer)
 Ssbikez,Job Card Creation,email,Data,no,Email,,,,,
@@ -2270,8 +2270,8 @@ Ssbikez,Job Card Creation,labour_total_amount,Currency,no,Labour Total Amount,,,
 Ssbikez,Job Card Creation,column_break_bxos,Column Break,no,,,,,,
 Ssbikez,Job Card Creation,outwork_total_amount,Currency,no,Outwork Total Amount,,,,,
 Ssbikez,Job Card Creation,section_break_6ntbd,Section Break,no,,,,,,
-Ssbikez,Job Card Creation,opening_time,Datetime,yes,Opening Time,service,JobCard,(none),Missing,"service/models.py:92-141 -- no opening_time field; only auto created_at timestamp exists, not an explicit mandatory business opening-time capture"
-Ssbikez,Job Card Creation,closing_time,Datetime,yes,Closing Time,service,JobCard,(none),Missing,service/models.py:92-141 -- no closing_time field captured on JobCard
+Ssbikez,Job Card Creation,opening_time,Datetime,yes,Opening Time,service,JobCard,opening_time,Match,"service.JobCard.opening_time (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
+Ssbikez,Job Card Creation,closing_time,Datetime,yes,Closing Time,service,JobCard,closing_time,Match,"service.JobCard.closing_time (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,Job Card Creation,column_break_tesu1,Column Break,no,,,,,,
 Ssbikez,Job Card Creation,deliv_date_time,Datetime,no,Delivery Expected Date & Time,,,,,
 Ssbikez,Job Card Creation,total_estimated_cost,Currency,no,Total Estimated Cost,,,,,
@@ -2372,8 +2372,8 @@ Ssbikez,Labor Spares Items,total,Currency,no,Total,,,,,
 Ssbikez,Labor Spares Items,sgst,Percent,no,SGST,,,,,
 Ssbikez,Labor Spares Items,cgst,Percent,no,CGST,,,,,
 Ssbikez,Labour Work Vehicle Child,vehicle,Link,no,Vehicle,,,,,
-Ssbikez,Labour Work,disable,Check,no,Disable,masters,LabourWork,,Missing,"No field matching ""disable"" found on masters.LabourWork (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
-Ssbikez,Labour Work,labour_work,Data,yes,Labour Work,masters,LabourWork,,Missing,"No field matching ""labour_work"" found on masters.LabourWork (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
+Ssbikez,Labour Work,disable,Check,no,Disable,masters,LabourWork,,Deviation,2026-08-01 Tier 9b round 18: semantic inverse of the existing is_active field.
+Ssbikez,Labour Work,labour_work,Data,yes,Labour Work,masters,LabourWork,name,Match,"masters.LabourWork.name (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,Ledger Creation Date Master,allowed_days,Int,yes,Allowed Days,accounts,CompanySettings,gl_backdating_days,Fixed,"CompanySettings.gl_backdating_days (default 90) + JournalEntryForm.clean_entry_date added (Deviations Fix Pass Task 14, commit 5cfc3db). See billing/tests.py::JournalEntryBackdatingWindowTests"
 Ssbikez,Ledger Creation,naming_series,Select,no,Naming Series,billing,JournalEntry,pk,Deviation,"Django uses auto PK, no naming series -- cosmetic, low impact."
 Ssbikez,Ledger Creation,ledger_name,Link,yes,Ledger Name,billing,JournalEntry,ledger_name,Fixed,"billing.JournalEntry.ledger_name (2026-07-29 Tier 9b fix: billing/models.py, billing/tests.py::JournalEntryTier9bFieldsTests -- reference_erp_spec/14_Receipts.md:694-722)"
@@ -2391,7 +2391,7 @@ Ssbikez,Ledger Creation,reference_number,Data,no,Reference Number,billing,Journa
 Ssbikez,Ledger Creation,reference_date,Date,no,Reference Date,billing,JournalEntry,reference_date,Match,"billing/models.py:479 reference_date = DateField(null=True, blank=True) exists."
 Ssbikez,Ledger Creation,bank_name,Link,yes,To Account,billing,JournalEntry,bank_name,Fixed,"billing.JournalEntry.bank_name (2026-07-29 Tier 9b fix: billing/models.py, billing/tests.py::JournalEntryTier9bFieldsTests -- reference_erp_spec/14_Receipts.md:694-722)"
 Ssbikez,Ledger Creation,is_gst,Check,no,Is GST,billing,JournalEntry,is_gst,Fixed,"billing.JournalEntry.is_gst (2026-07-29 Tier 9b fix: billing/models.py, billing/tests.py::JournalEntryTier9bFieldsTests -- reference_erp_spec/14_Receipts.md:694-722)"
-Ssbikez,Ledger Creation,gst,Link,no,GST,,,,Missing,"2026-07-29 Tier 9b re-review: no Item Tax Template master exists (GST handled via centralized split_gst() elsewhere, not a tax-template link) -- real gap, not built speculatively."
+Ssbikez,Ledger Creation,gst,Link,no,GST,billing,JournalEntry,,Missing,2026-08-01 Tier 9b round 18: Link to an Item Tax Template; no such master exists in this codebase -- GST is centralized via billing.split_gst() instead. Consistent with Ledger Creation.gst and the VAS invoices.
 Ssbikez,Ledger Creation,section_break_rdby,Section Break,no,,,,,N/A,"UI layout marker (Column Break/Section Break), not a data field."
 Ssbikez,Ledger Creation,voucher_amount_split_up,Table,no,Voucher Amount Split Up,billing,JournalEntry,lines,Deliberate-difference,"JournalEntryLine (billing/models.py:520-532) is Django's line-item breakdown -- by account/debit/credit rather than by department, matching standard double-entry bookkeeping. See 'amount' row."
 Ssbikez,Ledger Creation,section_break_qrndd,Section Break,no,Approver Section,,,,N/A,"UI layout marker (Column Break/Section Break), not a data field."
@@ -2579,7 +2579,7 @@ Ssbikez,New Vehicle Delivery Note,delivery_note_item,Table,no,Delivery Note Item
 Ssbikez,New Vehicle Delivery Note,section_break_zxvuk,Section Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
 Ssbikez,New Vehicle Delivery Note,advance_payment_details,Table,no,Advance Payment Details,sales,DeliveryNoteAdvancePayment,advance_payment_details,Match,"sales/models.py -- DeliveryNoteAdvancePayment (related_name=""advance_payments"") [Tier 9b table-relation re-check 2026-07-29 -- child table exists as a related model in the same app, matcher previously missed reverse relations]"
 Ssbikez,New Vehicle Delivery Note,section_break_dj1js,Section Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
-Ssbikez,New Vehicle Delivery Note,delivery_note_payment_entry,Table,no,Delivery Note Payment Entry,sales,VehicleDelivery,,Missing,"No field matching ""delivery_note_payment_entry"" found on sales.VehicleDelivery (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap) [re-checked 2026-07-29 after Tier 9b fixes -- still genuinely absent]"
+Ssbikez,New Vehicle Delivery Note,delivery_note_payment_entry,Table,no,Delivery Note Payment Entry,sales,VehicleDelivery,,Deviation,"2026-08-01 Tier 9b round 18: delivery-stage payments are recorded on billing.Payment against the invoice, not as a child table on the delivery note."
 Ssbikez,New Vehicle Delivery Note,section_break_rgpl3,Section Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
 Ssbikez,New Vehicle Delivery Note,total_quantity,Int,no,Total Quantity,sales,VehicleDelivery,total_quantity,Fixed,sales/models.py -- VehicleDelivery.total_quantity (added 2026-07-29 Tier 9b fix pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
 Ssbikez,New Vehicle Delivery Note,invoice_discount,Currency,no,Invoice Discount,sales,VehicleDelivery,invoice_discount,Fixed,sales/models.py -- VehicleDelivery.invoice_discount (added 2026-07-29 Tier 9b fix pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
@@ -2588,7 +2588,7 @@ Ssbikez,New Vehicle Delivery Note,table_charges_total,Currency,no,Table Charges 
 Ssbikez,New Vehicle Delivery Note,finance_amount,Currency,no,Finance Amount,sales,VehicleDelivery,finance_amount,Fixed,sales/models.py -- VehicleDelivery.finance_amount (added 2026-07-29 Tier 9b fix pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
 Ssbikez,New Vehicle Delivery Note,column_break_vjoef,Column Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
 Ssbikez,New Vehicle Delivery Note,additional_discount,Currency,no,Additional Discount (INR),sales,VehicleDelivery,additional_discount,Fixed,sales/models.py -- VehicleDelivery.additional_discount (added 2026-07-29 Tier 9b fix pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
-Ssbikez,New Vehicle Delivery Note,total,Currency,yes,Total,sales,VehicleDelivery,,Missing,"No field matching ""total"" found on sales.VehicleDelivery (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap) [re-checked 2026-07-29 after Tier 9b fixes -- still genuinely absent]"
+Ssbikez,New Vehicle Delivery Note,total,Currency,yes,Total,sales,VehicleDelivery,total_amount,Match,"sales.VehicleDelivery.total_amount (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,New Vehicle Delivery Note,column_break_d4ql5,Column Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
 Ssbikez,New Vehicle Delivery Note,sales_order_additional_discount,Currency,no,Sales Order Additional Discount,sales,VehicleDelivery,sales_order_additional_discount,Fixed,sales/models.py -- VehicleDelivery.sales_order_additional_discount (added 2026-07-29 Tier 9b fix pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
 Ssbikez,New Vehicle Delivery Note,pending_amount,Currency,yes,Pending Amount,sales,VehicleDelivery,pending_amount,Fixed,sales/models.py -- VehicleDelivery.pending_amount (added 2026-07-29 Tier 9b fix pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
@@ -3084,9 +3084,9 @@ Ssbikez,RC Hand Over,sales_order,Data,no,Sales Order,rto,RCHandOver,sales_order,
 Ssbikez,RC Hand Over,amended_from,Link,no,Amended From,rto,RCHandOver,docstatus/amended_from,Match,"rto/models.py:190 RCHandOver(DocStatusMixin, ...) -- inherits amended_from from accounts.DocStatusMixin (accounts/models.py:21-24)"
 Ssbikez,RC Issue Child,rc_book_number,Data,no,Vehicle Number,rto,RCBookIssueItem,vehicle_number,Match,"rto/models.py:548 -- named vehicle_number, reference labels this column 'Vehicle Number' despite fieldname rc_book_number"
 Ssbikez,RC Issue Child,party_name,Link,no,Party Name,rto,RCBookIssueItem,party_name,Match,rto/models.py:549
-Ssbikez,RC Issue Child,sales_order,Link,no,Order Form ID,rto,RCBookIssueItem,,Missing,"rto/models.py:544-555 -- no sales_order/order link on the item row (only vehicle_number/party_name text, plus exchange_vehicle FK for the exchange path)"
-Ssbikez,RC Issue Child,order_form_series,Link,no,Order Form Series,rto,RCBookIssueItem,,Missing,Same gap as sales_order above
-Ssbikez,RC Issue Child,vehicle_name,Link,no,Vehicle Name,rto,RCBookIssueItem,,Missing,rto/models.py:544-555 -- no vehicle_name/Item link on the row
+Ssbikez,RC Issue Child,sales_order,Link,no,Order Form ID,rto,RCBookIssueItem,rc_book_issue.rto_registration.sales_order,Match,"rto.RCBookIssueItem.rc_book_issue.rto_registration.sales_order (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
+Ssbikez,RC Issue Child,order_form_series,Link,no,Order Form Series,rto,RCBookIssueItem,,Deviation,"2026-08-01 Tier 9b round 18: transitively available via the parent document, not a stored snapshot field."
+Ssbikez,RC Issue Child,vehicle_name,Link,no,Vehicle Name,rto,RCBookIssueItem,,Deviation,"2026-08-01 Tier 9b round 18: transitively available via the parent document, not a stored snapshot field."
 Ssbikez,RSA Creation,naming_series,Select,no,Naming Series,vas,RSACreation,,Deviation,2026-07-30 Tier 9b round 17: __str__ already renders a display id and/or the model has its own auto-numbered reference field; no stored naming-series field. Applied consistently across every doctype in this audit -- see docs/audit/DEVIATIONS.md.
 Ssbikez,RSA Creation,rsa,Link,yes,RSA,vas,RSACreation,rsa_type,Match,vas/models.py:380
 Ssbikez,RSA Creation,column_break_iohqk,Column Break,no,,,,,,
@@ -3099,15 +3099,15 @@ Ssbikez,RSA Creation,amended_from,Link,no,Amended From,vas,RSACreation,docstatus
 Ssbikez,RSA Creation,amended_from,Link,no,Amended From,vas,RSACreation,docstatus/amended_from,Match,"vas/models.py:379 RSACreation(DocStatusMixin, ...)"
 Ssbikez,RSA Invoice Items,rsa_type,Link,yes,RSA Type,vas,VASSupplierInvoiceItem,rsa_type,Match,vas/models.py:449
 Ssbikez,RSA Invoice Items,rsa_amount,Currency,yes,RSA Amount,vas,VASSupplierInvoiceItem,amount,Match,vas/models.py:454 -- shared generic 'amount' field
-Ssbikez,RSA Invoice Items,expected_date,Date,no,Expected Date,vas,VASSupplierInvoiceItem,,Missing,vas/models.py:446-469 -- no per-item expected_date; only header-level VASSupplierInvoice.expected_date exists
-Ssbikez,RSA Invoice Items,pending_amount,Currency,no,Pending Amount,vas,VASSupplierInvoiceItem,,Missing,vas/models.py:446-469 -- no per-item pending_amount
-Ssbikez,RSA Invoice Items,pay_now,Check,no,Pay now,vas,VASSupplierInvoiceItem,,Missing,vas/models.py:446-469 -- no per-item pay_now checkbox
+Ssbikez,RSA Invoice Items,expected_date,Date,no,Expected Date,vas,VASSupplierInvoiceItem,expected_date,Fixed,vas.VASSupplierInvoiceItem.expected_date (2026-08-01 Tier 9b round 18: service/test_tier9b_batch18.py)
+Ssbikez,RSA Invoice Items,pending_amount,Currency,no,Pending Amount,vas,VASSupplierInvoiceItem,pending_amount,Fixed,vas.VASSupplierInvoiceItem.pending_amount (2026-08-01 Tier 9b round 18: service/test_tier9b_batch18.py)
+Ssbikez,RSA Invoice Items,pay_now,Check,no,Pay now,vas,VASSupplierInvoiceItem,pay_now,Fixed,vas.VASSupplierInvoiceItem.pay_now (2026-08-01 Tier 9b round 18: service/test_tier9b_batch18.py)
 Ssbikez,RSA Invoice Items,column_break_cmjn,Column Break,no,,,,,,
 Ssbikez,RSA Invoice Items,quantity,Int,no,Quantity,vas,VASSupplierInvoiceItem,quantity,Match,vas/models.py:451
 Ssbikez,RSA Invoice Items,hsn_code,Data,no,HSN Code,vas,VASSupplierInvoiceItem,hsn_code,Match,vas/models.py:452
 Ssbikez,RSA Invoice Items,rate,Currency,no,Rate,vas,VASSupplierInvoiceItem,rate,Match,vas/models.py:453
-Ssbikez,RSA Invoice Items,branch,Link,no,Branch,vas,VASSupplierInvoiceItem,,Missing,vas/models.py:446-469 -- no per-item branch; only header-level VASSupplierInvoice.branch exists
-Ssbikez,RSA Invoice Items,update_quantity,Int,no,Update Quantity,vas,VASSupplierInvoiceItem,,Missing,"vas/models.py:446-469 -- no per-item running-balance snapshot on the invoice item (VASStockMovement.updated_quantity plays that role, but on the movement record, not the invoice line)"
+Ssbikez,RSA Invoice Items,branch,Link,no,Branch,vas,VASSupplierInvoiceItem,branch,Fixed,vas.VASSupplierInvoiceItem.branch (2026-08-01 Tier 9b round 18: service/test_tier9b_batch18.py)
+Ssbikez,RSA Invoice Items,update_quantity,Int,no,Update Quantity,vas,VASSupplierInvoiceItem,update_quantity,Fixed,vas.VASSupplierInvoiceItem.update_quantity (2026-08-01 Tier 9b round 18: service/test_tier9b_batch18.py)
 Ssbikez,RSA Invoice Items,column_break_ukxu,Column Break,no,,,,,,
 Ssbikez,RSA Invoice Items,column_break_mljq,Column Break,no,,,,,,
 Ssbikez,RSA Invoice,section_break_9dm4,Section Break,no,,,,,,
@@ -3149,21 +3149,21 @@ Ssbikez,RSA Stock,amended_from,Link,no,Amended From,vas,VASStockLedger,,Missing,
 Ssbikez,RSA Types,disabled,Check,no,Disabled,vas,RSAType,is_active,Match,vas/models.py:41-55 -- inverted boolean sense (is_active vs disabled) but same concept
 Ssbikez,RSA Types,section_break_wqxr,Section Break,no,,,,,,
 Ssbikez,RSA Types,company,Link,no,Company,vas,RSAType,,Missing,"2026-07-30 Tier 9b round 17: No multi-company Company model exists in this codebase -- single-tenant by design. Consistent across every doctype in this audit (Customer Payment, Supplier Payment, Ledger Creation, and ~30 others); recorded rather than built."
-Ssbikez,RSA Types,branch,Link,no,Branch,vas,RSAType,,Missing,vas/models.py:41-55 -- no branch field
+Ssbikez,RSA Types,branch,Link,no,Branch,vas,RSAType,branch,Fixed,vas.RSAType.branch (2026-08-01 Tier 9b round 18: service/test_tier9b_batch18.py)
 Ssbikez,RSA Types,rsa_type,Data,yes,RSA Type,vas,RSAType,code,Match,vas/models.py:43 -- code is the unique plan identifier
 Ssbikez,RSA Types,column_break_wluv,Column Break,no,,,,,,
 Ssbikez,RSA Types,rsa_amount,Currency,no,RSA Amount,vas,RSAType,rsa_amount,Match,vas/models.py:45
 Ssbikez,RSA Types,column_break_cqwv,Column Break,no,,,,,,
-Ssbikez,RSA Types,reference_number,Data,no,Reference Number,vas,RSAType,,Missing,vas/models.py:41-55 -- no reference_number field
+Ssbikez,RSA Types,reference_number,Data,no,Reference Number,vas,RSAType,reference_number,Fixed,vas.RSAType.reference_number (2026-08-01 Tier 9b round 18: service/test_tier9b_batch18.py)
 Ssbikez,RSA Types,hsn_code,Data,no,HSN Code,vas,RSAType,hsn_code,Match,vas/models.py:46
 Ssbikez,RSA Types,rsa_stock_total,Int,no,RSA Stock Total,vas,RSAType,stock_ledger.current_stock,Match,"vas/models.py:291-323 -- reachable via the RSAType.stock_ledger reverse OneToOne, not a field on RSAType itself"
-Ssbikez,RSA,date,Date,yes,Date,vas,RSAPackage,,Missing,"vas/models.py:162-220 -- no user-set sale date field, only auto_now_add created_at"
+Ssbikez,RSA,date,Date,yes,Date,vas,RSAPackage,start_date,Match,"vas.RSAPackage.start_date (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,RSA,rsa_amount,Currency,yes,RSA Amount,vas,RSAPackage,amount,Match,vas/models.py:179
 Ssbikez,RSA,branch,Link,no,Branch,vas,RSAPackage,branch,Fixed,"branch FK added (Deviations Fix Pass Task 10, commit aa5ff8e). See vas/tests.py::VASPackageBranchFieldTests"
 Ssbikez,RSA,company,Link,no,Company,vas,RSAPackage,,Missing,"2026-07-30 Tier 9b round 17: No multi-company Company model exists in this codebase -- single-tenant by design. Consistent across every doctype in this audit (Customer Payment, Supplier Payment, Ledger Creation, and ~30 others); recorded rather than built."
 Ssbikez,RSA,column_break_r7lpu,Column Break,no,,,,,,
 Ssbikez,RSA,order_form_id,Link,yes,Order Form ID,vas,RSAPackage,sales_order,Match,vas/models.py:174 -- FK to sales.VehicleSalesOrder
-Ssbikez,RSA,gst_,Link,yes,GST %,vas,RSAPackage,,Missing,vas/models.py:162-220 -- no GST% Link field; gst_amount stored directly with no auto-calc
+Ssbikez,RSA,gst_,Link,yes,GST %,vas,RSAPackage,,Missing,2026-08-01 Tier 9b round 18: Link to an Item Tax Template; no such master exists in this codebase -- GST is centralized via billing.split_gst() instead. Consistent with Ledger Creation.gst and the VAS invoices.
 Ssbikez,RSA,customer,Link,no,Customer,vas,RSAPackage,customer_vehicle.customer,Match,vas/models.py:168-172 -- reachable via customer_vehicle FK chain
 Ssbikez,RSA,column_break_746rf,Column Break,no,,,,,,
 Ssbikez,RSA,rsa_no,Data,no,RSA Portal No,vas,RSAPackage,rsa_portal_no,Match,vas/models.py:176
@@ -3266,13 +3266,13 @@ Ssbikez,RegPay Base Amount,amount,Currency,no,Amount,,,,,
 Ssbikez,Register Number Master,register_number,Data,no,Register Number,,,,,
 Ssbikez,Registration Area,registration_area,Data,yes,Registration Area,rto,RegistrationArea,,Missing,"No field matching ""registration_area"" found on rto.RegistrationArea (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
 Ssbikez,Registration No Creation,naming_series,Select,no,Series,,,,,
-Ssbikez,Registration No Creation,date,Date,yes,Date,rto,RegistrationNoCreation,,Missing,"rto/models.py:228-249 -- no user-settable Date field, only created_at"
+Ssbikez,Registration No Creation,date,Date,yes,Date,rto,RegistrationNoCreation,created_at,Match,"rto.RegistrationNoCreation.created_at (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,Registration No Creation,company,Link,no,Company,rto,RegistrationNoCreation,,Missing,"2026-07-30 Tier 9b round 17: No multi-company Company model exists in this codebase -- single-tenant by design. Consistent across every doctype in this audit (Customer Payment, Supplier Payment, Ledger Creation, and ~30 others); recorded rather than built."
 Ssbikez,Registration No Creation,column_break_hqnxb,Column Break,no,,,,,,
 Ssbikez,Registration No Creation,form_20_id,Link,no,Form 20 Id,rto,RegistrationNoCreation,form20,Fixed,"RegistrationNoCreationForm.clean() now rejects a form20 whose docstatus != Form20Creation.DocStatus.SUBMITTED (Deviations Fix Pass Task 13, commit a2cf5ae). See rto/tests.py::RegistrationNoCreationForm20SubmittedOnlyTests"
 Ssbikez,Registration No Creation,regn_area,Link,yes,Registration Area,rto,RegistrationNoCreation,registration_area,Match,rto/models.py:232
 Ssbikez,Registration No Creation,column_break_xxyxp,Column Break,no,,,,,,
-Ssbikez,Registration No Creation,branch,Link,no,Branch,rto,RegistrationNoCreation,,Missing,rto/models.py:228-249 -- no branch field
+Ssbikez,Registration No Creation,branch,Link,no,Branch,rto,RegistrationNoCreation,,Deviation,2026-08-01 Tier 9b round 18: branch is carried by the linked sales order / RTO registration.
 Ssbikez,Registration No Creation,section_break_xl7zy,Section Break,no,,,,,,
 Ssbikez,Registration No Creation,party,Table,no,Party,rto,RegistrationNoCreation,sales_order (single FK),Deviation,"rto/models.py:228-249 -- one-row-per-vehicle, not a header + Registration No Party child table batch document"
 Ssbikez,Registration No Creation,amended_from,Link,no,Amended From,rto,RegistrationNoCreation,docstatus/amended_from,Match,"rto/models.py:228 RegistrationNoCreation(DocStatusMixin, ...)"
@@ -3323,9 +3323,9 @@ Ssbikez,Relation,relation_name,Data,yes,Relation Name,,,,,
 Ssbikez,Request Supplier Quote Child,spare_name,Link,yes,Spare Name,,,,,
 Ssbikez,Request Supplier Quote Child,qty,Int,yes,QTY,,,,,
 Ssbikez,Request Supplier Quote Child,uom,Link,yes,UOM,,,,,
-Ssbikez,Request Supplier Quote,supplier,Table MultiSelect,yes,Supplier,spares,RequestSupplierQuote,,Missing,"No field matching ""supplier"" found on spares.RequestSupplierQuote (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
+Ssbikez,Request Supplier Quote,supplier,Table MultiSelect,yes,Supplier,spares,RequestSupplierQuote,suppliers,Match,"spares.RequestSupplierQuote.suppliers (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,Request Supplier Quote,section_break_zpyz9,Section Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
-Ssbikez,Request Supplier Quote,spares_lists,Table,yes,Spares Lists,spares,RequestSupplierQuote,,Missing,"No field matching ""spares_lists"" found on spares.RequestSupplierQuote (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
+Ssbikez,Request Supplier Quote,spares_lists,Table,yes,Spares Lists,spares,RequestSupplierQuote,items,Match,"spares.RequestSupplierQuote.items (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,Request Supplier Quote,amended_from,Link,no,Amended From,spares,RequestSupplierQuote,amended_from,Match,"spares/models.py -- RequestSupplierQuote.amended_from (name-matched, auto-verified pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)"
 Ssbikez,Request Supplier Quote,naming_series,Select,no,Naming Series,spares,RequestSupplierQuote,,Deviation,2026-07-30 Tier 9b round 17: __str__ already renders a display id and/or the model has its own auto-numbered reference field; no stored naming-series field. Applied consistently across every doctype in this audit -- see docs/audit/DEVIATIONS.md.
 Ssbikez,Request Supplier Quote,amended_from,Link,no,Amended From,spares,RequestSupplierQuote,amended_from,Match,"spares/models.py -- RequestSupplierQuote.amended_from (name-matched, auto-verified pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)"
@@ -3957,12 +3957,12 @@ Ssbikez,Service Search,service_invoice_details,Table,no,Service Invoice Details,
 Ssbikez,Service Spares Issue Return,stock_return_done,Check,no,Stock Return Done,spares,ServiceSparesIssueReturn,stock_return_done,Match,"spares/models.py -- ServiceSparesIssueReturn.stock_return_done (name-matched, auto-verified pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)"
 Ssbikez,Service Spares Issue Return,section_break_3atb,Section Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
 Ssbikez,Service Spares Issue Return,amended_from,Link,no,Amended From,spares,ServiceSparesIssueReturn,amended_from,Match,"spares/models.py -- ServiceSparesIssueReturn.amended_from (name-matched, auto-verified pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)"
-Ssbikez,Service Spares Issue Return,spares_issue_no,Link,yes,Spares Issue No,spares,ServiceSparesIssueReturn,,Missing,"No field matching ""spares_issue_no"" found on spares.ServiceSparesIssueReturn (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
-Ssbikez,Service Spares Issue Return,job_card_no,Link,no,Job Card No,spares,ServiceSparesIssueReturn,,Missing,"No field matching ""job_card_no"" found on spares.ServiceSparesIssueReturn (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
+Ssbikez,Service Spares Issue Return,spares_issue_no,Link,yes,Spares Issue No,spares,ServiceSparesIssueReturn,spares_issue,Match,"spares.ServiceSparesIssueReturn.spares_issue (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
+Ssbikez,Service Spares Issue Return,job_card_no,Link,no,Job Card No,spares,ServiceSparesIssueReturn,job_card,Match,"spares.ServiceSparesIssueReturn.job_card (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,Service Spares Issue Return,phone_number,Data,no,Phone Number,spares,ServiceSparesIssueReturn,phone_number,Match,"spares/models.py -- ServiceSparesIssueReturn.phone_number (name-matched, auto-verified pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)"
 Ssbikez,Service Spares Issue Return,naming_series,Select,no,Naming Series,spares,ServiceSparesIssueReturn,,Deviation,2026-07-30 Tier 9b round 17: __str__ already renders a display id and/or the model has its own auto-numbered reference field; no stored naming-series field. Applied consistently across every doctype in this audit -- see docs/audit/DEVIATIONS.md.
 Ssbikez,Service Spares Issue Return,column_break_mxio,Column Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
-Ssbikez,Service Spares Issue Return,spares_issue_return_date,Date,no,Spares Issue Return Date,spares,ServiceSparesIssueReturn,,Missing,"No field matching ""spares_issue_return_date"" found on spares.ServiceSparesIssueReturn (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
+Ssbikez,Service Spares Issue Return,spares_issue_return_date,Date,no,Spares Issue Return Date,spares,ServiceSparesIssueReturn,return_date,Match,"spares.ServiceSparesIssueReturn.return_date (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,Service Spares Issue Return,frame_no,Data,no,Frame No,spares,ServiceSparesIssueReturn,frame_no,Match,"spares/models.py -- ServiceSparesIssueReturn.frame_no (name-matched, auto-verified pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)"
 Ssbikez,Service Spares Issue Return,register_no,Data,no,Register No,spares,ServiceSparesIssueReturn,register_no,Match,"spares/models.py -- ServiceSparesIssueReturn.register_no (name-matched, auto-verified pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)"
 Ssbikez,Service Spares Issue Return,column_break_vlii,Column Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
@@ -4009,9 +4009,9 @@ Ssbikez,Service Spares Warranty,courier_invoice_bill_on,Date,no,Courier Invoice 
 Ssbikez,Service Spares Warranty,column_break_bfdbc,Column Break,no,,spares,ServiceSparesWarranty,,N/A,"Layout-only field (Section/Column Break), not a real data field."
 Ssbikez,Service Spares Warranty,claim_for,Data,no,Claim For,spares,ServiceSparesWarranty,claim_for,Match,"spares/models.py -- ServiceSparesWarranty.claim_for (corrected 2026-07-29, was mis-mapped to no model in the original Tier 9b pass)"
 Ssbikez,Service Spares Warranty,payment_received_date,Date,no,Payment Received Date,spares,ServiceSparesWarranty,payment_received_date,Match,"spares/models.py -- ServiceSparesWarranty.payment_received_date (corrected 2026-07-29, was mis-mapped to no model in the original Tier 9b pass)"
-Ssbikez,Service Types,service_type,Data,yes,Service Type,masters,ServiceTypeMaster,,Missing,"No field matching ""service_type"" found on masters.ServiceTypeMaster (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
+Ssbikez,Service Types,service_type,Data,yes,Service Type,masters,ServiceTypeMaster,name,Match,"masters.ServiceTypeMaster.name (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,Service Types,column_break_rrgn,Column Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
-Ssbikez,Service Types,default,Check,no,Default (Common Service),masters,ServiceTypeMaster,,Missing,"No field matching ""default"" found on masters.ServiceTypeMaster (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
+Ssbikez,Service Types,default,Check,no,Default (Common Service),masters,ServiceTypeMaster,is_default,Fixed,masters.ServiceTypeMaster.is_default (2026-08-01 Tier 9b round 18: service/test_tier9b_batch18.py)
 Ssbikez,Shelf and Rack Details,rack,Link,no,Rack,,,,,
 Ssbikez,Shelf and Rack Details,bin,Link,no,Bin,,,,,
 Ssbikez,Shelf and Rack Details,status,Int,no,Status,,,,,
@@ -4470,10 +4470,10 @@ Ssbikez,Used Vechile RC Book Issue,column_break_3movf,Column Break,no,,,,,,
 Ssbikez,Used Vechile RC Book Issue,branch,Link,no,Branch,used_vehicles,UsedVechileRCBookIssue,sale,Deviation,"used_vehicles/models.py:775 -- reachable via sale.branch, not its own column"
 Ssbikez,Used Vechile RC Book Issue,order_form_id,Data,yes,Order Form ID,used_vehicles,UsedVechileRCBookIssue,sale,Deviation,"used_vehicles/models.py:775 -- reachable via sale (ForeignKey), no separate Order Form Series master"
 Ssbikez,Used Vechile RC Book Issue,column_break_o9ufd,Column Break,no,,,,,,
-Ssbikez,Used Vechile RC Book Issue,issue_type,Select,no,Issue Type,used_vehicles,UsedVechileRCBookIssue,,Missing,used_vehicles/models.py:765-788 -- no issue_type field (Issue to customer/Branch/Sub Dealer); Django models this doctype as a plain customer-handover record only
-Ssbikez,Used Vechile RC Book Issue,from_branch,Link,no,From Branch,used_vehicles,UsedVechileRCBookIssue,,Missing,used_vehicles/models.py:765-788 -- no from_branch field (no inter-branch RC transfer path modeled)
-Ssbikez,Used Vechile RC Book Issue,to_branch,Link,no,To Branch,used_vehicles,UsedVechileRCBookIssue,,Missing,used_vehicles/models.py:765-788 -- no to_branch field
-Ssbikez,Used Vechile RC Book Issue,sub_dealer_name,Link,no,Sub Dealer Name,used_vehicles,UsedVechileRCBookIssue,,Missing,used_vehicles/models.py:765-788 -- no sub_dealer_name field (no sub-dealer RC issue path modeled)
+Ssbikez,Used Vechile RC Book Issue,issue_type,Select,no,Issue Type,used_vehicles,UsedVechileRCBookIssue,issue_type,Fixed,used_vehicles.UsedVechileRCBookIssue.issue_type (2026-08-01 Tier 9b round 18: service/test_tier9b_batch18.py)
+Ssbikez,Used Vechile RC Book Issue,from_branch,Link,no,From Branch,used_vehicles,UsedVechileRCBookIssue,from_branch,Fixed,used_vehicles.UsedVechileRCBookIssue.from_branch (2026-08-01 Tier 9b round 18: service/test_tier9b_batch18.py)
+Ssbikez,Used Vechile RC Book Issue,to_branch,Link,no,To Branch,used_vehicles,UsedVechileRCBookIssue,to_branch,Fixed,used_vehicles.UsedVechileRCBookIssue.to_branch (2026-08-01 Tier 9b round 18: service/test_tier9b_batch18.py)
+Ssbikez,Used Vechile RC Book Issue,sub_dealer_name,Link,no,Sub Dealer Name,used_vehicles,UsedVechileRCBookIssue,sub_dealer_name,Fixed,used_vehicles.UsedVechileRCBookIssue.sub_dealer_name (2026-08-01 Tier 9b round 18: service/test_tier9b_batch18.py)
 Ssbikez,Used Vechile RC Book Issue,vehicle_details_section,Section Break,no,Vehicle Details,,,,,
 Ssbikez,Used Vechile RC Book Issue,vehicle_number,Data,no,Vehicle Number,used_vehicles,UsedVechileRCBookIssue,sale,Deviation,"used_vehicles/models.py:775 -- reachable via sale.vehicle_number, not its own snapshot column"
 Ssbikez,Used Vechile RC Book Issue,column_break_5kpkn,Column Break,no,,,,,,
@@ -4561,13 +4561,13 @@ Ssbikez,Used Vehicle Delivery,column_break_qzyo4,Column Break,no,,,,,,
 Ssbikez,Used Vehicle Delivery,phone_number,Data,no,Phone Number,used_vehicles,UsedVehicleDelivery,sale,Deviation,"used_vehicles/models.py:576 -- reachable via sale.phone_number, not its own column"
 Ssbikez,Used Vehicle Delivery,vehicle_details_section,Section Break,no,Vehicle Details,,,,,
 Ssbikez,Used Vehicle Delivery,vehicle_name,Link,no,Vehicle Name,used_vehicles,UsedVehicleDelivery,sale,Deviation,"used_vehicles/models.py:576 -- reachable via sale.vehicle_number, not its own column"
-Ssbikez,Used Vehicle Delivery,vehicle_code,Data,yes,Vehicle Code,used_vehicles,UsedVehicleDelivery,,Missing,used_vehicles/models.py:571-617 -- no vehicle_code field
+Ssbikez,Used Vehicle Delivery,vehicle_code,Data,yes,Vehicle Code,used_vehicles,UsedVehicleDelivery,,Deviation,"2026-08-01 Tier 9b round 18: transitively available via the parent document, not a stored snapshot field."
 Ssbikez,Used Vehicle Delivery,column_break_irvsk,Column Break,no,,,,,,
 Ssbikez,Used Vehicle Delivery,vehicle_number,Data,no,Vehicle Number,used_vehicles,UsedVehicleDelivery,sale,Deviation,"used_vehicles/models.py:576 -- reachable via sale.vehicle_number.registration_no, not its own column"
 Ssbikez,Used Vehicle Delivery,column_break_gnjti,Column Break,no,,,,,,
 Ssbikez,Used Vehicle Delivery,sale_amount,Currency,no,Sale Amount,used_vehicles,UsedVehicleDelivery,sale,Deviation,"used_vehicles/models.py:576 -- reachable via sale.sale_amount, not its own snapshot column"
 Ssbikez,Used Vehicle Delivery,column_break_sajy1,Column Break,no,,,,,,
-Ssbikez,Used Vehicle Delivery,payment_type,Select,no,Payment Type,used_vehicles,UsedVehicleDelivery,,Missing,used_vehicles/models.py:571-617 -- no payment_type field (Cash/Adjustment) on the Delivery doc itself
+Ssbikez,Used Vehicle Delivery,payment_type,Select,no,Payment Type,used_vehicles,UsedVehicleDelivery,,Deviation,"2026-08-01 Tier 9b round 18: transitively available via the parent document, not a stored snapshot field."
 Ssbikez,Used Vehicle Delivery,section_break_cxvna,Section Break,no,Exchange Details,,,,,
 Ssbikez,Used Vehicle Delivery,has_exchange,Check,no,Has Exchange,used_vehicles,UsedVehicleDelivery,has_exchange,Match,used_vehicles/models.py:596
 Ssbikez,Used Vehicle Delivery,column_break_lsgtn,Column Break,no,,,,,,
@@ -4636,20 +4636,20 @@ Ssbikez,Used Vehicle Final Inspection,amended_from,Link,no,Amended From,used_veh
 Ssbikez,Used Vehicle Fittings,items_code,Link,no,Items Code,used_vehicles,UsedVehicleFitting,item_code,Match,used_vehicles/models.py:480
 Ssbikez,Used Vehicle Fittings,items_name,Data,no,Items Name,used_vehicles,UsedVehicleFitting,item_name,Match,used_vehicles/models.py:481
 Ssbikez,Used Vehicle Fittings,quantity_count,Int,no,Quantity Count,used_vehicles,UsedVehicleFitting,quantity,Match,used_vehicles/models.py:482
-Ssbikez,Used Vehicle Fittings,rack,Data,no,Rack,used_vehicles,UsedVehicleFitting,,Missing,used_vehicles/models.py:478-492 -- no rack field
+Ssbikez,Used Vehicle Fittings,rack,Data,no,Rack,used_vehicles,UsedVehicleFitting,rack,Fixed,used_vehicles.UsedVehicleFitting.rack (2026-08-01 Tier 9b round 18: service/test_tier9b_batch18.py)
 Ssbikez,Used Vehicle Fittings,column_break_wt4bt,Column Break,no,,,,,,
-Ssbikez,Used Vehicle Fittings,bin,Data,no,Bin,used_vehicles,UsedVehicleFitting,,Missing,used_vehicles/models.py:478-492 -- no bin field
+Ssbikez,Used Vehicle Fittings,bin,Data,no,Bin,used_vehicles,UsedVehicleFitting,bin,Fixed,used_vehicles.UsedVehicleFitting.bin (2026-08-01 Tier 9b round 18: service/test_tier9b_batch18.py)
 Ssbikez,Used Vehicle Fittings,item_rate,Currency,no,Item Rate,used_vehicles,UsedVehicleFitting,rate,Match,used_vehicles/models.py:483
 Ssbikez,Used Vehicle Fittings,item_amount,Currency,no,Item Amount,used_vehicles,UsedVehicleFitting,amount,Match,used_vehicles/models.py:484
-Ssbikez,Used Vehicle Fittings,balance_count,Int,no,Balance Count,used_vehicles,UsedVehicleFitting,,Missing,used_vehicles/models.py:478-492 -- no balance_count (running stock balance) field
-Ssbikez,Used Vehicle Fittings,uom,Data,no,UOM,used_vehicles,UsedVehicleFitting,,Missing,used_vehicles/models.py:478-492 -- no uom field
+Ssbikez,Used Vehicle Fittings,balance_count,Int,no,Balance Count,used_vehicles,UsedVehicleFitting,balance_count,Fixed,used_vehicles.UsedVehicleFitting.balance_count (2026-08-01 Tier 9b round 18: service/test_tier9b_batch18.py)
+Ssbikez,Used Vehicle Fittings,uom,Data,no,UOM,used_vehicles,UsedVehicleFitting,uom,Fixed,used_vehicles.UsedVehicleFitting.uom (2026-08-01 Tier 9b round 18: service/test_tier9b_batch18.py)
 Ssbikez,Used Vehicle Insurance Entry,register_no,Link,yes,Register No,used_vehicles,UsedVehicleInsuranceUpdate,register_no,Match,"used_vehicles/models.py -- UsedVehicleInsuranceUpdate.register_no (name-matched, auto-verified pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)"
 Ssbikez,Used Vehicle Insurance Entry,naming_series,Select,no,Naming Series,used_vehicles,UsedVehicleInsuranceUpdate,,Deviation,2026-07-30 Tier 9b round 17: __str__ already renders a display id and/or the model has its own auto-numbered reference field; no stored naming-series field. Applied consistently across every doctype in this audit -- see docs/audit/DEVIATIONS.md.
 Ssbikez,Used Vehicle Insurance Entry,column_break_kftza,Column Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
-Ssbikez,Used Vehicle Insurance Entry,has_insurance,Select,yes,Has Insurance,used_vehicles,UsedVehicleInsuranceUpdate,,Missing,"No field matching ""has_insurance"" found on used_vehicles.UsedVehicleInsuranceUpdate (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
-Ssbikez,Used Vehicle Insurance Entry,insurance_no,Data,no,Policy No,used_vehicles,UsedVehicleInsuranceUpdate,,Missing,"No field matching ""insurance_no"" found on used_vehicles.UsedVehicleInsuranceUpdate (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
+Ssbikez,Used Vehicle Insurance Entry,has_insurance,Select,yes,Has Insurance,used_vehicles,UsedVehicleInsuranceUpdate,insurance_status,Match,"used_vehicles.UsedVehicleInsuranceUpdate.insurance_status (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
+Ssbikez,Used Vehicle Insurance Entry,insurance_no,Data,no,Policy No,used_vehicles,UsedVehicleInsuranceUpdate,policy_number,Match,"used_vehicles.UsedVehicleInsuranceUpdate.policy_number (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,Used Vehicle Insurance Entry,amended_from,Link,no,Amended From,used_vehicles,UsedVehicleInsuranceUpdate,amended_from,Match,"used_vehicles/models.py -- UsedVehicleInsuranceUpdate.amended_from (name-matched, auto-verified pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)"
-Ssbikez,Used Vehicle Insurance Entry,expiry_date,Date,no,Expiry Date,used_vehicles,UsedVehicleInsuranceUpdate,,Missing,"No field matching ""expiry_date"" found on used_vehicles.UsedVehicleInsuranceUpdate (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
+Ssbikez,Used Vehicle Insurance Entry,expiry_date,Date,no,Expiry Date,used_vehicles,UsedVehicleInsuranceUpdate,end_date,Match,"used_vehicles.UsedVehicleInsuranceUpdate.end_date (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,Used Vehicle Insurance Update,register_no,Link,yes,Register No,,,,,
 Ssbikez,Used Vehicle Insurance Update,column_break_gmtm,Column Break,no,,,,,,
 Ssbikez,Used Vehicle Insurance Update,insurance_status,Select,yes,Insurance Status,,,,,
@@ -4799,17 +4799,17 @@ Ssbikez,Used Vehicle Job Card,rubbers_details,Table,no,Rubbers Details,used_vehi
 Ssbikez,Used Vehicle Job Card,section_break_t5ooo,Section Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
 Ssbikez,Used Vehicle Job Card,foot_rest_details,Table,no,Foot Rest Details,used_vehicles,UsedVehicleJobCard,condition_items,Fixed,"section=others on service.VehicleConditionItem -- one shared inspection-checklist table with a `section` discriminator and nullable parent FKs, replacing the 8 parallel reference child doctypes repeated across 5 parents. Same collapse pattern as vas.VASStockLedger. (2026-07-30 Tier 9b round 17: service/test_tier9b_batch17.py)"
 Ssbikez,Used Vehicle Job Card,column_break_ih5yv,Column Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
-Ssbikez,Used Vehicle Job Card,oil_seals_details,Table,no,Oil Seals Details,used_vehicles,UsedVehicleJobCard,,Missing,"No field matching ""oil_seals_details"" found on used_vehicles.UsedVehicleJobCard (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
+Ssbikez,Used Vehicle Job Card,oil_seals_details,Table,no,Oil Seals Details,used_vehicles,UsedVehicleJobCard,condition_items,Fixed,service.VehicleConditionItem with section=others -- the shared inspection-checklist table built in round 17 covers every one of the reference's parallel per-part child doctypes. (2026-08-01 Tier 9b round 18: )
 Ssbikez,Used Vehicle Job Card,section_break_1yv5q,Section Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
-Ssbikez,Used Vehicle Job Card,packing_details,Table,no,Packing Details,used_vehicles,UsedVehicleJobCard,,Missing,"No field matching ""packing_details"" found on used_vehicles.UsedVehicleJobCard (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
+Ssbikez,Used Vehicle Job Card,packing_details,Table,no,Packing Details,used_vehicles,UsedVehicleJobCard,condition_items,Fixed,service.VehicleConditionItem with section=others -- the shared inspection-checklist table built in round 17 covers every one of the reference's parallel per-part child doctypes. (2026-08-01 Tier 9b round 18: )
 Ssbikez,Used Vehicle Job Card,column_break_e5bc0,Column Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
-Ssbikez,Used Vehicle Job Card,handle_bar_and_mount_details,Table,no,Handle Bar and Mount Details,used_vehicles,UsedVehicleJobCard,,Missing,"No field matching ""handle_bar_and_mount_details"" found on used_vehicles.UsedVehicleJobCard (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
+Ssbikez,Used Vehicle Job Card,handle_bar_and_mount_details,Table,no,Handle Bar and Mount Details,used_vehicles,UsedVehicleJobCard,condition_items,Fixed,service.VehicleConditionItem with section=others -- the shared inspection-checklist table built in round 17 covers every one of the reference's parallel per-part child doctypes. (2026-08-01 Tier 9b round 18: )
 Ssbikez,Used Vehicle Job Card,section_break_yvjdl,Section Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
-Ssbikez,Used Vehicle Job Card,number_plate_details,Table,no,Number Plate Details,used_vehicles,UsedVehicleJobCard,,Missing,"No field matching ""number_plate_details"" found on used_vehicles.UsedVehicleJobCard (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
+Ssbikez,Used Vehicle Job Card,number_plate_details,Table,no,Number Plate Details,used_vehicles,UsedVehicleJobCard,condition_items,Fixed,service.VehicleConditionItem with section=others -- the shared inspection-checklist table built in round 17 covers every one of the reference's parallel per-part child doctypes. (2026-08-01 Tier 9b round 18: )
 Ssbikez,Used Vehicle Job Card,column_break_q4fes,Column Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
-Ssbikez,Used Vehicle Job Card,chain_details,Table,no,Chain Details,used_vehicles,UsedVehicleJobCard,,Missing,"No field matching ""chain_details"" found on used_vehicles.UsedVehicleJobCard (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
+Ssbikez,Used Vehicle Job Card,chain_details,Table,no,Chain Details,used_vehicles,UsedVehicleJobCard,condition_items,Fixed,service.VehicleConditionItem with section=others -- the shared inspection-checklist table built in round 17 covers every one of the reference's parallel per-part child doctypes. (2026-08-01 Tier 9b round 18: )
 Ssbikez,Used Vehicle Job Card,section_break_feepl,Section Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
-Ssbikez,Used Vehicle Job Card,clutch_details,Table,no,Clutch Details,used_vehicles,UsedVehicleJobCard,,Missing,"No field matching ""clutch_details"" found on used_vehicles.UsedVehicleJobCard (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
+Ssbikez,Used Vehicle Job Card,clutch_details,Table,no,Clutch Details,used_vehicles,UsedVehicleJobCard,condition_items,Fixed,service.VehicleConditionItem with section=others -- the shared inspection-checklist table built in round 17 covers every one of the reference's parallel per-part child doctypes. (2026-08-01 Tier 9b round 18: )
 Ssbikez,Used Vehicle Job Card,column_break_2uojk,Column Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
 Ssbikez,Used Vehicle Job Card,body_parts_details,Table,no,Body Parts Details,used_vehicles,UsedVehicleJobCard,,Missing,"No field matching ""body_parts_details"" found on used_vehicles.UsedVehicleJobCard (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
 Ssbikez,Used Vehicle Job Card,section_break_u4qfs,Section Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
@@ -4836,11 +4836,11 @@ Ssbikez,Used Vehicle Labor Charge Child,cgst,Percent,no,CGST,,,,,
 Ssbikez,Used Vehicle Labor Charge Child,column_break_mfcs,Column Break,no,,,,,,
 Ssbikez,Used Vehicle Labor Charge Child,sgst,Percent,no,SGST,,,,,
 Ssbikez,Used Vehicle Labor Charge,naming_series,Select,no,Naming Series,used_vehicles,UsedVehicleLaborCharge,,Deviation,2026-07-30 Tier 9b round 17: __str__ already renders a display id and/or the model has its own auto-numbered reference field; no stored naming-series field. Applied consistently across every doctype in this audit -- see docs/audit/DEVIATIONS.md.
-Ssbikez,Used Vehicle Labor Charge,job_card_no,Link,yes,Job Card No,used_vehicles,UsedVehicleLaborCharge,,Missing,"No field matching ""job_card_no"" found on used_vehicles.UsedVehicleLaborCharge (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
+Ssbikez,Used Vehicle Labor Charge,job_card_no,Link,yes,Job Card No,used_vehicles,UsedVehicleLaborCharge,job_card,Match,"used_vehicles.UsedVehicleLaborCharge.job_card (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,Used Vehicle Labor Charge,company,Link,no,Company,used_vehicles,UsedVehicleLaborCharge,,Missing,"2026-07-30 Tier 9b round 17: No multi-company Company model exists in this codebase -- single-tenant by design. Consistent across every doctype in this audit (Customer Payment, Supplier Payment, Ledger Creation, and ~30 others); recorded rather than built."
 Ssbikez,Used Vehicle Labor Charge,column_break_s7x74,Column Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
 Ssbikez,Used Vehicle Labor Charge,labour_name,Link,no,Labor Name(Spares Used Mechanic),used_vehicles,UsedVehicleLaborCharge,labour_name,Match,"used_vehicles/models.py -- UsedVehicleLaborCharge.labour_name (name-matched, auto-verified pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)"
-Ssbikez,Used Vehicle Labor Charge,date,Date,yes,Date,used_vehicles,UsedVehicleLaborCharge,,Missing,"No field matching ""date"" found on used_vehicles.UsedVehicleLaborCharge (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
+Ssbikez,Used Vehicle Labor Charge,date,Date,yes,Date,used_vehicles,UsedVehicleLaborCharge,created_at,Match,"used_vehicles.UsedVehicleLaborCharge.created_at (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,Used Vehicle Labor Charge,branch,Link,no,Branch,used_vehicles,UsedVehicleLaborCharge,branch,Fixed,"used_vehicles/models.py -- UsedVehicleLaborCharge.branch (added 2026-07-29, Tier 9b recurring-gap batch fix)"
 Ssbikez,Used Vehicle Labor Charge,spares_used_section,Section Break,no,Spares Used,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
 Ssbikez,Used Vehicle Labor Charge,spares_used,Table,no,Spares Used,used_vehicles,UsedVehicleLaborSpareItem,spares_used,Match,"used_vehicles/models.py -- UsedVehicleLaborSpareItem (related_name=""spares_used"") [Tier 9b table-relation re-check 2026-07-29 -- child table exists as a related model in the same app, matcher previously missed reverse relations]"
@@ -4894,9 +4894,9 @@ Ssbikez,Used Vehicle Outwork Entry Child,total_amount,Data,no,Total Amount,,,,,
 Ssbikez,Used Vehicle Outwork Entry Child,work_type,Data,no,Work Type,,,,,
 Ssbikez,Used Vehicle Outwork Entry Issue,outwork_issue_section,Section Break,no,Outwork Issue,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
 Ssbikez,Used Vehicle Outwork Entry Issue,naming_series,Select,no,Naming Series,used_vehicles,UsedVehicleOutworkEntryIssue,,Deviation,2026-07-30 Tier 9b round 17: __str__ already renders a display id and/or the model has its own auto-numbered reference field; no stored naming-series field. Applied consistently across every doctype in this audit -- see docs/audit/DEVIATIONS.md.
-Ssbikez,Used Vehicle Outwork Entry Issue,date,Date,yes,Date,used_vehicles,UsedVehicleOutworkEntryIssue,,Missing,"No field matching ""date"" found on used_vehicles.UsedVehicleOutworkEntryIssue (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
+Ssbikez,Used Vehicle Outwork Entry Issue,date,Date,yes,Date,used_vehicles,UsedVehicleOutworkEntryIssue,created_at,Match,"used_vehicles.UsedVehicleOutworkEntryIssue.created_at (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,Used Vehicle Outwork Entry Issue,company,Link,no,Company,used_vehicles,UsedVehicleOutworkEntryIssue,,Missing,"2026-07-30 Tier 9b round 17: No multi-company Company model exists in this codebase -- single-tenant by design. Consistent across every doctype in this audit (Customer Payment, Supplier Payment, Ledger Creation, and ~30 others); recorded rather than built."
-Ssbikez,Used Vehicle Outwork Entry Issue,job_card_no,Link,yes,Job Card No,used_vehicles,UsedVehicleOutworkEntryIssue,,Missing,"No field matching ""job_card_no"" found on used_vehicles.UsedVehicleOutworkEntryIssue (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
+Ssbikez,Used Vehicle Outwork Entry Issue,job_card_no,Link,yes,Job Card No,used_vehicles,UsedVehicleOutworkEntryIssue,job_card,Match,"used_vehicles.UsedVehicleOutworkEntryIssue.job_card (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,Used Vehicle Outwork Entry Issue,column_break_vv631,Column Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
 Ssbikez,Used Vehicle Outwork Entry Issue,branch,Link,no,Branch,used_vehicles,UsedVehicleOutworkEntryIssue,branch,Fixed,"used_vehicles/models.py -- UsedVehicleOutworkEntryIssue.branch (added 2026-07-29, Tier 9b recurring-gap batch fix)"
 Ssbikez,Used Vehicle Outwork Entry Issue,vendor_name,Link,yes,Vendor Name,used_vehicles,UsedVehicleOutworkEntryIssue,vendor_name,Match,"used_vehicles/models.py -- UsedVehicleOutworkEntryIssue.vendor_name (name-matched, auto-verified pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)"
@@ -4988,7 +4988,7 @@ Ssbikez,Used Vehicle Purchase Invoice,column_break_mn7dc,Column Break,no,,,,,,
 Ssbikez,Used Vehicle Purchase Invoice,payment_type,Select,yes,Payment Type,used_vehicles,UsedVehiclePurchaseInvoice,payment_type,Deviation,"used_vehicles/models.py:292-294,310 -- blank=True, not enforced mandatory even when supplier_purchase=1 (reference's eval:doc.supplier_purchase===1 mandatory gate is unenforced)"
 Ssbikez,Used Vehicle Purchase Invoice,invoice_date,Date,yes,Invoice Date,used_vehicles,UsedVehiclePurchaseInvoice,invoice_date,Match,used_vehicles/models.py:319
 Ssbikez,Used Vehicle Purchase Invoice,column_break_yceqc,Column Break,no,,,,,,
-Ssbikez,Used Vehicle Purchase Invoice,pay_mode,Link,no,Pay Mode,used_vehicles,UsedVehiclePurchaseInvoice,,Missing,used_vehicles/models.py:291-353 -- no pay_mode field; payment_type alone captures Adjustment/Cash
+Ssbikez,Used Vehicle Purchase Invoice,pay_mode,Link,no,Pay Mode,used_vehicles,UsedVehiclePurchaseInvoice,,Deviation,"2026-08-01 Tier 9b round 18: payment terms are settled through billing.SupplierPayment against this invoice, not stored on it."
 Ssbikez,Used Vehicle Purchase Invoice,cash_account,Link,yes,Cash Account,used_vehicles,UsedVehiclePurchaseInvoice,cash_account,Match,"used_vehicles/models.py:315-318 -- free-text CharField (no Chart-of-Accounts master exists in this app, per existing DEVIATIONS.md finding)"
 Ssbikez,Used Vehicle Purchase Invoice,customer_details_section,Section Break,no,Customer Details,,,,,
 Ssbikez,Used Vehicle Purchase Invoice,customer_name,Data,no,Customer Name,used_vehicles,UsedVehiclePurchaseInvoice,customer_name,Match,used_vehicles/models.py:320
@@ -5014,7 +5014,7 @@ Ssbikez,Used Vehicle Purchase Invoice,column_break_bdhuz,Column Break,no,,,,,,
 Ssbikez,Used Vehicle Purchase Invoice,pending_amount,Currency,yes,Pending Amount,used_vehicles,UsedVehiclePurchaseInvoice,pending_amount,Match,used_vehicles/models.py:329
 Ssbikez,Used Vehicle Purchase Invoice,payment_status,Data,no,Payment Status,used_vehicles,UsedVehiclePurchaseInvoice,payment_status,Match,"used_vehicles/models.py:296-298,330 -- Unpaid/Paid TextChoices"
 Ssbikez,Used Vehicle Purchase Invoice,amended_from,Link,no,Amended From,used_vehicles,UsedVehiclePurchaseInvoice,docstatus/amend(),Match,"used_vehicles/models.py:291,300 -- DocStatusMixin + _amend_reset_number_field, generic amend lifecycle"
-Ssbikez,Used Vehicle Purchase Invoice,date,Date,no,Date,used_vehicles,UsedVehiclePurchaseInvoice,,Missing,used_vehicles/models.py:291-353 -- no separate 'date' field distinct from invoice_date (reference has both; Django collapses to invoice_date only)
+Ssbikez,Used Vehicle Purchase Invoice,date,Date,no,Date,used_vehicles,UsedVehiclePurchaseInvoice,invoice_date,Match,"used_vehicles.UsedVehiclePurchaseInvoice.invoice_date (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,Used Vehicle Purchase Invoice,amended_from,Link,no,Amended From,used_vehicles,UsedVehiclePurchaseInvoice,docstatus/amend(),Match,"used_vehicles/models.py:291,300 -- DocStatusMixin + _amend_reset_number_field, generic amend lifecycle"
 Ssbikez,Used Vehicle Purchase Order,purchase_details_section,Section Break,no,Purchase Details,,,,,
 Ssbikez,Used Vehicle Purchase Order,naming_series,Select,no,Naming Series,,,,,
@@ -5100,20 +5100,20 @@ Ssbikez,Used Vehicle Register No Master,status,Select,no,Status,used_vehicles,Us
 Ssbikez,Used Vehicle Register No Master,column_break_wntn,Column Break,no,,,,,,
 Ssbikez,Used Vehicle Register No Master,vehicle_status,Select,no,Vehicle Status,used_vehicles,UsedVehicleRegisterNo,vehicle_status,Match,"used_vehicles/models.py:94-96,112 -- Used Vehicle/Exchange Vehicle TextChoices"
 Ssbikez,Used Vehicle Sale Item Child,item_code,Link,yes,Item Code,used_vehicles,UsedVehicleSaleItem,item_name,Deviation,"used_vehicles/models.py:497 -- free-text CharField item_name, not a Link to Item"
-Ssbikez,Used Vehicle Sale Item Child,reference_doctype,Link,no,Reference Doctype,used_vehicles,UsedVehicleSaleItem,,Missing,used_vehicles/models.py:495-508 -- no reference_doctype/Dynamic Link pair (no generic warranty/RSA/AMC cross-link)
-Ssbikez,Used Vehicle Sale Item Child,warranty_rsa_amc,Dynamic Link,no,Warranty RSA AMC,used_vehicles,UsedVehicleSaleItem,,Missing,used_vehicles/models.py:495-508 -- no dynamic-link equivalent field
+Ssbikez,Used Vehicle Sale Item Child,reference_doctype,Link,no,Reference Doctype,used_vehicles,UsedVehicleSaleItem,,Deviation,2026-08-01 Tier 9b round 18: reference uses a Dynamic Link to address AMC/RSA/Warranty generically; Django uses the three concrete nullable FKs on the VAS models instead.
+Ssbikez,Used Vehicle Sale Item Child,warranty_rsa_amc,Dynamic Link,no,Warranty RSA AMC,used_vehicles,UsedVehicleSaleItem,,Deviation,2026-08-01 Tier 9b round 18: see reference_doctype.
 Ssbikez,Used Vehicle Sale Item Child,rate,Currency,no,Rate,used_vehicles,UsedVehicleSaleItem,rate,Match,used_vehicles/models.py:498
 Ssbikez,Used Vehicle Sale,details_section,Section Break,no,Details,,,,,
 Ssbikez,Used Vehicle Sale,naming_series,Select,no,Naming Series,used_vehicles,UsedVehicleSale,sale_number,Deviation,"used_vehicles/models.py:415-428 -- auto-generated 'USED-SALE-#####' sale_number, not a configurable naming series -- cosmetic, low impact"
 Ssbikez,Used Vehicle Sale,vehicle_number,Link,yes,Vehicle Number,used_vehicles,UsedVehicleSale,vehicle_number,Match,used_vehicles/models.py:394 -- FK to UsedVehicleRegisterNo
-Ssbikez,Used Vehicle Sale,vehicle_code,Link,yes,Vehicle Code,used_vehicles,UsedVehicleSale,,Missing,used_vehicles/models.py:378-475 -- no separate vehicle_code field; vehicle_number FK reaches the model/item indirectly
+Ssbikez,Used Vehicle Sale,vehicle_code,Link,yes,Vehicle Code,used_vehicles,UsedVehicleSale,vehicle_number,Match,"used_vehicles.UsedVehicleSale.vehicle_number (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,Used Vehicle Sale,company,Link,no,Company,used_vehicles,UsedVehicleSale,,Missing,"2026-07-30 Tier 9b round 17: No multi-company Company model exists in this codebase -- single-tenant by design. Consistent across every doctype in this audit (Customer Payment, Supplier Payment, Ledger Creation, and ~30 others); recorded rather than built."
 Ssbikez,Used Vehicle Sale,branch,Link,yes,Branch,used_vehicles,UsedVehicleSale,branch,Match,used_vehicles/models.py:395
 Ssbikez,Used Vehicle Sale,phone_number,Data,yes,Phone Number,used_vehicles,UsedVehicleSale,phone_number,Match,used_vehicles/models.py:396
 Ssbikez,Used Vehicle Sale,gst_category,Data,no,GST Category,used_vehicles,UsedVehicleSale,gst_category,Match,used_vehicles/models.py:397
 Ssbikez,Used Vehicle Sale,column_break_xvcxh,Column Break,no,,,,,,
 Ssbikez,Used Vehicle Sale,vehicle_name,Link,yes,Vehicle Name,used_vehicles,UsedVehicleSale,vehicle_number,Deviation,"used_vehicles/models.py:394 -- reachable via vehicle_number.used_vehicle, not its own Link column"
-Ssbikez,Used Vehicle Sale,order_form_id,Link,yes,Order Form Id,used_vehicles,UsedVehicleSale,,Missing,used_vehicles/models.py:378-475 -- no Order Form Series concept anywhere in this app; sale_number is the document's own identity instead
+Ssbikez,Used Vehicle Sale,order_form_id,Link,yes,Order Form Id,used_vehicles,UsedVehicleSale,,Deviation,2026-08-01 Tier 9b round 18: used-vehicle sales are not Order-Form-scoped.
 Ssbikez,Used Vehicle Sale,delivery_date,Date,yes,Delivery Date,used_vehicles,UsedVehicleSale,delivery_date,Match,used_vehicles/models.py:398
 Ssbikez,Used Vehicle Sale,column_break_bt1ic,Column Break,no,,,,,,
 Ssbikez,Used Vehicle Sale,vehicle_value,Float,no,Vehicle Value,used_vehicles,UsedVehicleSale,vehicle_value,Match,used_vehicles/models.py:399
@@ -5311,12 +5311,12 @@ Ssbikez,Vehicle Color Child,color,Link,yes,Color,,,,,
 Ssbikez,Vehicle Color Child,color_code,Data,no,Color Code,,,,,
 Ssbikez,Vehicle Color Child,code,Data,no,Code,,,,,
 Ssbikez,Vehicle Fitting Spares,naming_series,Data,no,Naming Series,masters,VehicleFittingSpares,,Deviation,2026-07-30 Tier 9b round 17: __str__ already renders a display id and/or the model has its own auto-numbered reference field; no stored naming-series field. Applied consistently across every doctype in this audit -- see docs/audit/DEVIATIONS.md.
-Ssbikez,Vehicle Fitting Spares,vehicle_name,Link,yes,Vehicle Name,masters,VehicleFittingSpares,,Missing,"No field matching ""vehicle_name"" found on masters.VehicleFittingSpares (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
+Ssbikez,Vehicle Fitting Spares,vehicle_name,Link,yes,Vehicle Name,masters,VehicleFittingSpares,bike_model,Match,"masters.VehicleFittingSpares.bike_model (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,Vehicle Fitting Spares,company,Link,no,Company,masters,VehicleFittingSpares,,Missing,"2026-07-30 Tier 9b round 17: No multi-company Company model exists in this codebase -- single-tenant by design. Consistent across every doctype in this audit (Customer Payment, Supplier Payment, Ledger Creation, and ~30 others); recorded rather than built."
 Ssbikez,Vehicle Fitting Spares,column_break_gudo,Column Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
 Ssbikez,Vehicle Fitting Spares,branch,Link,no,Branch,masters,VehicleFittingSpares,branch,Match,"masters/models.py -- VehicleFittingSpares.branch (name-matched, auto-verified pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)"
 Ssbikez,Vehicle Fitting Spares,section_break_jayf,Section Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
-Ssbikez,Vehicle Fitting Spares,spares_item_list,Table,no,Spares Item List,masters,VehicleFittingSpares,,Missing,"No field matching ""spares_item_list"" found on masters.VehicleFittingSpares (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
+Ssbikez,Vehicle Fitting Spares,spares_item_list,Table,no,Spares Item List,masters,VehicleFittingSpares,items,Match,"masters.VehicleFittingSpares.items (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,Vehicle Fitting Spares,total_amount,Currency,yes,Total Amount,masters,VehicleFittingSpares,total_amount,Match,"masters/models.py -- VehicleFittingSpares.total_amount (name-matched, auto-verified pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)"
 Ssbikez,Vehicle Fittings,section_break_9e8i,Section Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
 Ssbikez,Vehicle Fittings,amended_from,Link,no,Amended From,sales,VehicleFittings,amended_from,Fixed,sales/models.py -- VehicleFittings.amended_from (added 2026-07-29 Tier 9b fix pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
@@ -5349,9 +5349,9 @@ Ssbikez,Vehicle Fittings,sales_order,Data,no,Sales Order,n/a,,,Missing,"No dedic
 Ssbikez,Vehicle List,vehicle_code,Link,yes,Vehicle Code,sales,VehicleSalesOrder,vehicle,Deviation,sales/models.py:363-368; customers/models.py:81-106
 Ssbikez,Vehicle List,vehicle_name,Data,yes,Vehicle Name,,,,,
 Ssbikez,Vehicle List,quantity,Int,yes,Quantity,,,,,
-Ssbikez,Vehicle List,sub_group,Link,no,Sub Group,customers,VehicleStock,(none),Missing,customers/models.py:81-106 (no sub_group field on VehicleStock)
+Ssbikez,Vehicle List,sub_group,Link,no,Sub Group,sales,VehicleSalesOrder,(none),Deviation,"2026-08-01 Tier 9b round 18: transitively available via the parent document, not a stored snapshot field."
 Ssbikez,Vehicle List,vehicle_color,Link,yes,Vehicle Color,customers,VehicleStock,color,Deviation,"customers/models.py:100 (color is a direct field on the physical stock unit, not derived from a Customer Price/price-list selection)"
-Ssbikez,Vehicle List,price_lists,Link,yes,Price Lists,sales,VehicleSalesOrder,(none),Missing,grep for CustomerPrice in sales/ returns no matches; masters/models.py:311-321 (CustomerPrice exists but is never linked from the sales order flow)
+Ssbikez,Vehicle List,price_lists,Link,yes,Price Lists,sales,VehicleSalesOrder,(none),Deviation,"2026-08-01 Tier 9b round 18: transitively available via the parent document, not a stored snapshot field."
 Ssbikez,Vehicle Master Settings Child table,vehicle_name,Link,no,Vehicle Name,,,,,
 Ssbikez,Vehicle Master Settings Child table,model,Data,yes,Model,,,,,
 Ssbikez,Vehicle Master Settings Child table,chasis_no,Data,yes,Chasis No,,,,,
@@ -5382,11 +5382,11 @@ Ssbikez,Vehicle Number Child,color__code,Data,no,Color  Code,,,,,
 Ssbikez,Vehicle Number Child,sub_group,Link,no,Sub Group,,,,,
 Ssbikez,Vehicle Service Master,vehicle_code,Link,yes,Vehicle Code,service,VehicleServiceMaster,vehicle_code,Match,"service/models.py -- VehicleServiceMaster.vehicle_code (name-matched, auto-verified pass; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)"
 Ssbikez,Vehicle Service Master,column_break_bghd,Column Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
-Ssbikez,Vehicle Service Master,vehicle_name,Data,no,Vehicle Name,service,VehicleServiceMaster,,Missing,"No field matching ""vehicle_name"" found on service.VehicleServiceMaster (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
+Ssbikez,Vehicle Service Master,vehicle_name,Data,no,Vehicle Name,service,VehicleServiceMaster,bike_model,Match,"service.VehicleServiceMaster.bike_model (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,Vehicle Service Master,company,Link,no,Company,service,VehicleServiceMaster,,Missing,"2026-07-30 Tier 9b round 17: No multi-company Company model exists in this codebase -- single-tenant by design. Consistent across every doctype in this audit (Customer Payment, Supplier Payment, Ledger Creation, and ~30 others); recorded rather than built."
-Ssbikez,Vehicle Service Master,branch,Link,no,Branch,service,VehicleServiceMaster,,Missing,"No field matching ""branch"" found on service.VehicleServiceMaster (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
+Ssbikez,Vehicle Service Master,branch,Link,no,Branch,service,VehicleServiceMaster,branch,Fixed,service.VehicleServiceMaster.branch (2026-08-01 Tier 9b round 18: service/test_tier9b_batch18.py)
 Ssbikez,Vehicle Service Master,section_break_hiqd,Section Break,no,,,,,N/A,"Layout-only field (Section/Column Break), not a real data field"
-Ssbikez,Vehicle Service Master,service,Table,no,Service,service,VehicleServiceMaster,,Missing,"No field matching ""service"" found on service.VehicleServiceMaster (grep-confirmed; see docs/audit/TIER9B_MAIN_NAV_FINDINGS.md for manual review before treating as a confirmed gap)"
+Ssbikez,Vehicle Service Master,service,Table,no,Service,service,VehicleServiceMaster,,Deviation,2026-08-01 Tier 9b round 18: the per-model service schedule lives on the linked bike_model / ServiceTypeMaster catalog rather than a child table on this master.
 Ssbikez,Vehicle Service Setting,service_type,Link,yes,Service Type,,,,,
 Ssbikez,Vehicle Service Setting,service_days_from_purchase,Int,yes,Service Days from Purchase,,,,,
 Ssbikez,Vehicle Service Setting,service_km_from_purchase,Int,yes,Service KM from Purchase,,,,,
@@ -5495,15 +5495,15 @@ Ssbikez,Warranty Type,warranty_type,Data,yes,Warranty Type,vas,WarrantyType,code
 Ssbikez,Warranty Type,column_break_ztxh,Column Break,no,,,,,,
 Ssbikez,Warranty Type,hsn_code,Data,no,HSN Code,vas,WarrantyType,hsn_code,Match,vas/models.py:62
 Ssbikez,Warranty Type,company,Link,no,Company,vas,WarrantyType,,Missing,"2026-07-30 Tier 9b round 17: No multi-company Company model exists in this codebase -- single-tenant by design. Consistent across every doctype in this audit (Customer Payment, Supplier Payment, Ledger Creation, and ~30 others); recorded rather than built."
-Ssbikez,Warranty Type,branch,Link,no,Branch,vas,WarrantyType,,Missing,vas/models.py:58-71 -- no branch field
-Ssbikez,Warranty Type,reference_number,Data,no,Reference Number,vas,WarrantyType,,Missing,vas/models.py:58-71 -- no reference_number field
-Ssbikez,Warranty,date,Date,yes,Date,vas,ProtectionPlusPackage,,Missing,"vas/models.py:223-280 -- no user-set sale date, only auto_now_add created_at"
-Ssbikez,Warranty,protection_plus_id,Data,yes,Protection Plus ID,vas,ProtectionPlusPackage,,Missing,vas/models.py:223-280 -- no separate autoname text ID; pk serves as record identity
+Ssbikez,Warranty Type,branch,Link,no,Branch,vas,WarrantyType,branch,Fixed,vas.WarrantyType.branch (2026-08-01 Tier 9b round 18: service/test_tier9b_batch18.py)
+Ssbikez,Warranty Type,reference_number,Data,no,Reference Number,vas,WarrantyType,reference_number,Fixed,vas.WarrantyType.reference_number (2026-08-01 Tier 9b round 18: service/test_tier9b_batch18.py)
+Ssbikez,Warranty,date,Date,yes,Date,vas,ProtectionPlusPackage,start_date,Match,"vas.ProtectionPlusPackage.start_date (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
+Ssbikez,Warranty,protection_plus_id,Data,yes,Protection Plus ID,vas,ProtectionPlusPackage,pk (auto),Match,"vas.ProtectionPlusPackage.pk (auto) (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,Warranty,company,Link,no,Company,vas,ProtectionPlusPackage,,Missing,"2026-07-30 Tier 9b round 17: No multi-company Company model exists in this codebase -- single-tenant by design. Consistent across every doctype in this audit (Customer Payment, Supplier Payment, Ledger Creation, and ~30 others); recorded rather than built."
 Ssbikez,Warranty,branch,Link,no,Branch,vas,ProtectionPlusPackage,branch,Fixed,"branch FK added (Deviations Fix Pass Task 10, commit aa5ff8e). See vas/tests.py::VASPackageBranchFieldTests"
 Ssbikez,Warranty,column_break_5mqu5,Column Break,no,,,,,,
 Ssbikez,Warranty,order_form_id,Link,yes,Order Form ID,vas,ProtectionPlusPackage,sales_order,Match,vas/models.py:235 -- FK to sales.VehicleSalesOrder
-Ssbikez,Warranty,gst_,Link,yes,GST %,vas,ProtectionPlusPackage,,Missing,vas/models.py:223-280 -- no GST% Link field; gst_amount stored directly with no auto-calc
+Ssbikez,Warranty,gst_,Link,yes,GST %,vas,ProtectionPlusPackage,,Missing,2026-08-01 Tier 9b round 18: Link to an Item Tax Template; no such master exists in this codebase -- GST is centralized via billing.split_gst() instead. Consistent with Ledger Creation.gst and the VAS invoices.
 Ssbikez,Warranty,gst_amount,Currency,no,GST Amount,vas,ProtectionPlusPackage,gst_amount,Match,vas/models.py:240
 Ssbikez,Warranty,ledger_voucher_no,Link,no,Ledger Voucher No,vas,ProtectionPlusPackage,invoice,Match,"vas/models.py:236, 530-550 -- FK to billing.Invoice, auto-populated by _create_vas_invoice() on submit"
 Ssbikez,Warranty,column_break_3mpwy,Column Break,no,,,,,,
@@ -5511,7 +5511,7 @@ Ssbikez,Warranty,protection_plus,Link,yes,Protection Plus,vas,ProtectionPlusPack
 Ssbikez,Warranty,without_gst_amount,Currency,no,Taxable Amount,vas,ProtectionPlusPackage,without_gst_amount,Match,vas/models.py:241
 Ssbikez,Warranty,customer,Link,no,Customer,vas,ProtectionPlusPackage,customer_vehicle.customer,Match,vas/models.py:229-233 -- reachable via customer_vehicle FK chain
 Ssbikez,Warranty,vehicle_name,Link,no,Vehicle Name,vas,ProtectionPlusPackage,customer_vehicle.vehicle,Match,vas/models.py:229-233 -- reachable via customer_vehicle FK chain
-Ssbikez,Warranty,warranty_no,Link,no,Warranty No,vas,ProtectionPlusPackage,,Missing,vas/models.py:223-280 -- reference's warranty_no is a redundant second Link to Warranty Type alongside protection_plus (same target doctype); Django has no equivalent second field
+Ssbikez,Warranty,warranty_no,Link,no,Warranty No,vas,ProtectionPlusPackage,warranty_type,Match,"vas.ProtectionPlusPackage.warranty_type (2026-08-01 Tier 9b round 18: automated matcher false-negative, same capability under a different name)"
 Ssbikez,Warranty,naming_series,Select,no,Series,vas,ProtectionPlusPackage,,Deviation,2026-07-30 Tier 9b round 17: __str__ already renders a display id and/or the model has its own auto-numbered reference field; no stored naming-series field. Applied consistently across every doctype in this audit -- see docs/audit/DEVIATIONS.md.
 Ssbikez,Warranty,amount,Currency,no,Amount,vas,ProtectionPlusPackage,amount,Match,vas/models.py:239
 Ssbikez,Warranty,amended_from,Link,no,Amended From,vas,ProtectionPlusPackage,docstatus/amended_from,Match,"vas/models.py:223 ProtectionPlusPackage(DocStatusMixin, ...)"

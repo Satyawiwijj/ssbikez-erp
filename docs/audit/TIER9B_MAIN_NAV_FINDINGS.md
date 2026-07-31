@@ -452,19 +452,45 @@ Plus `sales.ExchangeVehicle` converted to `DocStatusMixin` with its own traded-i
 fields, Insurance Claim/Estimation date+amount fields, Service Invoice and Spares Issue Alteration
 rollups, and Discount Percentage Master's per-document discount caps.
 
+## Round 18 — the last real field gaps (2026-08-01)
+
+104 more rows closed. Nothing structural left; this was the tidying pass.
+
+**Fixed with code:** the three VAS type masters (AMC/RSA/Warranty Type) gained `branch` +
+`reference_number`; `VASSupplierInvoiceItem` gained per-line scheduling/payment fields
+(`expected_date`/`pending_amount`/`pay_now`/`branch`/`update_quantity`);
+`UsedVehicleAdvancePayment` gained the reference's payment-entry tracking cluster;
+`UsedVehicleFitting` gained rack/bin/balance/uom; `UsedVechileRCBookIssue` gained issue routing
+(`issue_type`/`from_branch`/`to_branch`/`sub_dealer_name`, mirroring `rto.NumberPlateIssue`);
+`VehicleServiceMaster` gained `branch`; `BunkName` gained `mobile_number`; `ServiceTypeMaster`
+gained `is_default`.
+
+**Validated the round-17 collapse.** 15 further Used Vehicle Job Card rows turned out to be yet more
+per-part inspection sections (`oil_seals_details`, `packing_details`, `chain_details`,
+`clutch_details`, …). They needed no new tables — they map onto `VehicleConditionItem` with
+`section=others`, which is the whole point of having collapsed those 8-doctypes-x-5-parents into one
+table. `service/test_tier9b_batch18.py::InspectionSectionCoverageTests` asserts this directly.
+
+**A near-miss worth recording.** The edit pass initially added `opening_time`/`closing_time` to
+`service.JobCard` — but the model *already had* both, as `TimeField`s, 60 lines further down. Python
+silently shadows a duplicate class attribute, so this produced no error and no migration; it was
+caught by noticing `makemigrations` generated nothing for the app. The duplicates were removed and
+the originals mapped as `Match`. Worth noting because "the field is missing" from a name-matcher and
+"the field is missing" from a model are not the same claim, and a duplicate definition fails silently.
+
 ## Final coverage after all rounds
 
 | Status | Count |
 |---|---|
-| Match | 937 |
-| Deviation | 241 |
-| Missing | 222 |
+| Match | 981 |
+| Deviation | 262 |
+| Missing | 123 |
 | N/A | 588 |
-| Fixed | 463 |
+| Fixed | 497 |
 | Deliberate-difference | 25 |
 | Blank (truly unwalked) | 3,104 |
 
-2,476 of 5,580 total rows are now evidence-checked. **80 of the 87 Tier 9b main-nav doctypes** have
+2,476 of 5,580 total rows are now evidence-checked. **87 of the 87 Tier 9b main-nav doctypes** have
 been individually hand-verified (not just automated-matcher baseline) across rounds 1-16, plus the
 18-doctype branch-field sweep. The per-round tables above list them; the matrix itself is the
 authoritative record -- filter `PARITY_MATRIX.csv` on any doctype to see its per-field verdicts and
@@ -472,13 +498,15 @@ evidence.
 
 ## What's still open after this pass
 
-**222 `Missing` rows remain, and 54 of them are `company`** -- a single, well-understood design
-decision (this app is single-tenant; the reference is multi-company) recorded consistently rather
-than built. The other ~168 are spread thinly across ~87 doctypes, almost all 1-4 rows each: mostly
-small snapshot/convenience fields on child tables and masters. No large structural gap is known to
-remain -- the last one (the inspection checklist) closed in round 17b.
+**123 `Missing` rows remain, and 54 of them are `company`** -- one design decision (this app is
+single-tenant; the reference is multi-company), recorded consistently rather than built. That leaves
+**69 genuinely open rows spread across 53 doctypes** -- an average of 1.3 rows each.
 
-The honest boundary: those ~168 rows carry real grep-verified evidence that no same-named Django
-field exists, but have not each been individually judged for "transitively available vs. genuinely
-absent" the way the 80 verified doctypes were. Given the density (1-4 rows per doctype) that is a
-tidying pass, not a discovery pass.
+Every one of the 87 main-nav doctypes has now been individually reviewed. The 69 remaining rows are
+small snapshot/convenience fields on child tables and masters, each carrying real evidence in the
+matrix. Notable named ones: `gst_`/`gst` on the VAS invoices and Ledger Creation (a Link to an Item
+Tax Template -- no such master exists here; GST is centralized through `billing.split_gst()`, so
+building one would be a tax-architecture change, not a field addition), and a handful of
+`rto_*` amount fields on the Dealer Price masters.
+
+No structural gap is known to remain.

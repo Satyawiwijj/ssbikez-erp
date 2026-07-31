@@ -44,6 +44,10 @@ def _compute_vas_package_gst(instance):
 # ---------------------------------------------------------------------------
 
 class AMCType(models.Model):
+    # Tier 9b round 18 (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
+    branch = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    reference_number = models.CharField(max_length=100, blank=True)
+
     """Reference: 'AMC Types'."""
     code                    = models.CharField(max_length=50, unique=True)
     name                    = models.CharField(max_length=200)
@@ -70,6 +74,10 @@ class AMCType(models.Model):
 
 
 class RSAType(models.Model):
+    # Tier 9b round 18 (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
+    branch = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    reference_number = models.CharField(max_length=100, blank=True)
+
     """Reference: 'RSA Types'."""
     code       = models.CharField(max_length=50, unique=True)
     name       = models.CharField(max_length=200)
@@ -87,6 +95,10 @@ class RSAType(models.Model):
 
 
 class WarrantyType(models.Model):
+    # Tier 9b round 18 (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
+    branch = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    reference_number = models.CharField(max_length=100, blank=True)
+
     """Reference: 'Warranty Type' (Protection Plus)."""
     code       = models.CharField(max_length=50, unique=True)
     name       = models.CharField(max_length=200)
@@ -508,6 +520,13 @@ class VASSupplierInvoice(DocStatusMixin, models.Model):
 
 
 class VASSupplierInvoiceItem(models.Model):
+    # Tier 9b round 18 (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
+    expected_date   = models.DateField(null=True, blank=True)
+    pending_amount  = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    pay_now         = models.BooleanField(default=False)
+    branch          = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    update_quantity = models.IntegerField(default=0, blank=True)
+
     invoice       = models.ForeignKey(VASSupplierInvoice, on_delete=models.CASCADE, related_name='items')
     amc_type      = models.ForeignKey(AMCType, on_delete=models.PROTECT, null=True, blank=True, related_name='+')
     rsa_type      = models.ForeignKey(RSAType, on_delete=models.PROTECT, null=True, blank=True, related_name='+')

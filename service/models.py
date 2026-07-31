@@ -149,6 +149,7 @@ class ServiceAppointment(models.Model):
 
 
 class JobCard(DocStatusMixin, models.Model):
+
     # Reuses ServiceAppointment.ServiceType rather than a second copy of the
     # same enum -- a walk-in Job Card created with no ServiceAppointment
     # still needs its own service type recorded directly (DEVIATIONS.md:
@@ -1035,6 +1036,9 @@ class ServiceReminder(models.Model):
 # ---------------------------------------------------------------------------
 
 class VehicleServiceMaster(models.Model):
+    # Tier 9b round 18 (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
+    branch = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+
     bike_model   = models.OneToOneField(
         'customers.BikeModel',
         on_delete=models.CASCADE,

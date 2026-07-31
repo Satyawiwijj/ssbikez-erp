@@ -210,6 +210,9 @@ class ModeOfPayment(models.Model):
 
 
 class ServiceTypeMaster(models.Model):
+    # Tier 9b round 18 (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
+    is_default = models.BooleanField(default=False, verbose_name='Default')
+
     """Reference's 'Service Types' master, Linked from Service Appointment
     Booking.service. DEVIATIONS.md: Django's ServiceAppointment.service_type
     was a fixed TextChoices enum, not a configurable master -- same simple
@@ -229,6 +232,8 @@ class ServiceTypeMaster(models.Model):
 class BunkName(models.Model):
     """Fuel bunk/station master referenced by Vehicle Delivery's petrol-offer section."""
     name = models.CharField(max_length=200, unique=True)
+    # Tier 9b round 18 (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
+    mobile_number = models.CharField(max_length=20, blank=True)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
