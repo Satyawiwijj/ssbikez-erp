@@ -96,6 +96,13 @@ class Invoice(DocStatusMixin, models.Model):
     number_plate_amount          = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
     advance_amount               = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
     balance_payment              = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    # Tier 9b behaviour pass: the reference's manager override for the
+    # outstanding-balance submit gate. An earlier round of this audit
+    # mis-classified this as a UI-only toggle; it is load-bearing.
+    allow_permission = models.BooleanField(
+        default=False, verbose_name='Allow Permission (override balance gate)',
+    )
+
     status                       = models.CharField(max_length=10, choices=Status.choices, default=Status.UNPAID)
 
     created_at      = models.DateTimeField(auto_now_add=True)
@@ -112,6 +119,14 @@ class Invoice(DocStatusMixin, models.Model):
         the General Ledger. GL posting only happens on a *real* submit
         (never for Draft/Cancelled invoices) because DocStatusMixin.submit()
         itself raises ValueError unless docstatus is currently Draft."""
+        # Reference (New Vehicle Sales Invoice.before_submit): refuse to submit
+        # while balance_payment is non-zero, unless allow_permission overrides.
+        # Blocks on negative too -- an over-payment is just as unreconciled.
+        if self.balance_payment and self.balance_payment != 0 and not self.allow_permission:
+            raise ValueError(
+                'Please pay the pending amount before submitting this invoice '
+                f'(balance {self.balance_payment}).'
+            )
         super().submit(user)
         self.post_journal_entry(user)
 

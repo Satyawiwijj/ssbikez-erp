@@ -694,3 +694,13 @@ tools) by grep and confirmed those are genuinely absent, not further mapping mis
   Creation — a Link to an Item Tax Template. No such master exists in this codebase and GST is
   centralized through `billing.split_gst()`; building one would be a tax-architecture change, not a
   field addition, and is not something to do speculatively at the end of a parity audit.
+
+- [x] **Multi-company — closed as a product decision, not a gap** (2026-08-01). The reference ERP is
+  multi-company and carries a `company` Link on every transactional doctype; this application is
+  **single-tenant by design**. Confirmed explicitly with the product owner rather than inferred from
+  the code. The 65 affected `PARITY_MATRIX.csv` rows moved from `Missing` to
+  `Deliberate-difference` with a single shared rationale — it is one architectural choice, not 65
+  separate gaps. The rows remain visible in the matrix; they were reclassified, not removed.
+  Reversing this would mean a `masters.Company` model, a `company` FK on ~65 models with migrations,
+  and query scoping plus permission rework throughout — a project in its own right, not a field
+  addition.

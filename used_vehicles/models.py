@@ -704,6 +704,23 @@ class UsedVehicleDelivery(DocStatusMixin, models.Model):
     additional_discount      = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
     advance_payment          = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
     balance_amount           = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    # Tier 9b behaviour pass: the reference's manager override for the
+    # outstanding-balance submit gate. An earlier round of this audit
+    # mis-classified this as a UI-only toggle; it is load-bearing.
+    allow_permission = models.BooleanField(
+        default=False, verbose_name='Allow Permission (override balance gate)',
+    )
+
+    def submit(self, user):
+        # Reference (Used Vehicle Delivery.before_submit): block while a
+        # balance is outstanding, unless allow_permission overrides.
+        if self.balance_amount and self.balance_amount != 0 and not self.allow_permission:
+            raise ValueError(
+                'Please pay the balance amount before submitting this delivery '
+                f'(balance {self.balance_amount}).'
+            )
+        super().submit(user)
+
 
     def __str__(self):
         return f"Delivery for {self.sale}"
@@ -793,6 +810,22 @@ class UsedVehicleInvoice(DocStatusMixin, models.Model):
     md_approved_at        = models.DateTimeField(null=True, blank=True)
     status                = models.CharField(max_length=10, choices=Status.choices, default=Status.UNPAID)
     created_at            = models.DateTimeField(auto_now_add=True)
+
+    # Tier 9b behaviour pass: reference's manager override for the
+    # outstanding-balance submit gate (see UsedVehicleDelivery).
+    allow_permission = models.BooleanField(
+        default=False, verbose_name='Allow Permission (override balance gate)',
+    )
+
+    def submit(self, user):
+        # Reference (Used Vehicle Invoice.before_submit): block while a balance
+        # is outstanding, unless allow_permission overrides.
+        if self.balance_amount and self.balance_amount != 0 and not self.allow_permission:
+            raise ValueError(
+                'Please pay the balance amount before submitting this invoice '
+                f'(balance {self.balance_amount}).'
+            )
+        super().submit(user)
 
     def save(self, *args, **kwargs):
         if not self.invoice_number:

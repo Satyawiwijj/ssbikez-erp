@@ -523,6 +523,13 @@ class CounterSale(models.Model):
                 )
 
     def submit(self, user=None):
+        # Reference (Counter Sale.before_save): refuse a zero/negative total
+        # quantity form. Enforced at submit (not save) because Django builds
+        # the header before its line items exist, so total_qty is legitimately
+        # 0 mid-entry -- blocking at save would make the create form unusable.
+        if (self.total_qty or 0) <= 0:
+            raise ValueError("Couldn't save a form with zero total quantity.")
+
         if self.status != 'draft':
             raise ValueError('Only a Draft counter sale can be submitted.')
         self.check_stock_sufficiency()

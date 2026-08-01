@@ -84,11 +84,53 @@ make every create form unusable — the same trap already documented on
 `used_vehicles.UsedVehicleComplaintDetail`. There is an explicit test for this
 (`test_unsaved_payment_does_not_trip_the_child_table_checks`).
 
+## Pass 2 — reading the 25 "ENFORCEMENT-FOUND" gates (2026-08-01)
+
+"Enforcement code exists near this model" is a much weaker claim than it sounds, which is why pass 1
+recorded it as a signal rather than a verdict. Pulling the actual JS condition for each gate and
+reading the Django code against it proved that caution correct: **4 of the gates checked so far have
+enforcement code near the model that does not implement the reference's rule.**
+
+| Doctype | Reference rule | Was it enforced? |
+|---|---|---|
+| Used Vehicle Sale | `before_save`: sale_amount < vehicle_value → block | **Yes** — `used_vehicles/forms.py:157`. Genuine match. |
+| Counter Sale | `before_save`: total_qty <= 0 → block | No — model had `submit()` and a stock check, but no quantity gate. **Fixed.** |
+| Used Vehicle Delivery | `before_submit`: balance_amount != 0 → block unless `allow_permission` | No — no `submit()` override at all. **Fixed.** |
+| Used Vehicle Invoice | `before_submit`: balance_amount != 0 → block unless `allow_permission` | No — same. **Fixed.** |
+| New Vehicle Sales Invoice | `before_submit`: balance_payment != 0 → block unless `allow_permission` | No — `Invoice.submit()` existed but carried no balance check. **Fixed.** |
+
+These are not cosmetic. "Do not submit a delivery or invoice while money is outstanding" is a core
+dealership control, and it was absent on all three documents.
+
+### A correction to an earlier judgment in this audit
+
+Tier 9b round 17 classified `allow_permission` on New Vehicle Delivery Note as *"a reference UI
+permission toggle, not stored business state"* and recorded it as a `Deviation` rather than building
+it. **That was wrong.** `allow_permission` is the manager override that lets a submit proceed despite
+an outstanding balance — it is load-bearing business state, and without it the gate above cannot be
+overridden at all. It has now been added to `billing.Invoice`, `used_vehicles.UsedVehicleDelivery`
+and `used_vehicles.UsedVehicleInvoice`.
+
+This is worth recording as a pattern, not just a one-off: when a field-level pass cannot see *why* a
+field exists, "it is only a UI toggle" is a tempting and dangerous conclusion. The behaviour pass is
+what makes the purpose visible.
+
+### Implementation notes
+
+- The Counter Sale quantity gate is enforced at **submit**, not save. Django builds the header before
+  its line items exist, so `total_qty` is legitimately 0 mid-entry; blocking at save would make the
+  create form unusable. Same class of trap as the Fuel Supplier Payment child-table checks.
+- The balance gates block on **non-zero**, not just positive — the reference blocks over-payment too,
+  since an over-paid invoice is just as unreconciled as an under-paid one. There is a test for it.
+
+Tests: `service/test_balance_gates.py` (11 tests, written before the fixes).
+
 ## Honest status
 
-- **37 hard gates enumerated**; 2 found unenforced and fixed; 25 have enforcement code present but
-  **have not been read line-by-line** to confirm they implement the reference's specific condition.
-  That per-gate read is the obvious next step and has **not** been done.
+- **37 hard gates enumerated.** 2 had no enforcement at all (fixed in pass 1). Of the 25 that
+  showed an enforcement signal, 5 have now been read line-by-line: 1 genuinely implemented the rule,
+  **4 did not and are now fixed**. **20 remain unread** — on the evidence so far, expect roughly a
+  third of those to be gaps too.
 - **39 submit-side-effects, 133 lifecycle-other, 7 auto-compute, 5 field-validation, 17 warnings**
   (201 rows) are enumerated but **not yet checked at all**.
 - **415 field-autofill** hooks are convenience behaviour (form fetches a dependent value). These
