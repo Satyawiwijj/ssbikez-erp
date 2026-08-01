@@ -510,6 +510,19 @@ class NumberReceiptEntryCreation(DocStatusMixin, models.Model):
     total        = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
     created_at   = models.DateTimeField(auto_now_add=True)
 
+    def clean(self):
+        # Reference (Number Receipt Entry Creation.before_save): refuse a
+        # zero-total form and require a payment type. `total` is derived in
+        # save(), so this reads the stored value rather than recomputing.
+        from django.core.exceptions import ValidationError
+        errors = {}
+        if not self.total or self.total == 0:
+            errors['total'] = "Couldn't save a zero total amount form."
+        if not self.payment_type:
+            errors['payment_type'] = 'Please select payment type.'
+        if errors:
+            raise ValidationError(errors)
+
     def save(self, *args, **kwargs):
         # GST used to be a hardcoded cgst=9/sgst=9 (18% flat) baked into the
         # old field defaults, with no awareness of CompanySettings or

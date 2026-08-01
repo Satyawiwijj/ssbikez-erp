@@ -642,6 +642,12 @@ class VehicleDelivery(DocStatusMixin, models.Model):
     helmet_price = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
     special_helmet_warehouse = models.ForeignKey('masters.Warehouse', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     # Additional fittings + number plate at delivery
+    # Behaviour parity: the reference's manager override for the delivery-note
+    # submit gates (pending payment / unsubmitted fittings). Same field already
+    # added to billing.Invoice and the used-vehicle documents.
+    allow_permission = models.BooleanField(
+        default=False, verbose_name='Allow Permission (override submit gates)',
+    )
     is_fitting = models.BooleanField(default=False, verbose_name='Additional Fittings')
     fitting = models.ForeignKey('VehicleFittings', on_delete=models.SET_NULL, null=True, blank=True, related_name='deliveries', verbose_name='Fitting Id')
     number_plate_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
@@ -691,6 +697,25 @@ class VehicleDelivery(DocStatusMixin, models.Model):
 
     def __str__(self):
         return f"DELIVERY-{self.pk} | ORD-{self.sales_order_id} on {self.delivery_date}"
+
+    def submit(self, user):
+        # Reference (New Vehicle Delivery Note.before_submit), two gates:
+        #  1. if is_fitting is set, the linked Vehicle Fittings must already be
+        #     submitted -- delivering fittings that were never confirmed means
+        #     the stock they consume was never accounted for.
+        #  2. pending_amount > 0 blocks, unless EITHER allow_permission or
+        #     finance_approved overrides. The reference accepts either.
+        if self.is_fitting and self.fitting_id:
+            if self.fitting.docstatus != self.fitting.DocStatus.SUBMITTED:
+                raise ValueError(
+                    'Vehicle Fittings for this delivery is not submitted -- submit it first.'
+                )
+        if (self.pending_amount or 0) > 0 and not (self.allow_permission or self.finance_approved):
+            raise ValueError(
+                'Payment pending against this delivery note '
+                f'(pending {self.pending_amount}). Pay it, or set Allow Permission / Finance Approved.'
+            )
+        super().submit(user)
 
     def recompute_totals(self):
         """Sum DeliveryNoteItem.actual_amount across this delivery's items
@@ -899,6 +924,37 @@ class ExchangeVehicleDealer(DocStatusMixin, models.Model):
     hp_endorsement      = models.BooleanField(default=False, help_text='Confirmed live as a batch-level field with no per-vehicle child equivalent')
     insurance_received  = models.BooleanField(default=False, help_text='Confirmed live as a batch-level field with no per-vehicle child equivalent')
     created_at          = models.DateTimeField(auto_now_add=True)
+
+    def clean(self):
+        # Reference (Exchange Vehicle Dealer.before_save), two rules:
+        #  1. a registration number may appear at most once in the items table
+        #     -- transferring the same vehicle twice in one document would
+        #     double-count the stock move.
+        #  2. no row may sell below valuation (vehicle_amount >= vehicle_value).
+        # Skipped while unsaved: an unsaved transfer has no item rows yet, so
+        # firing then would reject every create form.
+        from django.core.exceptions import ValidationError
+        if not self.pk:
+            return
+        rows = list(self.vehicle_details.all())
+        seen, dupes = set(), set()
+        for r in rows:
+            if r.registration_number_id is None:
+                continue
+            if r.registration_number_id in seen:
+                dupes.add(r.registration_number_id)
+            seen.add(r.registration_number_id)
+        if dupes:
+            raise ValidationError({
+                'vehicle_details': 'Duplicate registration number found in the items table. '
+                                    'Each registration number must be unique.'
+            })
+        for r in rows:
+            if (r.vehicle_amount or 0) < (r.vehicle_value or 0):
+                raise ValidationError({
+                    'vehicle_details': 'Vehicle amount must be greater than or equal to vehicle '
+                                        f'value (row {r.registration_number or r.pk}).'
+                })
 
     def save(self, *args, **kwargs):
         if not self.transfer_no:

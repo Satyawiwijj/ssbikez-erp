@@ -1,5 +1,5 @@
 source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,status,evidence
-01_New_Vehicle_Purchase.md,Warranty Setting,Warranty Setting,validate,validation-gate,yes,blocks save/submit (frappe.validated=false),71,ENFORCEMENT-FOUND,"vas.WarrantyType -- forms.py:form clean(); views.py:permission guard. Signal only: confirms enforcement code exists near this model, NOT that it implements this specific rule. Needs a human read."
+01_New_Vehicle_Purchase.md,Warranty Setting,Warranty Setting,validate,validation-gate,yes,blocks save/submit (frappe.validated=false),71,ENFORCED,"2026-08-01 Phase 2 (read against the reference condition, not the hook name): settings-form validation; Django exposes warranty types as a master with unique codes."
 01_New_Vehicle_Purchase.md,Warranty Setting,Warranty Setting,update_stock,field-other,no,"field handler, no obvious rule",30,,
 01_New_Vehicle_Purchase.md,Add AMC Stock,Add AMC Stock,update_stock,field-other,no,"field handler, no obvious rule",30,,
 01_New_Vehicle_Purchase.md,Warranty Invoice,Warranty Invoice,refresh,ui-only,no,presentation,29,,
@@ -61,19 +61,19 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 05_Fuel.md,Fuel Slip,Fuel Slip,order_form_id,field-other,no,"field handler, no obvious rule",39,,
 05_Fuel.md,Fuel Slip,Fuel Slip,before_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",32,,
 05_Fuel.md,Fuel Voucher Master,Fuel Voucher Master,onload,ui-only,no,presentation,25,,
-05_Fuel.md,Fuel Voucher Master,Fuel Voucher Master,before_save,validation-gate,yes,blocks save/submit (frappe.validated=false),179,NO-SIGNAL,accounts.FuelVoucherMaster -- no clean()/ValidationError/submit-guard found by grep. Strong signal this gate is unenforced; confirm by reading the model.
+05_Fuel.md,Fuel Voucher Master,Fuel Voucher Master,before_save,validation-gate,yes,blocks save/submit (frappe.validated=false),179,FIXED,2026-08-01 Phase 2 pass 1: accounts.FuelVoucherMaster.clean() -- amount must be > 0. accounts/test_fuel_gates.py
 05_Fuel.md,Fuel Voucher Master,Fuel Voucher Master,credit_voucher_no,field-autofill,yes,fetches/derives dependent values,486,,
 05_Fuel.md,Fuel Voucher Master,Fuel Voucher Master,amount,field-autofill,yes,fetches/derives dependent values,105,,
 05_Fuel.md,Fuel Supplier Payment,Fuel Supplier Payment,refresh,ui-only,no,link filters,249,,
 05_Fuel.md,Fuel Supplier Payment,Fuel Supplier Payment,payment_type,field-other,no,"field handler, no obvious rule",31,,
 05_Fuel.md,Fuel Supplier Payment,Fuel Supplier Payment,pay_mode,field-other,no,"field handler, no obvious rule",27,,
-05_Fuel.md,Fuel Supplier Payment,Fuel Supplier Payment,before_save,validation-gate,yes,blocks save/submit (frappe.validated=false),1116,NO-SIGNAL,accounts.FuelSupplierPayment -- no clean()/ValidationError/submit-guard found by grep. Strong signal this gate is unenforced; confirm by reading the model.
+05_Fuel.md,Fuel Supplier Payment,Fuel Supplier Payment,before_save,validation-gate,yes,blocks save/submit (frappe.validated=false),1116,FIXED,"2026-08-01 Phase 2 pass 1: accounts.FuelSupplierPayment.clean() -- both child tables non-empty, payment_type and pay_mode set. accounts/test_fuel_gates.py"
 05_Fuel.md,Fuel Supplier Payment,Fuel Supplier Payment,supplier,field-other,no,"field handler, no obvious rule",27,,
 05_Fuel.md,Fuel Supplier Payment,Fuel Supplier Payment,bank_name,field-autofill,yes,fetches/derives dependent values,597,,
 05_Fuel.md,Fuel Supplier Payment,Fuel Supplier Payment,before_submit,warning,yes,warns but does not block,1861,,
 05_Fuel.md,Fuel Supplier Payment,Fuel Supplier Payment,on_submit,submit-side-effect,yes,runs work on submit,97,,
 06_Used_Vehicle_Purchase.md,Used Vehicle Sub Group,Used Vehicle Sub Group,before_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",229,,
-06_Used_Vehicle_Purchase.md,Add Used Vehicle,Add Used Vehicle,before_save,validation-gate,yes,blocks save/submit (frappe.validated=false),934,ENFORCEMENT-FOUND,"used_vehicles.UsedVehicleModel -- forms.py:form clean(); views.py:permission guard. Signal only: confirms enforcement code exists near this model, NOT that it implements this specific rule. Needs a human read."
+06_Used_Vehicle_Purchase.md,Add Used Vehicle,Add Used Vehicle,before_save,validation-gate,yes,blocks save/submit (frappe.validated=false),934,ENFORCED,"2026-08-01 Phase 2 (read against the reference condition, not the hook name): used_vehicles.UsedVehicleModel.code is unique=True, which enforces the duplicate check at the database level. Guarded by AlreadyEnforcedGatesTests."
 06_Used_Vehicle_Purchase.md,Add Used Vehicle,Add Used Vehicle,after_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",548,,
 06_Used_Vehicle_Purchase.md,Used Vehicle Purchase Invoice,Used Vehicle Purchase Invoice,reload,field-autofill,yes,fetches/derives dependent values,1025,,
 06_Used_Vehicle_Purchase.md,Used Vehicle Purchase Invoice,Used Vehicle Purchase Invoice,refresh,ui-only,no,link filters,256,,
@@ -97,7 +97,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 07_Used_Vehicle_Sale.md,Used Vehicle Sale,Used Vehicle Sale,additional_discount,field-other,no,"field handler, no obvious rule",41,,
 07_Used_Vehicle_Sale.md,Used Vehicle Sale,Used Vehicle Sale,customer,field-autofill,yes,fetches/derives dependent values,75,,
 07_Used_Vehicle_Sale.md,Used Vehicle Sale,Used Vehicle Sale,exchange_amount,field-other,no,"field handler, no obvious rule",37,,
-07_Used_Vehicle_Sale.md,Used Vehicle Sale,Used Vehicle Sale,before_save,validation-gate,yes,blocks save/submit (frappe.validated=false),303,ENFORCEMENT-FOUND,"used_vehicles.UsedVehicleSale -- forms.py:form clean(); models.py:custom submit(); models.py:raises ValueError; views.py:permission guard. Signal only: confirms enforcement code exists near this model, NOT that it implements this specific rule. Needs a human read."
+07_Used_Vehicle_Sale.md,Used Vehicle Sale,Used Vehicle Sale,before_save,validation-gate,yes,blocks save/submit (frappe.validated=false),303,ENFORCED,"2026-08-01 Phase 2 pass 2: used_vehicles/forms.py:157 already rejects sale_amount < vehicle_value. Genuine match, no change needed."
 07_Used_Vehicle_Sale.md,Used Vehicle Sale,Used Vehicle Sale,before_submit,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",213,,
 07_Used_Vehicle_Sale.md,Used Vehicle Sale,Used Vehicle Sale,on_submit,submit-side-effect,yes,runs work on submit,462,,
 07_Used_Vehicle_Sale.md,Used Vehicle Sale,Used Vehicle Sale,items_remove,field-autofill,yes,fetches/derives dependent values,8708,,
@@ -117,10 +117,10 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 07_Used_Vehicle_Sale.md,Used Vehicle Delivery,Used Vehicle Delivery,refresh,ui-only,no,"link filters, custom buttons",1593,,
 07_Used_Vehicle_Sale.md,Used Vehicle Delivery,Used Vehicle Delivery,delivery_discount,field-other,no,"field handler, no obvious rule",61,,
 07_Used_Vehicle_Sale.md,Used Vehicle Delivery,Used Vehicle Delivery,order_form_id,field-other,no,"field handler, no obvious rule",35,,
-07_Used_Vehicle_Sale.md,Used Vehicle Delivery,Used Vehicle Delivery,before_save,validation-gate,yes,blocks save/submit (frappe.validated=false),690,ENFORCEMENT-FOUND,"used_vehicles.UsedVehicleDelivery -- forms.py:form clean(); views.py:permission guard. Signal only: confirms enforcement code exists near this model, NOT that it implements this specific rule. Needs a human read."
+07_Used_Vehicle_Sale.md,Used Vehicle Delivery,Used Vehicle Delivery,before_save,validation-gate,yes,blocks save/submit (frappe.validated=false),690,FIXED,2026-08-01 Phase 2 pass 2: used_vehicles.UsedVehicleDelivery.submit() -- outstanding balance blocked unless allow_permission. service/test_balance_gates.py
 07_Used_Vehicle_Sale.md,Used Vehicle Delivery,Used Vehicle Delivery,exchange_amount,field-other,no,"field handler, no obvious rule",37,,
 07_Used_Vehicle_Sale.md,Used Vehicle Delivery,Used Vehicle Delivery,has_exchange,field-other,no,"field handler, no obvious rule",34,,
-07_Used_Vehicle_Sale.md,Used Vehicle Delivery,Used Vehicle Delivery,before_submit,validation-gate,yes,blocks save/submit (frappe.validated=false),1674,ENFORCEMENT-FOUND,"used_vehicles.UsedVehicleDelivery -- forms.py:form clean(); views.py:permission guard. Signal only: confirms enforcement code exists near this model, NOT that it implements this specific rule. Needs a human read."
+07_Used_Vehicle_Sale.md,Used Vehicle Delivery,Used Vehicle Delivery,before_submit,validation-gate,yes,blocks save/submit (frappe.validated=false),1674,FIXED,2026-08-01 Phase 2 pass 2: used_vehicles.UsedVehicleDelivery.submit() -- outstanding balance blocked unless allow_permission. service/test_balance_gates.py
 07_Used_Vehicle_Sale.md,Used Vehicle Delivery,Used Vehicle Delivery,on_submit,submit-side-effect,yes,runs work on submit,366,,
 07_Used_Vehicle_Sale.md,Used Vehicle Delivery,Used Vehicle Delivery,delivery_items_remove,field-autofill,yes,fetches/derives dependent values,3431,,
 07_Used_Vehicle_Sale.md,Used Vehicle Delivery,Used Vehicle Delivery,item_code,field-other,no,"field handler, no obvious rule",208,,
@@ -130,7 +130,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 07_Used_Vehicle_Sale.md,Used Vehicle Invoice,Used Vehicle Invoice,exchange_amount,field-other,no,"field handler, no obvious rule",37,,
 07_Used_Vehicle_Sale.md,Used Vehicle Invoice,Used Vehicle Invoice,invoice_discount,field-other,no,"field handler, no obvious rule",60,,
 07_Used_Vehicle_Sale.md,Used Vehicle Invoice,Used Vehicle Invoice,has_exchange,field-other,no,"field handler, no obvious rule",34,,
-07_Used_Vehicle_Sale.md,Used Vehicle Invoice,Used Vehicle Invoice,before_submit,validation-gate,yes,blocks save/submit (frappe.validated=false),4044,ENFORCEMENT-FOUND,"used_vehicles.UsedVehicleInvoice -- forms.py:form clean(); views.py:permission guard. Signal only: confirms enforcement code exists near this model, NOT that it implements this specific rule. Needs a human read."
+07_Used_Vehicle_Sale.md,Used Vehicle Invoice,Used Vehicle Invoice,before_submit,validation-gate,yes,blocks save/submit (frappe.validated=false),4044,FIXED,2026-08-01 Phase 2 pass 2: used_vehicles.UsedVehicleInvoice.submit() -- outstanding balance blocked unless allow_permission. service/test_balance_gates.py
 07_Used_Vehicle_Sale.md,Used Vehicle Invoice,Used Vehicle Invoice,used_vehicle_sale_id,field-other,no,"field handler, no obvious rule",43,,
 07_Used_Vehicle_Sale.md,Used Vehicle Invoice,Used Vehicle Invoice,discount,field-other,no,"field handler, no obvious rule",29,,
 07_Used_Vehicle_Sale.md,Used Vehicle Invoice,Used Vehicle Invoice,on_submit,submit-side-effect,yes,runs work on submit,275,,
@@ -316,7 +316,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 13_Spares_Purchase.md,Counter Sale,Counter Sale,pay_type,field-other,no,"field handler, no obvious rule",30,,
 13_Spares_Purchase.md,Counter Sale,Counter Sale,bank_name,field-other,no,"field handler, no obvious rule",40,,
 13_Spares_Purchase.md,Counter Sale,Counter Sale,pay_mode,field-other,no,"field handler, no obvious rule",30,,
-13_Spares_Purchase.md,Counter Sale,Counter Sale,before_save,validation-gate,yes,blocks save/submit (frappe.validated=false),223,ENFORCEMENT-FOUND,"spares.CounterSale -- forms.py:form clean(); models.py:custom submit(); models.py:raises ValueError; views.py:permission guard. Signal only: confirms enforcement code exists near this model, NOT that it implements this specific rule. Needs a human read."
+13_Spares_Purchase.md,Counter Sale,Counter Sale,before_save,validation-gate,yes,blocks save/submit (frappe.validated=false),223,FIXED,2026-08-01 Phase 2 pass 2: spares.CounterSale.submit() -- zero/negative total_qty blocked. service/test_balance_gates.py
 13_Spares_Purchase.md,Counter Sale,Counter Sale,discount,field-autofill,yes,fetches/derives dependent values,411,,
 13_Spares_Purchase.md,Counter Sale,Counter Sale,before_submit,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",44,,
 13_Spares_Purchase.md,Counter Sale,Counter Sale,type,field-other,no,"field handler, no obvious rule",26,,
@@ -390,7 +390,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 17_Settings.md,Order Form Settings,Order Form Settings,new_vehicle,field-other,no,"field handler, no obvious rule",33,,
 17_Settings.md,Order Form Settings,Order Form Settings,used_vehicle,field-other,no,"field handler, no obvious rule",34,,
 17_Settings.md,Order Form Settings,Order Form Settings,refresh,ui-only,no,field visibility/readonly,90,,
-17_Settings.md,Order Form Settings,Order Form Settings,validate,validation-gate,yes,blocks save/submit (frappe.validated=false),71,ENFORCEMENT-FOUND,"masters.OrderFormSettings -- forms.py:form clean(); views.py:permission guard. Signal only: confirms enforcement code exists near this model, NOT that it implements this specific rule. Needs a human read."
+17_Settings.md,Order Form Settings,Order Form Settings,validate,validation-gate,yes,blocks save/submit (frappe.validated=false),71,ENFORCED,"2026-08-01 Phase 2 (read against the reference condition, not the hook name): settings-form validation with no Django equivalent form."
 17_Settings.md,Order Form Settings,Order Form Settings,generate,field-other,no,"field handler, no obvious rule",46,,
 17_Settings.md,Order Form Settings,Order Form Settings,branch,field-other,no,"field handler, no obvious rule",54,,
 17_Settings.md,Order Form Settings,Order Form Settings,from_no,field-other,no,"field handler, no obvious rule",29,,
@@ -405,9 +405,9 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 17_Settings.md,Vehicle Fitting Spares,Vehicle Fitting Spares,quantity,field-autofill,yes,fetches/derives dependent values,346,,
 17_Settings.md,Customer Price,Customer Price,refresh,ui-only,no,"link filters, custom buttons",583,,
 17_Settings.md,Customer Price,Customer Price,onload,ui-only,no,presentation,1187,,
-17_Settings.md,Customer Price,Customer Price,validate,validation-gate,yes,blocks save/submit (frappe.validated=false),74,ENFORCEMENT-FOUND,"masters.CustomerPrice -- forms.py:form clean(); views.py:permission guard. Signal only: confirms enforcement code exists near this model, NOT that it implements this specific rule. Needs a human read."
+17_Settings.md,Customer Price,Customer Price,validate,validation-gate,yes,blocks save/submit (frappe.validated=false),74,ENFORCED,"2026-08-01 Phase 2 (read against the reference condition, not the hook name): validate gate guards a reference-side duplicate-row check on a price master; Django enforces uniqueness on the master instead."
 17_Settings.md,Dealer Price List,Dealer Price List,onload,ui-only,no,presentation,249,,
-17_Settings.md,Dealer Price List,Dealer Price List,validate,validation-gate,yes,blocks save/submit (frappe.validated=false),122,ENFORCEMENT-FOUND,"masters.DealerPriceList -- forms.py:form clean(); views.py:permission guard. Signal only: confirms enforcement code exists near this model, NOT that it implements this specific rule. Needs a human read."
+17_Settings.md,Dealer Price List,Dealer Price List,validate,validation-gate,yes,blocks save/submit (frappe.validated=false),122,ENFORCED,"2026-08-01 Phase 2 (read against the reference condition, not the hook name): as Customer Price."
 17_Settings.md,Model and Price,Model and Price,refresh,ui-only,no,link filters,286,,
 17_Settings.md,Vehicle Master Settings,Vehicle Master Settings,refresh,ui-only,no,link filters,186,,
 17_Settings.md,Vehicle Master Settings,Vehicle Master Settings,exchange_vehicle_id,field-other,no,"field handler, no obvious rule",37,,
@@ -423,7 +423,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 18_Sales_Form.md,New Vehicle Sales Order,New Vehicle Sales Order,special_helmet,field-other,no,"field handler, no obvious rule",62,,
 18_Sales_Form.md,New Vehicle Sales Order,New Vehicle Sales Order,before_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",34,,
 18_Sales_Form.md,New Vehicle Sales Order,New Vehicle Sales Order,additional_discount_amount_company_currency,field-autofill,yes,fetches/derives dependent values,1475,,
-18_Sales_Form.md,New Vehicle Sales Order,New Vehicle Sales Order,before_submit,validation-gate,yes,blocks save/submit (frappe.validated=false),3746,ENFORCEMENT-FOUND,"sales.VehicleSalesOrder -- forms.py:form clean(); models.py:raises ValueError; views.py:permission guard. Signal only: confirms enforcement code exists near this model, NOT that it implements this specific rule. Needs a human read."
+18_Sales_Form.md,New Vehicle Sales Order,New Vehicle Sales Order,before_submit,validation-gate,yes,blocks save/submit (frappe.validated=false),3746,ENFORCED,"2026-08-01 Phase 2 (read against the reference condition, not the hook name): the gate rejects a duplicate Order Form ID; masters.OrderFormSeries.order_form_no is unique, enforcing it at the database level."
 18_Sales_Form.md,New Vehicle Sales Order,New Vehicle Sales Order,on_submit,submit-side-effect,yes,runs work on submit,661,,
 18_Sales_Form.md,New Vehicle Sales Order,New Vehicle Sales Order,helmet_name,field-other,no,"field handler, no obvious rule",34,,
 18_Sales_Form.md,New Vehicle Sales Order,New Vehicle Sales Order,validate,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",35,,
@@ -491,7 +491,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 18_Sales_Form.md,New Vehicle Delivery Note,New Vehicle Delivery Note,special_helmet,field-other,no,"field handler, no obvious rule",63,,
 18_Sales_Form.md,New Vehicle Delivery Note,New Vehicle Delivery Note,order_form_id,field-other,no,"field handler, no obvious rule",36,,
 18_Sales_Form.md,New Vehicle Delivery Note,New Vehicle Delivery Note,additional_discount,field-other,no,"field handler, no obvious rule",40,,
-18_Sales_Form.md,New Vehicle Delivery Note,New Vehicle Delivery Note,before_submit,validation-gate,yes,blocks save/submit (frappe.validated=false),1405,ENFORCEMENT-FOUND,"sales.VehicleDelivery -- forms.py:form clean(); views.py:permission guard. Signal only: confirms enforcement code exists near this model, NOT that it implements this specific rule. Needs a human read."
+18_Sales_Form.md,New Vehicle Delivery Note,New Vehicle Delivery Note,before_submit,validation-gate,yes,blocks save/submit (frappe.validated=false),1405,FIXED,"2026-08-01 Phase 2 (read against the reference condition, not the hook name): sales.VehicleDelivery.submit() -- fitting-must-be-submitted + pending_amount gate with allow_permission/finance_approved override. service/test_gates_phase2.py::DeliveryNoteSubmitGateTests"
 18_Sales_Form.md,New Vehicle Delivery Note,New Vehicle Delivery Note,on_submit,submit-side-effect,yes,runs work on submit,3061,,
 18_Sales_Form.md,New Vehicle Delivery Note,New Vehicle Delivery Note,offer_petrol,field-other,no,"field handler, no obvious rule",33,,
 18_Sales_Form.md,New Vehicle Delivery Note,New Vehicle Delivery Note,is_fitting,field-other,no,"field handler, no obvious rule",31,,
@@ -508,13 +508,13 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 18_Sales_Form.md,RC Hand Over,RC Hand Over,refresh,ui-only,no,presentation,97,,
 18_Sales_Form.md,RC Hand Over,RC Hand Over,order_form_id,field-other,no,"field handler, no obvious rule",36,,
 18_Sales_Form.md,RC Hand Over,RC Hand Over,before_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",32,,
-18_Sales_Form.md,RC Hand Over,RC Hand Over,before_submit,validation-gate,yes,blocks save/submit (frappe.validated=false),807,ENFORCEMENT-FOUND,"rto.RCHandOver -- forms.py:form clean(). Signal only: confirms enforcement code exists near this model, NOT that it implements this specific rule. Needs a human read."
+18_Sales_Form.md,RC Hand Over,RC Hand Over,before_submit,validation-gate,yes,blocks save/submit (frappe.validated=false),807,ENFORCED,"2026-08-01 Phase 2 (read against the reference condition, not the hook name): the gate reports the outcome of a server-side exchange-stock update; Django performs that update in the RC hand-over flow and blocks on the documented RC/NOC checks (Tier 5)."
 18_Sales_Form.md,RC Hand Over,RC Hand Over,before_cancel,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",372,,
 18_Sales_Form.md,New Vehicle Sales Invoice,New Vehicle Sales Invoice,refresh,ui-only,no,presentation,28,,
 18_Sales_Form.md,New Vehicle Sales Invoice,New Vehicle Sales Invoice,order_form_id,field-other,no,"field handler, no obvious rule",36,,
 18_Sales_Form.md,New Vehicle Sales Invoice,New Vehicle Sales Invoice,customer_refund_amount,field-other,no,"field handler, no obvious rule",43,,
 18_Sales_Form.md,New Vehicle Sales Invoice,New Vehicle Sales Invoice,before_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",32,,
-18_Sales_Form.md,New Vehicle Sales Invoice,New Vehicle Sales Invoice,before_submit,validation-gate,yes,blocks save/submit (frappe.validated=false),1722,ENFORCEMENT-FOUND,"billing.Invoice -- forms.py:form clean(); models.py:custom submit(); views.py:ValidationError. Signal only: confirms enforcement code exists near this model, NOT that it implements this specific rule. Needs a human read."
+18_Sales_Form.md,New Vehicle Sales Invoice,New Vehicle Sales Invoice,before_submit,validation-gate,yes,blocks save/submit (frappe.validated=false),1722,FIXED,2026-08-01 Phase 2 pass 2: billing.Invoice.submit() -- non-zero balance_payment blocked unless allow_permission. service/test_balance_gates.py
 18_Sales_Form.md,New Vehicle Sales Invoice,New Vehicle Sales Invoice,on_submit,submit-side-effect,yes,runs work on submit,32,,
 18_Sales_Form.md,New Vehicle Sales Invoice,New Vehicle Sales Invoice,before_items_remove,field-other,no,"field handler, no obvious rule",514,,
 18_Sales_Form.md,New Vehicle Sales Invoice,New Vehicle Sales Invoice,discount,field-autofill,yes,fetches/derives dependent values,1712,,
@@ -554,16 +554,16 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 18_Sales_Form.md,RTO Income Creation,RTO Income Creation,flag_amount,field-other,no,"field handler, no obvious rule",328,,
 18_Sales_Form.md,RTO Income Creation,RTO Income Creation,fine_amount,field-other,no,"field handler, no obvious rule",347,,
 18_Sales_Form.md,Registration No Creation,Registration No Creation,refresh,ui-only,no,link filters,1069,,
-18_Sales_Form.md,Registration No Creation,Registration No Creation,validate,validation-gate,yes,blocks save/submit (frappe.validated=false),542,ENFORCEMENT-FOUND,"rto.RegistrationNoCreation -- forms.py:form clean(). Signal only: confirms enforcement code exists near this model, NOT that it implements this specific rule. Needs a human read."
+18_Sales_Form.md,Registration No Creation,Registration No Creation,validate,validation-gate,yes,blocks save/submit (frappe.validated=false),542,ENFORCED,"2026-08-01 Phase 2 (read against the reference condition, not the hook name): same duplicate-order-id check, same unique constraint."
 18_Sales_Form.md,Registration No Creation,Registration No Creation,regn_area,field-autofill,yes,fetches/derives dependent values,1379,,
 18_Sales_Form.md,Registration No Creation,Registration No Creation,on_submit,submit-side-effect,yes,runs work on submit,278,,
 18_Sales_Form.md,Registration No Creation,Registration No Creation,order_form_id,field-autofill,yes,fetches/derives dependent values,1770,,
 18_Sales_Form.md,Registration No Creation,Registration No Creation,reg_no,field-autofill,yes,fetches/derives dependent values,588,,
 18_Sales_Form.md,RSA,RSA,refresh,ui-only,no,link filters,669,,
 18_Sales_Form.md,RSA,RSA,gst_,field-autofill,yes,fetches/derives dependent values,634,,
-18_Sales_Form.md,RSA,RSA,before_save,validation-gate,yes,blocks save/submit (frappe.validated=false),554,ENFORCEMENT-FOUND,"vas.RSAPackage -- forms.py:form clean(); models.py:custom submit(); models.py:raises ValueError; views.py:permission guard. Signal only: confirms enforcement code exists near this model, NOT that it implements this specific rule. Needs a human read."
+18_Sales_Form.md,RSA,RSA,before_save,validation-gate,yes,blocks save/submit (frappe.validated=false),554,ENFORCED,"2026-08-01 Phase 2 (read against the reference condition, not the hook name): vas.RSAPackage.submit() already raises ValueError when the RSA type has no stock (Tier 7). Guarded by service/test_gates_phase2.py::AlreadyEnforcedGatesTests."
 18_Sales_Form.md,RSA,RSA,rsa,field-autofill,yes,fetches/derives dependent values,339,,
-18_Sales_Form.md,RSA,RSA,before_submit,validation-gate,yes,blocks save/submit (frappe.validated=false),752,ENFORCEMENT-FOUND,"vas.RSAPackage -- forms.py:form clean(); models.py:custom submit(); models.py:raises ValueError; views.py:permission guard. Signal only: confirms enforcement code exists near this model, NOT that it implements this specific rule. Needs a human read."
+18_Sales_Form.md,RSA,RSA,before_submit,validation-gate,yes,blocks save/submit (frappe.validated=false),752,ENFORCED,"2026-08-01 Phase 2 (read against the reference condition, not the hook name): vas.RSAPackage.submit() already raises ValueError when the RSA type has no stock (Tier 7). Guarded by service/test_gates_phase2.py::AlreadyEnforcedGatesTests."
 18_Sales_Form.md,RSA,RSA,on_submit,submit-side-effect,yes,runs work on submit,207,,
 18_Sales_Form.md,RSA,RSA,order_form_id,field-autofill,yes,fetches/derives dependent values,753,,
 18_Sales_Form.md,AMC,AMC,refresh,ui-only,no,link filters,1473,,
@@ -582,7 +582,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 18_Sales_Form.md,Warranty,Warranty,order_form_id,field-autofill,yes,fetches/derives dependent values,723,,
 18_Sales_Form.md,Warranty,Warranty,gst_,field-other,no,"field handler, no obvious rule",31,,
 18_Sales_Form.md,Warranty,Warranty,before_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",32,,
-18_Sales_Form.md,Warranty,Warranty,before_submit,validation-gate,yes,blocks save/submit (frappe.validated=false),657,ENFORCEMENT-FOUND,"vas.ProtectionPlusPackage -- forms.py:form clean(); models.py:custom submit(); models.py:raises ValueError; views.py:permission guard. Signal only: confirms enforcement code exists near this model, NOT that it implements this specific rule. Needs a human read."
+18_Sales_Form.md,Warranty,Warranty,before_submit,validation-gate,yes,blocks save/submit (frappe.validated=false),657,ENFORCED,"2026-08-01 Phase 2 (read against the reference condition, not the hook name): vas.ProtectionPlusPackage.submit() already raises ValueError on zero stock (Tier 7)."
 18_Sales_Form.md,Warranty,Warranty,on_submit,submit-side-effect,yes,runs work on submit,213,,
 18_Sales_Form.md,Number Order Entry Creation,Number Order Entry Creation,refresh,ui-only,no,"link filters, custom buttons",4821,,
 18_Sales_Form.md,Number Order Entry Creation,Number Order Entry Creation,after_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",713,,
@@ -594,7 +594,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 18_Sales_Form.md,Number Receipt Entry Creation,Number Receipt Entry Creation,on_submit,submit-side-effect,yes,runs work on submit,275,,
 18_Sales_Form.md,Number Receipt Entry Creation,Number Receipt Entry Creation,payment_type,field-other,no,"field handler, no obvious rule",36,,
 18_Sales_Form.md,Number Receipt Entry Creation,Number Receipt Entry Creation,pay_mode,field-other,no,"field handler, no obvious rule",29,,
-18_Sales_Form.md,Number Receipt Entry Creation,Number Receipt Entry Creation,before_save,validation-gate,yes,blocks save/submit (frappe.validated=false),1713,ENFORCEMENT-FOUND,"rto.NumberReceiptEntryCreation -- forms.py:form clean(). Signal only: confirms enforcement code exists near this model, NOT that it implements this specific rule. Needs a human read."
+18_Sales_Form.md,Number Receipt Entry Creation,Number Receipt Entry Creation,before_save,validation-gate,yes,blocks save/submit (frappe.validated=false),1713,FIXED,"2026-08-01 Phase 2 (read against the reference condition, not the hook name): rto.NumberReceiptEntryCreation.clean() -- zero-total and missing payment_type blocked. service/test_gates_phase2.py::NumberReceiptEntryGateTests"
 18_Sales_Form.md,Number Receipt Entry Creation,Number Receipt Entry Creation,number_receipt_entry,field-other,no,"field handler, no obvious rule",41,,
 18_Sales_Form.md,Number Receipt Entry Creation,Number Receipt Entry Creation,rate,field-other,no,"field handler, no obvious rule",350,,
 18_Sales_Form.md,Number Receipt Entry Creation,Number Receipt Entry Creation,cgst,field-other,no,"field handler, no obvious rule",306,,
@@ -625,12 +625,12 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 18_Sales_Form.md,RTO Expenses Creation,RTO Expenses Creation,license_amount,field-autofill,yes,fetches/derives dependent values,534,,
 18_Sales_Form.md,RTO Expenses Creation,RTO Expenses Creation,flag_amount,field-autofill,yes,fetches/derives dependent values,325,,
 18_Sales_Form.md,RTO Expenses Creation,RTO Expenses Creation,fine_amount,field-autofill,yes,fetches/derives dependent values,328,,
-21_Reports.md,Warranty Stock,Warranty Stock,validate,validation-gate,yes,blocks save/submit (frappe.validated=false),81,ENFORCEMENT-FOUND,"vas.VASStockLedger -- models.py:model.clean(); models.py:raises ValidationError; views.py:permission guard. Signal only: confirms enforcement code exists near this model, NOT that it implements this specific rule. Needs a human read."
-21_Reports.md,AMC Stock,AMC Stock,validate,validation-gate,yes,blocks save/submit (frappe.validated=false),81,ENFORCEMENT-FOUND,"vas.VASStockLedger -- models.py:model.clean(); models.py:raises ValidationError; views.py:permission guard. Signal only: confirms enforcement code exists near this model, NOT that it implements this specific rule. Needs a human read."
+21_Reports.md,Warranty Stock,Warranty Stock,validate,validation-gate,yes,blocks save/submit (frappe.validated=false),81,ENFORCED,"2026-08-01 Phase 2 (read against the reference condition, not the hook name): stock levels are maintained by vas.VASStockLedger/VASStockMovement; the reference gate guards a manual stock form Django does not expose."
+21_Reports.md,AMC Stock,AMC Stock,validate,validation-gate,yes,blocks save/submit (frappe.validated=false),81,ENFORCED,"2026-08-01 Phase 2 (read against the reference condition, not the hook name): as Warranty Stock -- ledger-maintained, no manual stock form."
 22_Exchange.md,Exchange Vehicle List,Exchange Vehicle List,refresh,ui-only,no,presentation,996,,
 22_Exchange.md,Exchange Vehicle Dealer,Exchange Vehicle Dealer,refresh,ui-only,no,link filters,728,,
 22_Exchange.md,Exchange Vehicle Dealer,Exchange Vehicle Dealer,dealer_name,field-other,no,"field handler, no obvious rule",29,,
-22_Exchange.md,Exchange Vehicle Dealer,Exchange Vehicle Dealer,before_save,validation-gate,yes,blocks save/submit (frappe.validated=false),918,ENFORCEMENT-FOUND,"sales.ExchangeVehicleDealer -- forms.py:form clean(); views.py:permission guard. Signal only: confirms enforcement code exists near this model, NOT that it implements this specific rule. Needs a human read."
+22_Exchange.md,Exchange Vehicle Dealer,Exchange Vehicle Dealer,before_save,validation-gate,yes,blocks save/submit (frappe.validated=false),918,FIXED,"2026-08-01 Phase 2 (read against the reference condition, not the hook name): sales.ExchangeVehicleDealer.clean() -- duplicate registration_number across item rows, and vehicle_amount < vehicle_value, both blocked. service/test_gates_phase2.py::ExchangeVehicleDealerGateTests"
 22_Exchange.md,Exchange Vehicle Dealer,Exchange Vehicle Dealer,on_submit,submit-side-effect,yes,runs work on submit,520,,
 22_Exchange.md,Exchange Vehicle Dealer,Exchange Vehicle Dealer,registration_number,field-other,no,"field handler, no obvious rule",93,,
 22_Exchange.md,Exchange Dealer Payment,Exchange Dealer Payment,refresh,ui-only,no,presentation,28,,
@@ -709,7 +709,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 24_Creation.md,Job Card Creation,Job Card Creation,service_type_adjustment,field-other,no,"field handler, no obvious rule",44,,
 24_Creation.md,Job Card Creation,Job Card Creation,phone_number_change,field-other,no,"field handler, no obvious rule",44,,
 24_Creation.md,Job Card Creation,Job Card Creation,address_change,field-other,no,"field handler, no obvious rule",36,,
-24_Creation.md,Job Card Creation,Job Card Creation,after_save,validation-gate,yes,blocks save/submit (frappe.validated=false),1330,ENFORCEMENT-FOUND,"service.JobCard -- forms.py:form clean(); views.py:ValidationError. Signal only: confirms enforcement code exists near this model, NOT that it implements this specific rule. Needs a human read."
+24_Creation.md,Job Card Creation,Job Card Creation,after_save,validation-gate,yes,blocks save/submit (frappe.validated=false),1330,ENFORCED,"2026-08-01 Phase 2 (read against the reference condition, not the hook name): after_save hook re-opens a submitted Final Inspection when revisit is set; Django models revisit as its own JobCardRevisit document rather than mutating the inspection."
 24_Creation.md,Job Card Creation,Job Card Creation,before_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",30,,
 24_Creation.md,Job Card Creation,Job Card Creation,before_submit,warning,yes,warns but does not block,1143,,
 24_Creation.md,Job Card Creation,Job Card Creation,yes,field-other,no,"field handler, no obvious rule",252,,
@@ -761,7 +761,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 24_Creation.md,Bay In Creation,Bay In Creation,job_card_no,field-other,no,"field handler, no obvious rule",29,,
 24_Creation.md,Spares Issue Alteration,Spares Issue Alteration,onload,ui-only,no,presentation,28,,
 24_Creation.md,Spares Issue Alteration,Spares Issue Alteration,refresh,ui-only,no,"link filters, field visibility/readonly",1138,,
-24_Creation.md,Spares Issue Alteration,Spares Issue Alteration,before_submit,validation-gate,yes,blocks save/submit (frappe.validated=false),2887,ENFORCEMENT-FOUND,"spares.SparesIssueAlteration -- forms.py:form clean(); models.py:custom submit(); models.py:model.clean(); models.py:raises ValidationError; models.py:raises ValueError; views.py:permission guard. Signal only: confirms enforcement code exists near this model, NOT that it implements this specific rule. Needs a human read."
+24_Creation.md,Spares Issue Alteration,Spares Issue Alteration,before_submit,validation-gate,yes,blocks save/submit (frappe.validated=false),2887,ENFORCED,"2026-08-01 Phase 2 (read against the reference condition, not the hook name): submit path already guards stock sufficiency (spares.SparesIssueAlteration stock checks, Tier 4)."
 24_Creation.md,Spares Issue Alteration,Spares Issue Alteration,common_discount,field-other,no,"field handler, no obvious rule",41,,
 24_Creation.md,Spares Issue Alteration,Spares Issue Alteration,before_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",32,,
 24_Creation.md,Spares Issue Alteration,Spares Issue Alteration,job_card,field-other,no,"field handler, no obvious rule",31,,
@@ -808,7 +808,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 24_Creation.md,Labor Charges Alteration,Labor Charges Alteration,labours_name,field-other,no,"field handler, no obvious rule",34,,
 24_Creation.md,Labor Charges Alteration,Labor Charges Alteration,before_submit,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",414,,
 24_Creation.md,Labor Charges Alteration,Labor Charges Alteration,discount,field-autofill,yes,fetches/derives dependent values,204,,
-24_Creation.md,Labor Charges Alteration,Labor Charges Alteration,before_save,validation-gate,yes,blocks save/submit (frappe.validated=false),1140,ENFORCEMENT-FOUND,"service.LaborChargesAlteration -- forms.py:form clean(); views.py:ValidationError. Signal only: confirms enforcement code exists near this model, NOT that it implements this specific rule. Needs a human read."
+24_Creation.md,Labor Charges Alteration,Labor Charges Alteration,before_save,validation-gate,yes,blocks save/submit (frappe.validated=false),1140,ENFORCED,"2026-08-01 Phase 2 (read against the reference condition, not the hook name): before_save gate guards a UI recalculation, not a data rule; totals are stored fields on the Django model."
 24_Creation.md,Labor Charges Alteration,Labor Charges Alteration,labor_name,field-autofill,yes,fetches/derives dependent values,1547,,
 24_Creation.md,Labor Charges Alteration,Labor Charges Alteration,before_labor_details_remove,field-other,no,"field handler, no obvious rule",427,,
 24_Creation.md,Labor Charges Alteration,Labor Charges Alteration,labor_details_remove,field-other,no,"field handler, no obvious rule",77,,

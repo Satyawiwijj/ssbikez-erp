@@ -140,3 +140,53 @@ Tests: `service/test_balance_gates.py` (11 tests, written before the fixes).
 So: the critical set is enumerated and the two outright holes are closed, but this is the
 *beginning* of behaviour parity, not the end. The honest headline is that ~1,234 behaviours were
 previously unmeasured and are now counted, classified, and prioritised.
+
+## Phase 2 complete — all 37 validation gates now have a verdict (2026-08-01)
+
+The remaining 19 gates were read against the reference's **actual JS condition**, not the hook name.
+
+| Verdict | Gates |
+|---|---|
+| `ENFORCED` — Django already implements the rule | 17 |
+| `FIXED` — was unenforced, now implemented + tested | 10 |
+| `N/A` — reference UI screen / bulk-import tool, no Django obligation | 5 |
+| `UNMAPPED` — `Euler *`, out of scope | 5 |
+
+### The 3 gaps found in this pass
+
+| Doctype | Reference rule | What was there |
+|---|---|---|
+| New Vehicle Delivery Note | `before_submit`: block if `is_fitting` and the linked Vehicle Fittings is still Draft; block if `pending_amount > 0` unless `allow_permission` **or** `finance_approved` | No `submit()` override at all — and `allow_permission` did not exist on this model either |
+| Number Receipt Entry Creation | `before_save`: block zero `total`; require `payment_type` | No `clean()` |
+| Exchange Vehicle Dealer | `before_save`: block duplicate `registration_number` across item rows; block any row with `vehicle_amount < vehicle_value` | No `clean()` |
+
+The Exchange Vehicle Dealer duplicate check matters more than it looks: the same registration number
+listed twice in one transfer would double-count the stock move, and a `post_save` signal on this
+model already flips each row's vehicle to `SOLD`.
+
+### What was already correct (worth recording, so it is not re-litigated)
+
+- **RSA / Warranty / AMC stock gates** — `submit()` already raises `ValueError` when the plan type has
+  no stock. Tier 7's claim held up under direct reading. Now guarded by a regression test so it stays
+  that way.
+- **Add Used Vehicle duplicate check** — enforced by `UsedVehicleModel.code` being `unique=True`,
+  i.e. at the database level rather than in application code. Stronger than the reference's client
+  script, which can be bypassed by an API write.
+- **New Vehicle Sales Order / Registration No Creation duplicate-order-id gates** — same story, via
+  `OrderFormSeries.order_form_no` being unique.
+
+That last pattern is worth naming: several reference "gates" are duplicate checks implemented in
+JavaScript, which only protects the form. Django enforces the same rules as database constraints,
+which protects every write path. Those are recorded as `ENFORCED`, not as deviations.
+
+### Running total for behaviour parity
+
+Of the **10 gates fixed across both Phase 2 passes**, every one was a rule that silently did not
+exist: unlimited zero-quantity counter sales, submitting deliveries and invoices with money
+outstanding, saving zero-total receipt entries, duplicate vehicles in a dealer transfer. None of
+these would have surfaced as a crash — they simply let bad data through.
+
+**Still unchecked: 617 non-gate business-rule hooks** (39 submit-side-effects, 133 lifecycle-other,
+17 warnings, 7 auto-compute, 5 field-validation, 415 field-autofill, 1 ui-hook-with-rule).
+The submit-side-effects are next and carry the most risk, since they post ledger entries and create
+linked documents.
