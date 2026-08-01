@@ -38,3 +38,4 @@ graphify-out/
 # Coverage tool output
 .coverage
 .gstack/
+.audit_cache/
