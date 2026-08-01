@@ -280,3 +280,54 @@ in the test module's own docstring rather than left implicit.
 
 **Behaviour matrix after Phase 2c:** 34 `ENFORCED`, 15 `FIXED`, 17 `N/A`, 10 `UNMAPPED` (all
 `Euler *`, out of scope). **Zero `GAP` rows remain** among gates and submit-side-effects.
+
+## Correction — 10 of the 12 "N/A" submit verdicts were wrong (2026-08-01)
+
+Phase 2b reported 12 submit-side-effects as `N/A — the hook makes no server call (UI only)`.
+**Ten of those twelve were wrong.** The extractor that produced the verdict took each hook body as
+"text up to the next thing that looks like a hook", and its hook pattern accepted `name(frm` — which
+also matches `if(frm.doc.x)`. Every body was therefore cut at its first `if(frm`, and since these
+hooks open with a guard clause, what remained was the function signature and nothing else. An empty
+remainder read as "no server call".
+
+Rewritten with real brace matching (`scratchpad/hooks.py`: find the hook only where it is a key in
+an object literal, then match braces to the true closing brace). Re-derived verdicts:
+
+| Doctype | Body | Reference calls | Corrected verdict |
+|---|---|---|---|
+| Fuel Supplier Payment | 490ch | — | `N/A` (stands: sums a child table, no server call) |
+| RTO Expenses Creation | 41ch | — | `N/A` (stands: genuinely empty) |
+| Generate GST Bill | 1,388ch | `sales_gst_bill_sales_invoice` | `ENFORCED` — this doctype *is* `billing.Invoice` in Django |
+| Warranty Invoice | 1,909ch | `pp_purchase_to_purchase_invoice` | **`GAP`** |
+| AMC Invoice | 1,932ch | `amc_purchase_to_purchase_invoice` | **`GAP`** |
+| RSA Invoice | 1,911ch | `rsa_purchase_to_purchase_invoice` | **`GAP`** |
+| Spares Purchase Invoice | 2,419ch | `spares_purchase_to_purchase_invoice` | **`GAP`** |
+| Service Invoice | 1,778ch | `create_service_invoice` + 3 more | **`GAP`** |
+| Ledger Creation | 445ch | `create_new_journal_entry` | **`GAP`** |
+| Number Plate Issue | 449ch | `create_payment_entry_for_number_plate_issue` | **`GAP`** |
+| New Vehicle Sales Invoice | 921ch | `add_customer_refunds`, `vehicle_purchase_payment_je` | **`GAP`** (partial) |
+| Sales Finance Entry | 2,237ch | `d_amount_update` + 2 more | **`GAP`** |
+
+The 17 `ENFORCED` verdicts were re-checked against the corrected bodies and all hold — those hooks
+are short (169–3,137ch) and their server calls were captured correctly. The 5 Phase 2c fixes hold
+too. Only the `N/A` bucket was corrupted, because `N/A` was the verdict that *depended on absence*,
+and a truncating extractor manufactures absence.
+
+**Lesson, recorded because it has now bitten this audit three times:** a verdict of "nothing there"
+must never rest on an extractor's silence. Absence has to be confirmed by reading the source. The
+same class of bug earlier counted commented-out JS as live rules and mis-attributed 347 hooks to
+`UNKNOWN` via a header regex.
+
+### The corrected picture: 9 open gaps, mostly accounts payable
+
+The Phase 2c work closed the *sales* side. The corrected reading shows the **purchase** side was
+never posted at all:
+
+- `vas.VASSupplierInvoice` (Warranty / AMC / RSA supplier bills) — data model only, no GL.
+- `spares.PurchaseInvoice` — has `submit()`/`cancel()`, no `post_journal_entry()`.
+
+Stock and policies arrive; the payable is never recognised. Plus `service.ServiceInvoice` has no
+`submit()` at all, so **service revenue never reaches the ledger either** — the same shape of defect
+as Counter Sale, in the largest-volume module.
+
+**Submit-side-effects now: 18 `ENFORCED`, 5 `FIXED`, 9 `GAP`, 2 `N/A`, 5 `UNMAPPED` (Euler).**

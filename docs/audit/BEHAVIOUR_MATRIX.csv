@@ -3,7 +3,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 01_New_Vehicle_Purchase.md,Warranty Setting,Warranty Setting,update_stock,field-other,no,"field handler, no obvious rule",30,,
 01_New_Vehicle_Purchase.md,Add AMC Stock,Add AMC Stock,update_stock,field-other,no,"field handler, no obvious rule",30,,
 01_New_Vehicle_Purchase.md,Warranty Invoice,Warranty Invoice,refresh,ui-only,no,presentation,29,,
-01_New_Vehicle_Purchase.md,Warranty Invoice,Warranty Invoice,on_submit,submit-side-effect,yes,runs work on submit,215,N/A,2026-08-01 Phase 2 submit-side-effects: no server call -- UI only.
+01_New_Vehicle_Purchase.md,Warranty Invoice,Warranty Invoice,on_submit,submit-side-effect,yes,runs work on submit,215,GAP,2026-08-01 Phase 2b CORRECTION (extractor truncated the body at the first `if(frm`): calls pp_purchase_to_purchase_invoice -- raises a PURCHASE invoice. vas.VASSupplierInvoice exists as a data model but posts nothing to the GL; accounts payable is never recognised.
 01_New_Vehicle_Purchase.md,Warranty Invoice,Warranty Invoice,payment_type,field-other,no,"field handler, no obvious rule",34,,
 01_New_Vehicle_Purchase.md,Warranty Invoice,Warranty Invoice,pay_mode,field-other,no,"field handler, no obvious rule",26,,
 01_New_Vehicle_Purchase.md,Warranty Invoice,Warranty Invoice,before_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",29,,
@@ -15,7 +15,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 01_New_Vehicle_Purchase.md,AMC Invoice,AMC Invoice,payment_type,field-other,no,"field handler, no obvious rule",30,,
 01_New_Vehicle_Purchase.md,AMC Invoice,AMC Invoice,pay_mode,field-other,no,"field handler, no obvious rule",26,,
 01_New_Vehicle_Purchase.md,AMC Invoice,AMC Invoice,before_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",29,,
-01_New_Vehicle_Purchase.md,AMC Invoice,AMC Invoice,on_submit,submit-side-effect,yes,runs work on submit,222,N/A,2026-08-01 Phase 2 submit-side-effects: no server call in the hook -- UI only.
+01_New_Vehicle_Purchase.md,AMC Invoice,AMC Invoice,on_submit,submit-side-effect,yes,runs work on submit,222,GAP,2026-08-01 Phase 2b CORRECTION (extractor truncated the body at the first `if(frm`): calls amc_purchase_to_purchase_invoice -- raises a PURCHASE invoice. vas.VASSupplierInvoice posts nothing to the GL.
 01_New_Vehicle_Purchase.md,AMC Invoice,AMC Invoice,amc_type,field-other,no,"field handler, no obvious rule",75,,
 01_New_Vehicle_Purchase.md,AMC Invoice,AMC Invoice,amc_invoice_items_remove,field-other,no,"field handler, no obvious rule",138,,
 01_New_Vehicle_Purchase.md,AMC Invoice,AMC Invoice,rate,field-autofill,yes,fetches/derives dependent values,1227,,
@@ -23,7 +23,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 01_New_Vehicle_Purchase.md,RSA Invoice,RSA Invoice,refresh,ui-only,no,presentation,16,,
 01_New_Vehicle_Purchase.md,RSA Invoice,RSA Invoice,expected_date,field-autofill,yes,fetches/derives dependent values,306,,
 01_New_Vehicle_Purchase.md,RSA Invoice,RSA Invoice,supplier,field-other,no,"field handler, no obvious rule",68,,
-01_New_Vehicle_Purchase.md,RSA Invoice,RSA Invoice,on_submit,submit-side-effect,yes,runs work on submit,220,N/A,2026-08-01 Phase 2 submit-side-effects: no server call -- UI only.
+01_New_Vehicle_Purchase.md,RSA Invoice,RSA Invoice,on_submit,submit-side-effect,yes,runs work on submit,220,GAP,2026-08-01 Phase 2b CORRECTION (extractor truncated the body at the first `if(frm`): calls rsa_purchase_to_purchase_invoice -- raises a PURCHASE invoice. vas.VASSupplierInvoice posts nothing to the GL.
 01_New_Vehicle_Purchase.md,RSA Invoice,RSA Invoice,before_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",36,,
 01_New_Vehicle_Purchase.md,RSA Invoice,RSA Invoice,payment_type,field-other,no,"field handler, no obvious rule",30,,
 01_New_Vehicle_Purchase.md,RSA Invoice,RSA Invoice,pay_mode,field-other,no,"field handler, no obvious rule",26,,
@@ -71,7 +71,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 05_Fuel.md,Fuel Supplier Payment,Fuel Supplier Payment,supplier,field-other,no,"field handler, no obvious rule",27,,
 05_Fuel.md,Fuel Supplier Payment,Fuel Supplier Payment,bank_name,field-autofill,yes,fetches/derives dependent values,597,,
 05_Fuel.md,Fuel Supplier Payment,Fuel Supplier Payment,before_submit,warning,yes,warns but does not block,1861,,
-05_Fuel.md,Fuel Supplier Payment,Fuel Supplier Payment,on_submit,submit-side-effect,yes,runs work on submit,97,N/A,2026-08-01 Phase 2 submit-side-effects: no server call -- UI only.
+05_Fuel.md,Fuel Supplier Payment,Fuel Supplier Payment,on_submit,submit-side-effect,yes,runs work on submit,97,N/A,2026-08-01 Phase 2b CORRECTION (extractor truncated the body at the first `if(frm`): body re-read in full -- it only sums voucher_items_table into total_amount/total_qty and calls refresh_fields. No server call. Django computes totals server-side.
 06_Used_Vehicle_Purchase.md,Used Vehicle Sub Group,Used Vehicle Sub Group,before_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",229,,
 06_Used_Vehicle_Purchase.md,Add Used Vehicle,Add Used Vehicle,before_save,validation-gate,yes,blocks save/submit (frappe.validated=false),934,ENFORCED,"2026-08-01 Phase 2 (read against the reference condition, not the hook name): used_vehicles.UsedVehicleModel.code is unique=True, which enforces the duplicate check at the database level. Guarded by AlreadyEnforcedGatesTests."
 06_Used_Vehicle_Purchase.md,Add Used Vehicle,Add Used Vehicle,after_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",548,,
@@ -251,7 +251,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 08_Maintenance_Vehicle.md,Used Vehicle Service Invoice,Used Vehicle Service Invoice,validate,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",827,,
 09_GST_Master.md,Generate GST Bill,Generate GST Bill,refresh,ui-only,no,link filters,337,,
 09_GST_Master.md,Generate GST Bill,Generate GST Bill,generate_gst_bill,field-autofill,yes,fetches/derives dependent values,7845,,
-09_GST_Master.md,Generate GST Bill,Generate GST Bill,on_submit,submit-side-effect,yes,runs work on submit,1902,N/A,2026-08-01 Phase 2 submit-side-effects: no server call -- UI only; this screen maps onto billing.Invoice itself.
+09_GST_Master.md,Generate GST Bill,Generate GST Bill,on_submit,submit-side-effect,yes,runs work on submit,1902,ENFORCED,"2026-08-01 Phase 2b CORRECTION (extractor truncated the body at the first `if(frm`): calls sales_gst_bill_sales_invoice to raise a Sales Invoice. In Django Generate GST Bill IS billing.Invoice (see PARITY_MATRIX rows for this doctype), and Invoice.post_journal_entry fires on submit -- the effect is the document itself."
 09_GST_Master.md,Generate GST Bill,Generate GST Bill,order_form_id,field-autofill,yes,fetches/derives dependent values,4420,,
 09_GST_Master.md,Generate Service GST,Generate Service GST,reload,field-autofill,yes,fetches/derives dependent values,453,,
 09_GST_Master.md,Generate Service GST,Generate Service GST,chasis_number,field-autofill,yes,fetches/derives dependent values,2236,,
@@ -350,7 +350,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 13_Spares_Purchase.md,Spares Purchase Invoice,Spares Purchase Invoice,get_rack_bin,field-other,no,"field handler, no obvious rule",86,,
 13_Spares_Purchase.md,Spares Purchase Invoice,Spares Purchase Invoice,sales_order,field-other,no,"field handler, no obvious rule",33,,
 13_Spares_Purchase.md,Spares Purchase Invoice,Spares Purchase Invoice,before_submit,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",44,,
-13_Spares_Purchase.md,Spares Purchase Invoice,Spares Purchase Invoice,on_submit,submit-side-effect,yes,runs work on submit,272,N/A,2026-08-01 Phase 2 submit-side-effects: no server call -- UI only.
+13_Spares_Purchase.md,Spares Purchase Invoice,Spares Purchase Invoice,on_submit,submit-side-effect,yes,runs work on submit,272,GAP,"2026-08-01 Phase 2b CORRECTION (extractor truncated the body at the first `if(frm`): calls spares_purchase_to_purchase_invoice. spares.PurchaseInvoice has submit()/cancel() but no post_journal_entry -- stock arrives, the payable is never recognised."
 13_Spares_Purchase.md,Spares Purchase Invoice,Spares Purchase Invoice,spares_purchase_receipt_number,field-autofill,yes,fetches/derives dependent values,3386,,
 13_Spares_Purchase.md,Spares Purchase Invoice,Spares Purchase Invoice,payment_type,field-other,no,"field handler, no obvious rule",33,,
 13_Spares_Purchase.md,Spares Purchase Invoice,Spares Purchase Invoice,pay_mode,field-other,no,"field handler, no obvious rule",29,,
@@ -381,7 +381,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 14_Receipts.md,Ledger Creation,Ledger Creation,bank_name,field-other,no,"field handler, no obvious rule",27,,
 14_Receipts.md,Ledger Creation,Ledger Creation,before_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",43,,
 14_Receipts.md,Ledger Creation,Ledger Creation,before_submit,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",31,,
-14_Receipts.md,Ledger Creation,Ledger Creation,on_submit,submit-side-effect,yes,runs work on submit,30,N/A,2026-08-01 Phase 2 submit-side-effects: no server call -- UI only; billing.JournalEntry already posts on approval.
+14_Receipts.md,Ledger Creation,Ledger Creation,on_submit,submit-side-effect,yes,runs work on submit,30,GAP,2026-08-01 Phase 2b CORRECTION (extractor truncated the body at the first `if(frm`): calls create_new_journal_entry. The Ledger Creation doctype is not built in Django at all -- accounts/models.py:261 LedgerCreationDateMaster says so explicitly.
 15_Used_Vehicle_Sale_Master.md,Used Vehicle Sales Setting,Used Vehicle Sales Setting,refresh,ui-only,no,link filters,647,,
 15_Used_Vehicle_Sale_Master.md,Used Vehicle Sales Setting,Used Vehicle Sales Setting,vehicle_no,field-autofill,yes,fetches/derives dependent values,432,,
 15_Used_Vehicle_Sale_Master.md,Used Vehicle Sales Setting,Used Vehicle Sales Setting,base_rate,field-other,no,"field handler, no obvious rule",599,,
@@ -501,7 +501,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 18_Sales_Form.md,New Vehicle Delivery Note,New Vehicle Delivery Note,onload,ui-only,no,presentation,1288,,
 18_Sales_Form.md,Sales Finance Entry,Sales Finance Entry,refresh,ui-only,no,presentation,49,,
 18_Sales_Form.md,Sales Finance Entry,Sales Finance Entry,payment_type,field-other,no,"field handler, no obvious rule",34,,
-18_Sales_Form.md,Sales Finance Entry,Sales Finance Entry,on_submit,submit-side-effect,yes,runs work on submit,159,N/A,2026-08-01 Phase 2 submit-side-effects: no server call -- UI only.
+18_Sales_Form.md,Sales Finance Entry,Sales Finance Entry,on_submit,submit-side-effect,yes,runs work on submit,159,GAP,"2026-08-01 Phase 2b CORRECTION (extractor truncated the body at the first `if(frm`): calls d_amount_update / disbursment_amount_bank_type_update / dc_amount_split, which write disbursement and DC amounts back onto each child row order form. billing.SalesFinanceEntry stores the rows but propagates nothing."
 18_Sales_Form.md,Sales Finance Entry,Sales Finance Entry,before_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",31,,
 18_Sales_Form.md,Sales Finance Entry,Sales Finance Entry,order_form_id,field-autofill,yes,fetches/derives dependent values,669,,
 18_Sales_Form.md,Sales Finance Entry,Sales Finance Entry,onload,ui-only,no,presentation,457,,
@@ -515,7 +515,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 18_Sales_Form.md,New Vehicle Sales Invoice,New Vehicle Sales Invoice,customer_refund_amount,field-other,no,"field handler, no obvious rule",43,,
 18_Sales_Form.md,New Vehicle Sales Invoice,New Vehicle Sales Invoice,before_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",32,,
 18_Sales_Form.md,New Vehicle Sales Invoice,New Vehicle Sales Invoice,before_submit,validation-gate,yes,blocks save/submit (frappe.validated=false),1722,FIXED,2026-08-01 Phase 2 pass 2: billing.Invoice.submit() -- non-zero balance_payment blocked unless allow_permission. service/test_balance_gates.py
-18_Sales_Form.md,New Vehicle Sales Invoice,New Vehicle Sales Invoice,on_submit,submit-side-effect,yes,runs work on submit,32,N/A,2026-08-01 Phase 2 submit-side-effects: no server call -- UI only; Invoice.submit() already posts the GL entry.
+18_Sales_Form.md,New Vehicle Sales Invoice,New Vehicle Sales Invoice,on_submit,submit-side-effect,yes,runs work on submit,32,GAP,"2026-08-01 Phase 2b CORRECTION (extractor truncated the body at the first `if(frm`): calls add_customer_refunds and vehicle_purchase_payment_je. billing.Invoice posts the SALES journal entry, so that half is covered; the customer-refund application and the purchase-payment JE are not."
 18_Sales_Form.md,New Vehicle Sales Invoice,New Vehicle Sales Invoice,before_items_remove,field-other,no,"field handler, no obvious rule",514,,
 18_Sales_Form.md,New Vehicle Sales Invoice,New Vehicle Sales Invoice,discount,field-autofill,yes,fetches/derives dependent values,1712,,
 18_Sales_Form.md,New Vehicle Sales Invoice,New Vehicle Sales Invoice,onload,ui-only,no,presentation,1503,,
@@ -605,7 +605,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 18_Sales_Form.md,Number Plate Issue,Number Plate Issue,is_frame,field-other,no,"field handler, no obvious rule",30,,
 18_Sales_Form.md,Number Plate Issue,Number Plate Issue,number_receipt_entry,field-other,no,"field handler, no obvious rule",41,,
 18_Sales_Form.md,Number Plate Issue,Number Plate Issue,before_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",32,,
-18_Sales_Form.md,Number Plate Issue,Number Plate Issue,on_submit,submit-side-effect,yes,runs work on submit,30,N/A,2026-08-01 Phase 2 submit-side-effects: no server call -- UI only.
+18_Sales_Form.md,Number Plate Issue,Number Plate Issue,on_submit,submit-side-effect,yes,runs work on submit,30,GAP,2026-08-01 Phase 2b CORRECTION (extractor truncated the body at the first `if(frm`): calls create_payment_entry_for_number_plate_issue. rto.NumberPlateIssue has no submit() and no GL posting.
 18_Sales_Form.md,Number Plate Issue,Number Plate Issue,order_form_id,field-other,no,"field handler, no obvious rule",83,,
 18_Sales_Form.md,RC Book Creation,RC Book Creation,refresh,ui-only,no,link filters,1063,,
 18_Sales_Form.md,RC Book Creation,RC Book Creation,registration_area,field-autofill,yes,fetches/derives dependent values,1199,,
@@ -620,7 +620,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 18_Sales_Form.md,RTO Expenses Creation,RTO Expenses Creation,payment_type,field-other,no,"field handler, no obvious rule",33,,
 18_Sales_Form.md,RTO Expenses Creation,RTO Expenses Creation,pay_mode,field-other,no,"field handler, no obvious rule",29,,
 18_Sales_Form.md,RTO Expenses Creation,RTO Expenses Creation,before_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",32,,
-18_Sales_Form.md,RTO Expenses Creation,RTO Expenses Creation,on_submit,submit-side-effect,yes,runs work on submit,158,N/A,2026-08-01 Phase 2 submit-side-effects: no server call -- UI only.
+18_Sales_Form.md,RTO Expenses Creation,RTO Expenses Creation,on_submit,submit-side-effect,yes,runs work on submit,158,N/A,2026-08-01 Phase 2b CORRECTION (extractor truncated the body at the first `if(frm`): body re-read in full -- genuinely empty (41 chars).
 18_Sales_Form.md,RTO Expenses Creation,RTO Expenses Creation,sales_order,field-autofill,yes,fetches/derives dependent values,1736,,
 18_Sales_Form.md,RTO Expenses Creation,RTO Expenses Creation,license_amount,field-autofill,yes,fetches/derives dependent values,534,,
 18_Sales_Form.md,RTO Expenses Creation,RTO Expenses Creation,flag_amount,field-autofill,yes,fetches/derives dependent values,325,,
@@ -827,7 +827,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 24_Creation.md,Service Invoice,Service Invoice,onload,ui-only,no,presentation,37,,
 24_Creation.md,Service Invoice,Service Invoice,refresh,ui-only,no,link filters,861,,
 24_Creation.md,Service Invoice,Service Invoice,before_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",66,,
-24_Creation.md,Service Invoice,Service Invoice,on_submit,submit-side-effect,yes,runs work on submit,34,N/A,2026-08-01 Phase 2 submit-side-effects: no server call -- UI only.
+24_Creation.md,Service Invoice,Service Invoice,on_submit,submit-side-effect,yes,runs work on submit,34,GAP,2026-08-01 Phase 2b CORRECTION (extractor truncated the body at the first `if(frm`): calls create_service_invoice plus status/feedback updates. service.ServiceInvoice has calculate_totals() but no submit() and no GL posting -- service revenue never reaches the ledger.
 24_Creation.md,Service Invoice,Service Invoice,before_submit,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",69,,
 24_Creation.md,Service Invoice,Service Invoice,validate,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",109,,
 24_Creation.md,Service Invoice,Service Invoice,job_card_no,field-other,no,"field handler, no obvious rule",42,,
