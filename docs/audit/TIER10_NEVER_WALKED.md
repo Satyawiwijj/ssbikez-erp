@@ -106,3 +106,70 @@ work this audit produced, not in legacy code, and it is recorded here rather tha
   `Dealer RSA Table`) where picking a parent would be invention rather than mapping.
 - No per-doctype human review has been done for Tier 10. That is the honest boundary; the baseline
   is a triage tool, not a verdict.
+
+## Phase 1 — verified against the LIVE reference server (2026-08-01)
+
+With read-only live access authorised, the audit stopped inferring from the extracted markdown and
+checked the real server (`scripts/reference_api.py`, GET-only by construction). All **429 doctypes
+in the `Ssbikez` module** were fetched, 0 failures.
+
+### Correction: the "spec drift" that prompted this phase was not real
+
+The plan for this phase opened by claiming the extraction had drifted — *"Job Card Creation has 119
+fields live vs 109 in the spec."* **That was wrong, and it was my error.** The 109 came from grepping
+a markdown table; the **matrix itself already had all 119 rows** for that doctype. The live diff
+settles it:
+
+| Check | Result |
+|---|---|
+| Live doctypes absent from the matrix | **0** |
+| Live fields absent from the matrix | **0** |
+| Matrix fields no longer on the live server | 1,246 — of which **1,245 are layout breaks**, an artefact of my diff excluding layout types on one side only |
+| Genuinely stale rows | **1** (`New Vehicle Sales Invoice.gst_split_cgst_sgst_igst`, a Computed/virtual field, already `Match`) |
+
+So the extracted spec is **complete and current**. That is a better outcome than the plan assumed,
+and the plan's premise is corrected here rather than left standing.
+
+### What live access actually bought
+
+The real value was not drift detection — it was the **parent link**. Every `Table` field's `options`
+names the child doctype it embeds, so inverting that gives child → parent for **179 child tables**.
+That is precisely what name-matching could never infer, and it closed the entire unmapped backlog:
+
+| | Rows |
+|---|---|
+| In-scope unmapped before | 338 (98 doctypes) |
+| Mapped to a Django model via the live parent | 255 |
+| Closed as `Deviation` (deliberately not mapped) | 83 |
+| **In-scope unmapped after** | **0** |
+
+Remaining blank rows: **970** — exactly `Euler *` (765) + platform tooling (205), the genuinely
+out-of-scope set. Nothing in-scope is unexamined any more.
+
+### An automated resolver that was built, tested, and thrown away
+
+A scoring heuristic was written to pick the Django child model automatically. Spot-checking its
+output killed it: it mapped `Final Inspection Spares Issue Table` → `VehicleConditionItem` (a
+condition checklist, not a spares table) and `Ledger Name List Child` → `JournalEntry` (the parent,
+not a child). It was discarded and the 98 doctypes were hand-mapped against the live parent instead.
+
+The live parent is reliable; scoring a child model from it is not. Worth recording, because the
+heuristic looked convincing on the summary line — 15 "resolved" — and was wrong in at least 3 of them.
+
+### The round-17 collapse validated a third time
+
+Sixteen of the unmapped doctypes turned out to be Used Vehicle Job Card inspection tables
+(`Brake Details Table`, `Bulb Details Table`, `Chain Details Table`, `Clutch Details Table`,
+`Oil Seals Details Table`, `Packing Details Table`, …). All map onto the single
+`service.VehicleConditionItem` built in Tier 9b round 17. Had that round built eight literal tables
+per parent, each of these would now be another migration.
+
+### Deliberately left unmapped (16 doctypes, 83 rows, recorded as `Deviation`)
+
+Two clusters, both principled rather than lazy:
+- **Itemized invoice-line tables** (`Service Invoice Child`, `Sales Invoice Bill Details`,
+  `Sales Invoice Spares List`, …) — Django computes invoice totals from the labor/spares/outwork
+  sources instead of storing snapshot lines. A documented boundary since Tier 9b round 1.
+- **Genuinely ambiguous** (`Dealer RSA Table`, `PP Amount Child Table`, `GST Item Child`) — the
+  Dealer\* cluster has four near-identical Django models and the live meta does not disambiguate.
+  Picking one would be invention.
