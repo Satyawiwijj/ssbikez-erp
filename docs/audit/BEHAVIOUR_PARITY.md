@@ -190,3 +190,39 @@ these would have surfaced as a crash — they simply let bad data through.
 17 warnings, 7 auto-compute, 5 field-validation, 415 field-autofill, 1 ui-hook-with-rule).
 The submit-side-effects are next and carry the most risk, since they post ledger entries and create
 linked documents.
+
+## Phase 2b — all 39 submit-side-effects verdicted (2026-08-01)
+
+| Verdict | Count |
+|---|---|
+| `ENFORCED` — Django performs an equivalent effect | 17 |
+| `N/A` — the hook makes no server call (UI only) | 12 |
+| `GAP` — no equivalent effect | **5** |
+| `UNMAPPED` — `Euler *`, out of scope | 5 |
+
+### The 5 gaps are all the same thing: revenue is not posted
+
+The reference bridges its custom doctypes into standard ERPNext accounting by calling a
+`*_sales_invoice` server method on submit. Django implements that bridge for **VAS packages**
+(`vas._create_vas_invoice`) and **used-vehicle purchases** — but not for these five:
+
+| Doctype | Reference effect | Django today |
+|---|---|---|
+| **Counter Sale** | `counter_sale_sales_invoice` | stock IS decremented, but **no revenue is recognised** |
+| **Vehicle Fittings** | `vehicle_fittings_sales_invoice` | no `submit()`, no signal |
+| **Inspay Creation** | `inspay_sales_invoice` | no `submit()`, no signal |
+| **Regpay Creation** | `ltrt_sales_invoice` | no `submit()`, no signal |
+| **Exchange Vehicle Master** | `make_payment_entry_for_exchange_amount` | no `submit()`, no signal |
+
+Counter Sale is the most consequential: over-the-counter spares sales move stock out of the godown
+and never reach the ledger. Inventory and revenue disagree by exactly the value of counter trade.
+
+### Why this is not a straightforward fix
+
+`billing.Invoice.sales_order` is a **mandatory** FK. A counter sale has no sales order — its
+`customer` is a plain `CharField`, not even a `Customer` FK. So the bridge cannot simply reuse
+`Invoice.objects.create(...)` the way `_create_vas_invoice` does (which is why that helper explicitly
+skips packages with no `sales_order`).
+
+Two defensible designs, with different accounting consequences. This needs a product decision rather
+than an implementation guess, and is recorded here pending one.
