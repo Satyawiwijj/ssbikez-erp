@@ -377,6 +377,14 @@ class FuelVoucherMaster(DocStatusMixin, models.Model):
     fuel_type              = models.CharField(max_length=50, blank=True)
     created_at             = models.DateTimeField(auto_now_add=True)
 
+    def clean(self):
+        # Reference (05_Fuel.md): Fuel Voucher Master.before_save blocks the
+        # save when amount <= 0. The Tier 9b Fuel round built the fields but
+        # not this gate -- see docs/audit/BEHAVIOUR_PARITY.md.
+        from django.core.exceptions import ValidationError
+        if self.amount is None or self.amount <= 0:
+            raise ValidationError({'amount': 'Amount need greater than zero.'})
+
     def save(self, *args, **kwargs):
         self.pending_amount = self.amount
         super().save(*args, **kwargs)
@@ -409,6 +417,26 @@ class FuelSupplierPayment(DocStatusMixin, models.Model):
     bank_name       = models.CharField(max_length=200, blank=True)
     total_amount    = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
     created_at      = models.DateTimeField(auto_now_add=True)
+
+    def clean(self):
+        # Reference (05_Fuel.md): Fuel Supplier Payment.before_save blocks the
+        # save on four conditions -- both child tables must be non-empty, and
+        # payment_type / pay_mode must be set. The child-table checks are
+        # skipped while self.pk is None: an unsaved instance cannot have child
+        # rows yet, so firing then would make every create form unusable.
+        from django.core.exceptions import ValidationError
+        errors = {}
+        if not self.payment_type:
+            errors['payment_type'] = 'Please select payment type.'
+        if not self.pay_mode_id:
+            errors['pay_mode'] = 'Please select payment mode.'
+        if self.pk:
+            if not self.voucher_details.exists():
+                errors['voucher_details'] = "Couldn't save empty voucher details table."
+            elif not self.voucher_items.exists():
+                errors['voucher_items'] = "Couldn't save empty voucher items table."
+        if errors:
+            raise ValidationError(errors)
 
     def __str__(self):
         return f"FSP-{self.pk} | {self.supplier} — Rs.{self.total_amount}"
