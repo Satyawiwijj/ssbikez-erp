@@ -704,3 +704,22 @@ tools) by grep and confirmed those are genuinely absent, not further mapping mis
   Reversing this would mean a `masters.Company` model, a `company` FK on ~65 models with migrations,
   and query scoping plus permission rework throughout — a project in its own right, not a field
   addition.
+
+---
+
+### Exchange Vehicle settlement posts to inventory, not cash (2026-08-01)
+
+**Reference:** `Exchange Vehicle Master.on_submit` calls `make_payment_entry_for_exchange_amount`,
+creating an ERPNext Payment Entry — Dr Cash/Bank, Cr Accounts Receivable.
+
+**Django:** `sales.ExchangeVehicle.post_exchange_settlement()` posts **Dr Used Vehicle Inventory,
+Cr Accounts Receivable**.
+
+**Why:** a trade-in involves no cash movement. The customer hands over a vehicle; their balance falls
+by its agreed value. Debiting Cash/Bank would overstate the cash position by the trade-in value on
+every single exchange, and the error compounds — it never washes out. The credit side is identical to
+the reference, so the customer-facing balance matches exactly; only the contra account differs, and
+ours reflects what actually happened.
+
+**Accepted.** Recorded rather than silently mirrored. Tests:
+`billing.test_revenue_bridge.ExchangeVehicleSettlementTests`.

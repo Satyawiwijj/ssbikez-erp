@@ -902,6 +902,13 @@ class InsuranceClaim(DocStatusMixin, models.Model):
 # ---------------------------------------------------------------------------
 
 class InspayCreation(DocStatusMixin, models.Model):
+    # Revenue bridge (behaviour parity): the reference raises a Sales Invoice
+    # for this document on submit. See billing.post_source_revenue.
+    invoice = models.ForeignKey(
+        'billing.Invoice', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='+',
+    )
+
     class PayType(models.TextChoices):
         ADJUSTMENT = 'adjustment', 'Adjustment'
 
@@ -923,6 +930,14 @@ class InspayCreation(DocStatusMixin, models.Model):
         default='unpaid',
     )
     created_at       = models.DateTimeField(auto_now_add=True)
+
+    def submit(self, user):
+        # Reference raises a Sales Invoice for this document on submit
+        # (see billing.post_source_revenue). Posted after super() so a
+        # rejected submit never recognises revenue.
+        super().submit(user)
+        from billing.models import post_source_revenue
+        post_source_revenue(self, 'IP-INV', self.total_amount, customer=None)
 
     def __str__(self):
         return f"INSPAY-{self.pk} | {self.supplier}"

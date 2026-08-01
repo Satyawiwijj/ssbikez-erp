@@ -864,6 +864,59 @@ class ExchangeVehicle(DocStatusMixin, models.Model):
     class Meta:
         verbose_name_plural = 'Exchange Vehicles'
 
+    def submit(self, user):
+        super().submit(user)
+        self.post_exchange_settlement(user)
+
+    @property
+    def settlement_entry(self):
+        from billing.models import JournalEntry
+        return JournalEntry.objects.filter(
+            reference_doctype='sales.ExchangeVehicle',
+            reference_docname=str(self.pk),
+        ).first()
+
+    def post_exchange_settlement(self, user=None):
+        """Post the trade-in settlement to the GL.
+
+        Reference: `make_payment_entry_for_exchange_amount` on submit, which in
+        ERPNext credits Accounts Receivable. The debit side is deliberately NOT
+        Cash/Bank -- no money moves in a trade-in. The dealership takes a vehicle
+        into stock and the customer owes that much less, so the honest entry is
+        Dr Used Vehicle Inventory / Cr Accounts Receivable. Recorded in
+        DEVIATIONS.md as a deviation-with-reason from a literal Payment Entry.
+
+        Idempotent via the reference_doctype/reference_docname pair, the same
+        guard `Invoice.reverse_journal_entry` uses.
+        """
+        from decimal import Decimal
+
+        from django.utils import timezone
+
+        from billing.models import JournalEntry, JournalEntryLine
+        from masters.models import Account
+
+        amount = Decimal(self.vehicle_amount or 0)
+        if amount <= 0:
+            return None                  # nothing traded in; not an error
+        existing = self.settlement_entry
+        if existing:
+            return existing
+        entry = JournalEntry.objects.create(
+            entry_date=self.entry_date or timezone.now().date(),
+            description=f'Auto-posted on submit: exchange settlement for ORD-{self.sales_order_id}',
+            reference=f'EXCH-{self.pk}',
+            reference_doctype='sales.ExchangeVehicle',
+            reference_docname=str(self.pk),
+            created_by=user,
+            approve=True, docstatus=JournalEntry.DocStatus.SUBMITTED,
+        )
+        inventory, _ = Account.objects.get_or_create(name='Used Vehicle Inventory')
+        receivable, _ = Account.objects.get_or_create(name='Accounts Receivable')
+        JournalEntryLine.objects.create(entry=entry, account=inventory, debit=amount)
+        JournalEntryLine.objects.create(entry=entry, account=receivable, credit=amount)
+        return entry
+
     def __str__(self):
         return f"Exchange for ORD-{self.sales_order_id} — {self.old_vehicle_model}"
 
@@ -1730,6 +1783,13 @@ class ExchangeSales(models.Model):
 
 
 class VehicleFittings(DocStatusMixin, models.Model):
+    # Revenue bridge (behaviour parity): the reference raises a Sales Invoice
+    # for this document on submit. See billing.post_source_revenue.
+    invoice = models.ForeignKey(
+        'billing.Invoice', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='+',
+    )
+
     """Reference: 'Vehicle Fittings' -- a per-sale fitting-installation
     record (distinct from masters.VehicleFittingSpares, the per-model
     fitting catalog). New Vehicle Delivery Note.fitting_id links to this
@@ -1748,6 +1808,14 @@ class VehicleFittings(DocStatusMixin, models.Model):
     discount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     updated_total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    def submit(self, user):
+        # Reference raises a Sales Invoice for this document on submit
+        # (see billing.post_source_revenue). Posted after super() so a
+        # rejected submit never recognises revenue.
+        super().submit(user)
+        from billing.models import post_source_revenue
+        post_source_revenue(self, 'VF-INV', self.total_amount, customer=self.customer)
 
     def __str__(self):
         return f"VHL-FIT-{self.pk} — {self.customer}"

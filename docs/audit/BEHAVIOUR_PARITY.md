@@ -226,3 +226,57 @@ skips packages with no `sales_order`).
 
 Two defensible designs, with different accounting consequences. This needs a product decision rather
 than an implementation guess, and is recorded here pending one.
+
+## Phase 2c — the 5 revenue gaps closed (2026-08-01)
+
+**Product decision taken:** `billing.Invoice.sales_order` becomes **nullable**, and `Invoice` gains a
+direct `customer` FK. The alternative — a JournalEntry-only path with no Invoice — would have created
+a *second* revenue path invisible to every invoice-based report (GST return, sales register, customer
+statement). One revenue path is worth the nullable FK.
+
+Guard rails on the looser FK:
+
+| Guard | Where |
+|---|---|
+| `Invoice.clean()` rejects an invoice with neither a sales order nor a customer | `billing/models.py` |
+| `Invoice.effective_customer` — direct customer first, else the order's customer | `billing/models.py` |
+| The 2 call sites that dereferenced `invoice.sales_order.customer` now use `effective_customer` | `billing/views.py:95`, `billing/pdf_views.py:249` |
+
+The other 23 `sales_order` references are NULL-safe ORM lookups (`filter(...)`, `select_related`),
+checked one by one rather than assumed.
+
+### The shared bridge
+
+`billing.post_source_revenue(source, prefix, amount, customer=None, ...)` — raises an `Invoice`,
+calls `post_journal_entry()`, and stamps the source's `invoice` FK via a queryset `update()` so it
+never re-enters `save()`. Idempotent (returns the existing invoice) and a no-op for a zero amount.
+Modelled on the proven `vas._create_vas_invoice`.
+
+| Doctype | Reference method | Django | Prefix |
+|---|---|---|---|
+| Counter Sale | `counter_sale_sales_invoice` | `CounterSale.submit` | `CS-INV` |
+| Vehicle Fittings | `vehicle_fittings_sales_invoice` | `VehicleFittings.submit` | `VF-INV` |
+| Inspay Creation | `inspay_sales_invoice` | `InspayCreation.submit` | `IP-INV` |
+| Regpay Creation | `ltrt_sales_invoice` | `RegpayCreation.submit` | `RP-INV` |
+
+Posting happens **after** `super().submit(user)` in every case, so a rejected submit — e.g. Counter
+Sale's zero-quantity gate — never recognises revenue. There is a test for exactly that.
+
+### Exchange Vehicle Master is a deviation, not a copy
+
+The reference calls `make_payment_entry_for_exchange_amount`, which in ERPNext credits Accounts
+Receivable from a Cash/Bank account. **No money moves in a trade-in.** Debiting Cash would overstate
+cash by the trade-in value on every exchange. `ExchangeVehicle.post_exchange_settlement()` therefore
+posts **Dr Used Vehicle Inventory / Cr Accounts Receivable** — same credit, honest debit. Logged in
+`DEVIATIONS.md` as a deviation-with-reason.
+
+### Verification honesty
+
+The plan was to confirm posted values against the live reference before writing accounting code. That
+turned out to be impossible: the reference is a **schema-only instance** — 0 Counter Sales, 0 Sales
+Invoices, 0 Job Cards. There is nothing to observe. These 13 tests therefore encode the reference's
+documented behaviour plus the in-repo `_create_vas_invoice` precedent, and that limitation is stated
+in the test module's own docstring rather than left implicit.
+
+**Behaviour matrix after Phase 2c:** 34 `ENFORCED`, 15 `FIXED`, 17 `N/A`, 10 `UNMAPPED` (all
+`Euler *`, out of scope). **Zero `GAP` rows remain** among gates and submit-side-effects.

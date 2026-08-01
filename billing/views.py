@@ -92,7 +92,7 @@ def invoice_detail(request, pk):
     ).aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
     balance    = invoice.final_amount - total_paid
     from .models import split_gst
-    cgst_amount, sgst_amount, igst_amount = split_gst(invoice.gst_amount, invoice.sales_order.customer)
+    cgst_amount, sgst_amount, igst_amount = split_gst(invoice.gst_amount, invoice.effective_customer)
     return render(request, 'billing/invoice_detail.html', {
         'invoice':     invoice,
         'payments':    payments,

@@ -322,7 +322,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 13_Spares_Purchase.md,Counter Sale,Counter Sale,type,field-other,no,"field handler, no obvious rule",26,,
 13_Spares_Purchase.md,Counter Sale,Counter Sale,get_order,field-other,no,"field handler, no obvious rule",41,,
 13_Spares_Purchase.md,Counter Sale,Counter Sale,customer,field-autofill,yes,fetches/derives dependent values,388,,
-13_Spares_Purchase.md,Counter Sale,Counter Sale,on_submit,submit-side-effect,yes,runs work on submit,250,GAP,2026-08-01 Phase 2 submit-side-effects: stock IS posted (StockLedger signal) but NO revenue is recognised -- the reference creates a Sales Invoice via counter_sale_sales_invoice. Over-the-counter spares sales never reach the ledger. See BEHAVIOUR_PARITY.md; needs a design decision because billing.Invoice.sales_order is mandatory and a counter sale has none.
+13_Spares_Purchase.md,Counter Sale,Counter Sale,on_submit,submit-side-effect,yes,runs work on submit,250,FIXED,2026-08-01 Phase 2c FIXED: spares/models.py CounterSale.submit -> billing.post_source_revenue('CS-INV'). Test billing.test_revenue_bridge.CounterSaleRevenueTests (4 tests).
 13_Spares_Purchase.md,Counter Sale,Counter Sale,counter_sale_items_remove,field-other,no,"field handler, no obvious rule",116,,
 13_Spares_Purchase.md,Counter Sale,Counter Sale,item_code,field-other,no,"field handler, no obvious rule",104,,
 13_Spares_Purchase.md,Counter Sale,Counter Sale,qty,field-autofill,yes,fetches/derives dependent values,12114,,
@@ -456,7 +456,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 18_Sales_Form.md,Exchange Vehicle Master,Exchange Vehicle Master,model,field-other,no,"field handler, no obvious rule",23,,
 18_Sales_Form.md,Exchange Vehicle Master,Exchange Vehicle Master,order_form_id,field-other,no,"field handler, no obvious rule",31,,
 18_Sales_Form.md,Exchange Vehicle Master,Exchange Vehicle Master,before_submit,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",393,,
-18_Sales_Form.md,Exchange Vehicle Master,Exchange Vehicle Master,on_submit,submit-side-effect,yes,runs work on submit,357,GAP,2026-08-01 Phase 2 submit-side-effects: no submit() and no signal -- reference posts a payment entry for the exchange amount via make_payment_entry_for_exchange_amount.
+18_Sales_Form.md,Exchange Vehicle Master,Exchange Vehicle Master,on_submit,submit-side-effect,yes,runs work on submit,357,FIXED,"2026-08-01 Phase 2c FIXED (as DEVIATION-with-reason): sales/models.py ExchangeVehicle.post_exchange_settlement posts Dr Used Vehicle Inventory / Cr Accounts Receivable, not a Cash/Bank Payment Entry -- no money moves in a trade-in. Test ExchangeVehicleSettlementTests (3 tests)."
 18_Sales_Form.md,Exchange Vehicle Master,Exchange Vehicle Master,finance_closing_amount,field-autofill,yes,fetches/derives dependent values,235,,
 18_Sales_Form.md,Exchange Vehicle Master,Exchange Vehicle Master,finance_amount,field-autofill,yes,fetches/derives dependent values,223,,
 18_Sales_Form.md,Vehicle Allotment,Vehicle Allotment,refresh,ui-only,no,"link filters, field visibility/readonly, custom buttons",4067,,
@@ -475,7 +475,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 18_Sales_Form.md,Vehicle Fittings,Vehicle Fittings,godown,field-other,no,"field handler, no obvious rule",27,,
 18_Sales_Form.md,Vehicle Fittings,Vehicle Fittings,before_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",32,,
 18_Sales_Form.md,Vehicle Fittings,Vehicle Fittings,before_submit,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",34,,
-18_Sales_Form.md,Vehicle Fittings,Vehicle Fittings,on_submit,submit-side-effect,yes,runs work on submit,422,GAP,2026-08-01 Phase 2 submit-side-effects: no submit() and no signal -- the reference creates a Sales Invoice via vehicle_fittings_sales_invoice. Same revenue-posting question as Counter Sale.
+18_Sales_Form.md,Vehicle Fittings,Vehicle Fittings,on_submit,submit-side-effect,yes,runs work on submit,422,FIXED,2026-08-01 Phase 2c FIXED: sales/models.py VehicleFittings.submit -> post_source_revenue('VF-INV'). Test OtherRevenueBridgeTests.test_vehicle_fittings_posts_revenue_on_submit.
 18_Sales_Form.md,Vehicle Fittings,Vehicle Fittings,before_items_remove,field-autofill,yes,fetches/derives dependent values,760,,
 18_Sales_Form.md,Vehicle Fittings,Vehicle Fittings,bin,field-autofill,yes,fetches/derives dependent values,1856,,
 18_Sales_Form.md,Vehicle Fittings,Vehicle Fittings,item_code,field-other,no,"field handler, no obvious rule",238,,
@@ -525,7 +525,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 18_Sales_Form.md,Inspay Creation,Ins Pay Party,refresh,ui-only,no,link filters,1178,,
 18_Sales_Form.md,Inspay Creation,Ins Pay Party,supplier,field-other,no,"field handler, no obvious rule",30,,
 18_Sales_Form.md,Inspay Creation,Ins Pay Party,before_submit,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",37,,
-18_Sales_Form.md,Inspay Creation,Ins Pay Party,on_submit,submit-side-effect,yes,runs work on submit,224,GAP,2026-08-01 Phase 2 submit-side-effects: no submit() and no signal -- reference creates a Sales Invoice via inspay_sales_invoice.
+18_Sales_Form.md,Inspay Creation,Ins Pay Party,on_submit,submit-side-effect,yes,runs work on submit,224,FIXED,2026-08-01 Phase 2c FIXED: service/models.py InspayCreation.submit -> post_source_revenue('IP-INV'). Test OtherRevenueBridgeTests.test_inspay_creation_posts_revenue_on_submit.
 18_Sales_Form.md,Inspay Creation,Ins Pay Party,before_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",34,,
 18_Sales_Form.md,Inspay Creation,Ins Pay Party,transaction_charges,field-autofill,yes,fetches/derives dependent values,533,,
 18_Sales_Form.md,Form 20 Creation,Form 20 Creation,refresh,ui-only,no,link filters,773,,
@@ -540,7 +540,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,s
 18_Sales_Form.md,Regpay Creation,Reg Pay Party,bank_name,field-autofill,yes,fetches/derives dependent values,1042,,
 18_Sales_Form.md,Regpay Creation,Reg Pay Party,type,field-other,no,"field handler, no obvious rule",27,,
 18_Sales_Form.md,Regpay Creation,Reg Pay Party,pay_mode,field-other,no,"field handler, no obvious rule",31,,
-18_Sales_Form.md,Regpay Creation,Reg Pay Party,on_submit,submit-side-effect,yes,runs work on submit,240,GAP,2026-08-01 Phase 2 submit-side-effects: no submit() and no signal -- reference creates a Sales Invoice via ltrt_sales_invoice.
+18_Sales_Form.md,Regpay Creation,Reg Pay Party,on_submit,submit-side-effect,yes,runs work on submit,240,FIXED,2026-08-01 Phase 2c FIXED: rto/models.py RegpayCreation.submit -> post_source_revenue('RP-INV'). Test OtherRevenueBridgeTests.test_regpay_creation_posts_revenue_on_submit.
 18_Sales_Form.md,Regpay Creation,Reg Pay Party,before_save,auto-compute,yes,derives/sets field values,451,,
 18_Sales_Form.md,Regpay Creation,Reg Pay Party,supplier,field-autofill,yes,fetches/derives dependent values,462,,
 18_Sales_Form.md,Regpay Creation,Reg Pay Party,regn_area,field-other,no,"field handler, no obvious rule",32,,

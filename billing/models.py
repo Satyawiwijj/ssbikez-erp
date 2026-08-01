@@ -54,10 +54,22 @@ class Invoice(DocStatusMixin, models.Model):
     # A plain ForeignKey (not OneToOne): docstatus/amend means an order can
     # accumulate a cancelled invoice + its amended replacement over time.
     # Use VehicleSalesOrder.current_invoice for "the active one".
+    # Nullable since 2026-08-01: the reference bridges several non-order
+    # documents (Counter Sale, Vehicle Fittings, Inspay/Regpay Creation) into
+    # accounting by raising a Sales Invoice on submit. Those have no sales
+    # order, so one revenue path requires this to be optional. `clean()` below
+    # still refuses an invoice with neither a sales order nor a customer.
     sales_order     = models.ForeignKey(
         'sales.VehicleSalesOrder',
         on_delete=models.PROTECT,
-        related_name='invoices'
+        related_name='invoices',
+        null=True, blank=True,
+    )
+    # Direct customer for invoices raised without a sales order. Prefer
+    # `effective_customer` when reading -- it falls back to the order.
+    customer        = models.ForeignKey(
+        'customers.Customer', on_delete=models.PROTECT,
+        related_name='direct_invoices', null=True, blank=True,
     )
     invoice_number  = models.CharField(max_length=100, unique=True)
     subtotal        = models.DecimalField(max_digits=10, decimal_places=2)
@@ -110,6 +122,23 @@ class Invoice(DocStatusMixin, models.Model):
     class Meta:
         ordering = ['-invoice_date']
         verbose_name_plural = 'Invoices'
+
+    @property
+    def effective_customer(self):
+        """The customer this invoice bills, whether it came from a sales order
+        or was raised directly (counter sale, fittings, RTO fees)."""
+        if self.customer_id:
+            return self.customer
+        if self.sales_order_id:
+            return self.sales_order.customer
+        return None
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if not self.sales_order_id and not self.customer_id:
+            raise ValidationError(
+                'An invoice needs either a sales order or a direct customer.'
+            )
 
     def __str__(self):
         return f"{self.invoice_number} — Rs.{self.final_amount}"
@@ -978,3 +1007,51 @@ class SalesFinanceEntryItem(models.Model):
 
     class Meta:
         verbose_name_plural = 'Sales Finance Entry Items'
+
+
+# ---------------------------------------------------------------------------
+# Revenue bridge (behaviour parity, 2026-08-01)
+#
+# The reference brings its custom doctypes into accounting by calling a
+# `*_sales_invoice` server method on submit -- counter_sale_sales_invoice,
+# vehicle_fittings_sales_invoice, inspay_sales_invoice, ltrt_sales_invoice.
+# Django already did this for VAS packages (vas._create_vas_invoice) and
+# used-vehicle purchases, but not for the documents below, so counter trade
+# moved stock without ever reaching the ledger.
+#
+# One shared helper rather than four near-copies: the posting rules (GST split,
+# GL entry, idempotency) must not drift apart between document types.
+# ---------------------------------------------------------------------------
+
+def post_source_revenue(source, prefix, amount, customer=None, invoice_date=None,
+                        gst_amount=None):
+    """Raise an Invoice for a non-order document and post it to the GL.
+
+    `source` must have a nullable `invoice` FK. Idempotent: a source that
+    already carries an invoice is left alone, so re-saving or re-submitting
+    never double-posts -- the same guard `_create_vas_invoice` uses.
+
+    Returns the Invoice, or None when there is nothing to recognise.
+    """
+    from decimal import Decimal
+    from django.utils import timezone
+
+    if getattr(source, 'invoice_id', None):
+        return source.invoice
+    amount = Decimal(amount or 0)
+    if amount <= 0:
+        return None                      # nothing to recognise; not an error
+
+    gst = Decimal(gst_amount or 0)
+    invoice = Invoice.objects.create(
+        customer=customer,
+        invoice_number=f'{prefix}-{source.pk}',
+        subtotal=amount - gst,
+        gst_amount=gst,
+        final_amount=amount,
+        invoice_date=invoice_date or timezone.now().date(),
+    )
+    invoice.post_journal_entry()
+    type(source).objects.filter(pk=source.pk).update(invoice=invoice)
+    source.invoice_id = invoice.pk
+    return invoice

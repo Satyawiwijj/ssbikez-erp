@@ -246,7 +246,7 @@ def payment_receipt_pdf(request, pk):
     context = {
         'payment': payment,
         'invoice': payment.invoice,
-        'customer': payment.invoice.sales_order.customer,
+        'customer': payment.invoice.effective_customer,
         'company': company,
         'amount_in_words': amount_in_words(payment.amount),
     }

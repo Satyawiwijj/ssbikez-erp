@@ -394,6 +394,13 @@ class RTOPaymentItem(models.Model):
 
 
 class RegpayCreation(DocStatusMixin, models.Model):
+    # Revenue bridge (behaviour parity): the reference raises a Sales Invoice
+    # for this document on submit. See billing.post_source_revenue.
+    invoice = models.ForeignKey(
+        'billing.Invoice', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='+',
+    )
+
     """Reference: 'Regpay Creation' -- header-plus-multi-row-party BATCH
     document ('Reg Pay Party' child table), confirmed live. Phase 6 originally
     built this as one-row-per-vehicle with vehicle_type on the header; Phase
@@ -429,6 +436,14 @@ class RegpayCreation(DocStatusMixin, models.Model):
         default='unpaid',
     )
     created_at            = models.DateTimeField(auto_now_add=True)
+
+    def submit(self, user):
+        # Reference raises a Sales Invoice for this document on submit
+        # (see billing.post_source_revenue). Posted after super() so a
+        # rejected submit never recognises revenue.
+        super().submit(user)
+        from billing.models import post_source_revenue
+        post_source_revenue(self, 'RP-INV', self.total_amount, customer=None)
 
     def __str__(self):
         return f"REGPAY-{self.pk}"

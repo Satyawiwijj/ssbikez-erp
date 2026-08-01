@@ -464,6 +464,13 @@ class PurchaseInvoiceItem(models.Model):
 
 
 class CounterSale(models.Model):
+    # Revenue bridge (behaviour parity): the reference raises a Sales Invoice
+    # for this document on submit. See billing.post_source_revenue.
+    invoice = models.ForeignKey(
+        'billing.Invoice', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='+',
+    )
+
     PAY_TYPES = [('cash', 'Cash'), ('card', 'Card'), ('upi', 'UPI'), ('credit', 'Credit')]
     STATUS = [('draft', 'Draft'), ('submitted', 'Submitted'), ('cancelled', 'Cancelled')]
     SALE_TYPES = [('sale', 'Sale'), ('order', 'Order')]
@@ -535,6 +542,14 @@ class CounterSale(models.Model):
         self.check_stock_sufficiency()
         self.status = 'submitted'
         self.save()
+        # Reference: counter_sale_sales_invoice. Stock already moves via the
+        # StockLedger signal; without this the revenue side never existed.
+        # `customer` here is free text (walk-in trade), so the invoice is
+        # raised with no Customer record -- effective_customer returns None
+        # and split_gst falls back to the intrastate default, correct for
+        # counter trade.
+        from billing.models import post_source_revenue
+        post_source_revenue(self, 'CS-INV', self.total_amount)
 
     def cancel(self, user=None):
         if self.status != 'submitted':
