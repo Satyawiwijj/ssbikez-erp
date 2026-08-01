@@ -69,13 +69,40 @@ So: `Missing` here means *"no same-named field on the mapped model."* It does **
 capability is absent. Converting these into real verdicts requires the same per-doctype human review
 the 87 Tier 9b doctypes received.
 
+## Second pass — mapping the child tables (2026-08-01)
+
+The 152 initially-unmapped doctypes were overwhelmingly child tables whose parent is not inferable
+from the name (`Job Card Chasis Table2`, `Labor Spares Items`, `Reg Pay Party`). Rather than leave
+them, I mapped them by hand against the real model list — **54 more doctypes / 470 rows**. Several
+resolved to child tables built earlier in this very audit (`rto.NumberReceiptEntryItem`,
+`rto.NumberPlateIssueItem`, `service.InspayCreationItem`, `billing.SalesFinanceEntryItem`), and
+several to per-section inspection models that already existed (`service.EngineDetailRow`,
+`ChasisDetailRow`, `LightDetail`, `JobCardSupervisorObservation`).
+
+The mapping script validates every entry against the real model list before applying it and rejects
+anything that does not exist — it caught one bad guess (`Spares Receipt Item`, no such model) which
+was dropped rather than written.
+
+Result on those 470 rows: **256 Match, 158 Missing, 56 N/A** — a 54% direct match rate, again
+consistent with the child tables genuinely having been built.
+
+### A finding worth owning
+
+Spot-checking `Number Receipt Entry Party` against `rto.NumberReceiptEntryItem` — a table **built
+earlier in this audit (round 15)** — shows it carries 4 fields against the reference's 11. Django
+keeps `rate`/`cgst`/`sgst`/`total` on the header (`NumberReceiptEntryCreation`) rather than per
+party row, so the per-vehicle amount breakdown genuinely is not there. That is a real (small) gap in
+work this audit produced, not in legacy code, and it is recorded here rather than glossed over.
+
 ## Honest status
 
 - The **code** appears sound — 534 direct name matches plus verified transitive coverage on the
   largest entry is consistent with the 8-tier walks having genuinely happened.
 - The **ledger** was incomplete, again, and the prior sign-off's description of these rows was
   inaccurate. That is now corrected here rather than left standing.
-- **1,326 rows now carry real evidence** instead of blank status.
-- **808 rows across 152 doctypes remain unmapped** and are recorded as such — not guessed at.
+- **1,796 rows now carry real evidence** instead of blank status (1,326 + 470 from the second pass).
+- **338 rows across 98 doctypes remain unmapped** and are recorded as such — not guessed at. These
+  are the genuinely ambiguous residue (`Service Invoice Child`, `PP Amount Child Table`,
+  `Dealer RSA Table`) where picking a parent would be invention rather than mapping.
 - No per-doctype human review has been done for Tier 10. That is the honest boundary; the baseline
   is a triage tool, not a verdict.

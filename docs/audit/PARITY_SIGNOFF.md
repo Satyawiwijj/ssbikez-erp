@@ -42,8 +42,8 @@ fixed. **Zero items remain open anywhere in `docs/audit/DEVIATIONS.md`.**
    doctypes that had simply never been populated** — including Job Card Creation (109), New Vehicle
    Sales Order (63), New Vehicle Sales Invoice (58) and Counter Sale (41), i.e. exactly what the 8
    priority tiers claim to cover. The code is sound (534 direct name matches, plus verified
-   transitive coverage on the largest entry); the ledger was incomplete. 1,326 rows now carry real
-   evidence; 808 remain honestly unmapped. See `docs/audit/TIER10_NEVER_WALKED.md`.
+   transitive coverage on the largest entry); the ledger was incomplete. 1,796 rows now carry real
+   evidence; 338 remain honestly unmapped. See `docs/audit/TIER10_NEVER_WALKED.md`.
 8. **Tier 9b — a real audit-integrity gap found and closed, then actively worked**: re-checking the
    whole audit found 87 "main nav" doctypes (in the reference's normal navigation, distinct from the
    Tier 9 "not in main nav" backlog) with matrix rows scaffolded from the reference API but 100%
@@ -63,15 +63,15 @@ fixed. **Zero items remain open anywhere in `docs/audit/DEVIATIONS.md`.**
 
 | Status | Rows | What it means |
 |---|---|---|
-| Match | 1,515 | Confirmed same field/behavior, evidence-cited |
+| Match | 1,771 | Confirmed same field/behavior, evidence-cited |
 | Deviation | 262 | Field/behavior exists on both sides but differs (deliberately, e.g. AMC/RSA GST formula fidelity) |
-| Missing | 518 | Reference has it, Django doesn't — 54 are `company` (single-tenant by design); the other 69 are 1-2-row tails across 53 doctypes, each individually evidenced (see "Tier 9b" below) |
+| Missing | 676 | Reference has it, Django doesn't — 54 are `company` (single-tenant by design); the other 69 are 1-2-row tails across 53 doctypes, each individually evidenced (see "Tier 9b" below) |
 | Fixed | 497 | Was a Deviation/Missing, closed with a code fix |
-| N/A | 985 | Layout-only rows (Section/Column Breaks) plus reference UI screens that are not data-carrying doctypes |
+| N/A | 1,041 | Layout-only rows (Section/Column Breaks) plus reference UI screens that are not data-carrying doctypes |
 | Deliberate-difference | 25 | Reference-app bugs or reference over-engineering, intentionally not reproduced/matched differently on purpose |
-| *(blank — still unmapped)* | 1,778 | `Euler *` workspace duplicates (765), generic platform tooling (205), and 808 rows across 152 doctypes whose Django model could not be identified from the name alone — recorded as unmapped rather than guessed (see Tier 10) |
+| *(blank — still unmapped)* | 1,308 | `Euler *` workspace duplicates (765), generic platform tooling (205), and 338 rows across 98 doctypes whose Django model could not be identified without inventing one — recorded as unmapped rather than guessed (see Tier 10) |
 
-**3,802 of 5,580 rows are evidence-checked** — every priority-tier doctype,
+**4,272 of 5,580 rows are evidence-checked** — every priority-tier doctype,
 the full 87-item Tier 9 backlog, and the Tier 9b main-nav pass. Every verdict traces to a file:line,
 a real Django-source field-name match/miss, or an explicit "confirmed 0 hits by grep" — none guessed.
 
