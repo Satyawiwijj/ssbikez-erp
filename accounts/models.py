@@ -352,6 +352,15 @@ class FuelSlip(DocStatusMixin, models.Model):
         return f"FS-{self.pk} | {self.bunk_name} — {self.get_fuel_type_display()}"
 
     class Meta:
+        constraints = [
+            # Reference (Fuel Slip.before_save via fuel_order_form_exist_check):
+            # one fuel slip per order form. Partial -- ad-hoc slips with no
+            # order form are legitimate and must not collide with each other.
+            models.UniqueConstraint(
+                fields=['order_form'], name='unique_fuel_slip_per_order_form',
+                condition=models.Q(order_form__isnull=False),
+            ),
+        ]
         ordering = ['-created_at']
         verbose_name_plural = 'Fuel Slips'
 

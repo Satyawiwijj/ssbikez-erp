@@ -107,6 +107,9 @@ class NegativeDiscountFormTests(TestCase):
         payload = {
             'customer': customer.pk,
             'booking_amount': '1000',
+            # delivery_date is mandatory since Phase 3b (reference:
+            # New Vehicle Sales Order.validate, "Please Select Delivery Date").
+            'delivery_date': '2026-09-01',
             'total_amount': '100000',
             'discount_amount': '0',
             'sales_status': VehicleSalesOrder.SalesStatus.BOOKED,
@@ -454,6 +457,8 @@ class SalesOrderTotalRecomputeTests(TestCase):
             'customer': self.customer.pk, 'booking_amount': '1000', 'discount_amount': '0',
             'sales_status': VehicleSalesOrder.SalesStatus.BOOKED,
             'payment_status': VehicleSalesOrder.PaymentStatus.UNPAID,
+            # Mandatory since Phase 3b (New Vehicle Sales Order.validate).
+            'delivery_date': '2026-09-01',
             # No vehicle in this order (helmet/accessories line items only) --
             # mark explicitly spares-only.
             'is_spares_only': True,
@@ -702,6 +707,8 @@ class SalesOrderVehicleLinkAmbiguityTests(TestCase):
             'customer': customer.pk, 'booking_amount': '1000', 'total_amount': '100000',
             'discount_amount': '0', 'sales_status': VehicleSalesOrder.SalesStatus.BOOKED,
             'payment_status': VehicleSalesOrder.PaymentStatus.UNPAID,
+            # Mandatory since Phase 3b (New Vehicle Sales Order.validate).
+            'delivery_date': '2026-09-01',
         }
         payload.update(overrides)
         return payload
@@ -737,6 +744,8 @@ class SalesOrderCustomerPriceCrossCheckTests(TestCase):
             'customer': customer.pk, 'vehicle': vehicle.pk, 'booking_amount': '1000',
             'discount_amount': '0', 'sales_status': VehicleSalesOrder.SalesStatus.BOOKED,
             'payment_status': VehicleSalesOrder.PaymentStatus.UNPAID,
+            # Mandatory since Phase 3b (New Vehicle Sales Order.validate).
+            'delivery_date': '2026-09-01',
         }
         payload.update(overrides)
         return payload

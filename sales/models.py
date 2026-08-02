@@ -522,6 +522,19 @@ class VehicleSalesOrder(DocStatusMixin, models.Model):
         ordering = ['-created_at']
         verbose_name_plural = 'Vehicle Sales Orders'
 
+    def clean(self):
+        # Reference (New Vehicle Sales Order.validate): "Please Select Delivery
+        # Date" and "Please Select Helmet Type". The helmet rule is conditional
+        # -- it only bites when a special helmet was actually asked for.
+        from django.core.exceptions import ValidationError
+        errors = {}
+        if not self.delivery_date:
+            errors['delivery_date'] = 'Please select the delivery date.'
+        if self.special_helmet and not self.helmet_name:
+            errors['helmet_name'] = 'Please select the helmet type for a special helmet.'
+        if errors:
+            raise ValidationError(errors)
+
     def __str__(self):
         from customers.models import Customer, VehicleStock
         try:
@@ -1811,6 +1824,14 @@ class ExchangeSales(models.Model):
         return f"EX-VEH-SAL-{self.pk} — {self.party_name or self.exchange_no}"
 
     class Meta:
+        constraints = [
+            # Reference (Exchange Sales.validate via checkExistOFId): one
+            # exchange sale per order form. Partial, same reasoning as FuelSlip.
+            models.UniqueConstraint(
+                fields=['order_form'], name='unique_exchange_sale_per_order_form',
+                condition=models.Q(order_form__isnull=False),
+            ),
+        ]
         ordering = ['-created_at']
         verbose_name_plural = 'Exchange Sales'
 

@@ -1266,6 +1266,13 @@ class UsedVehicleOutworkEntryReturn(DocStatusMixin, models.Model):
         self.updated_total = self.total - (self.discount or 0)
         super().save(*args, **kwargs)
 
+    def clean(self):
+        # Reference (Used Vehicle Outwork Return.before_save): payment type is
+        # mandatory. Mirror of service.OutworkEntryReturn.clean (Phase 3e).
+        from django.core.exceptions import ValidationError
+        if not self.payment_type:
+            raise ValidationError({'payment_type': 'Please select payment type.'})
+
     def __str__(self):
         return f"UOWR-{self.pk} | JC-{self.job_card_id}"
 

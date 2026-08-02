@@ -32,6 +32,9 @@ class SalesOrderCreateFormTest(PlaywrightTestCase):
         page.locator('[name="booking_amount"]').fill('1000')
         page.locator('[name="discount_amount"]').fill('0')
         page.locator('[name="total_amount"]').fill('50000')
+        # Mandatory since Phase 3b -- the reference's New Vehicle Sales Order
+        # refuses to save without an expected delivery date.
+        page.locator('[name="delivery_date"]').fill('2026-09-01')
         # VehicleSalesOrderForm.clean() requires either a vehicle or an
         # explicit is_spares_only confirmation (sales/forms.py) -- this
         # order has no vehicle, so check the box.
