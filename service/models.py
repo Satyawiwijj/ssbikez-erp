@@ -157,6 +157,13 @@ class JobCard(DocStatusMixin, models.Model):
     # previously only reachable via the nullable service_appointment FK).
     ServiceType = ServiceAppointment.ServiceType
 
+    class EstimationBasis(models.TextChoices):
+        CUSTOMER_APPROVED   = 'customer_approved',  'Customer Approved'
+        INSURANCE_APPROVED  = 'insurance_approved', 'Insurance Approved'
+        CLAIM_THEN_CUSTOMER = ('insurance_claim_customer_approved',
+                               'Insurance Claim But Customer Approved')
+
+
     class ServiceStatus(models.TextChoices):
         PENDING          = 'pending',          'Pending'
         WATER_WASH       = 'water_wash',       'Water Wash'
@@ -221,12 +228,85 @@ class JobCard(DocStatusMixin, models.Model):
         default=ServiceStatus.PENDING,
         db_index=True,
     )
+    # ---------------------------------------------------------------------
+    # Reference (Job Card Creation.before_save) -- 2026-08-02 Phase 3k.
+    # All eleven fields these rules read were Missing in PARITY_MATRIX.csv, so
+    # the rules were unimplementable rather than merely unimplemented.
+    # ---------------------------------------------------------------------
+    service_type_adjustment = models.BooleanField(
+        default=False, verbose_name='Adjustment Service')
+    fine_amount             = models.DecimalField(
+        max_digits=10, decimal_places=2, default=0, blank=True)
+    get_from_estimation     = models.BooleanField(default=False)
+    # The reference carries three independent checkboxes (customer_approved,
+    # insurance_approved, insurance_claim_but_customer_approved) and then
+    # insists exactly one is ticked. Collapsed to one choice field so the
+    # invalid combinations are unrepresentable rather than merely rejected --
+    # recorded as a deliberate difference in DEVIATIONS.md.
+    estimation_basis        = models.CharField(
+        max_length=40, choices=EstimationBasis.choices, blank=True)
+    need_amc                = models.BooleanField(default=False)
+    amc_type                = models.ForeignKey(
+        'vas.AMCType', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    service_customer        = models.BooleanField(
+        default=False, verbose_name='Customer-supplied AMC')
+    phone_number_change     = models.BooleanField(default=False)
+    new_phone_number        = models.CharField(
+        max_length=20, blank=True, validators=[validate_phone_number])
+
     created_at          = models.DateTimeField(auto_now_add=True)
     updated_at          = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ['-created_at']
         verbose_name_plural = 'Job Cards'
+
+    def clean(self):
+        """The four hard gates from Job Card Creation.before_save.
+
+        The hook's other two rules are deliberately not here, because they are
+        not gates: the odometer check warns and resets `km` without ever
+        clearing `frappe.validated`, and the `1st Free Service` line is an
+        autofill.
+        """
+        from django.core.exceptions import ValidationError
+
+        errors = {}
+        # An adjustment service exists in order to charge a fine, so a zero
+        # fine means the card is unfinished rather than free.
+        if self.service_type_adjustment and (self.fine_amount or 0) <= 0:
+            errors['fine_amount'] = (
+                'Fine amount should be greater than zero for an adjustment service.'
+            )
+
+        if self.get_from_estimation and not self.estimation_basis:
+            errors['estimation_basis'] = (
+                'Work taken from an estimation needs a basis: customer approved, '
+                'insurance approved, or insurance claim but customer approved.'
+            )
+
+        # Bundling an AMC onto the card commits the same inventory an AMC
+        # package does. `service_customer` means the customer brought their own
+        # plan -- nothing leaves our stock, so there is nothing to check.
+        if self.need_amc and not self.service_customer:
+            from vas.models import VASStockLedger
+            if not self.amc_type_id:
+                errors['amc_type'] = 'Select the AMC type bundled with this job card.'
+            else:
+                ledger = VASStockLedger.objects.filter(amc_type_id=self.amc_type_id).first()
+                if ledger is None or ledger.current_stock <= 0:
+                    errors['amc_type'] = f"{self.amc_type} doesn't have stock."
+
+        if self.phone_number_change and self.new_phone_number and self.customer_vehicle_id:
+            current = getattr(self.customer_vehicle.customer, 'phone', '')
+            if current and self.new_phone_number == current:
+                errors['new_phone_number'] = (
+                    'The new phone number is the same as the current one -- '
+                    'uncheck Phone Number Change.'
+                )
+
+        if errors:
+            raise ValidationError(errors)
 
     def __str__(self):
         return f"JC-{self.pk} | {self.customer_vehicle} — {self.service_status}"

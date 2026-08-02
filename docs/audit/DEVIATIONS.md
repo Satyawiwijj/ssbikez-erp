@@ -771,3 +771,22 @@ gave these documents their *revenue* posting on submit; their *collection* side 
 these documents (a generic relation, or per-document FKs), a derived `pending_amount`, and the
 submitted-plus-no-draft sequence gate. That is a feature, not a parity fix, and it should be sized as
 one. The eight behaviour rows stay `DEVIATION` pointing here, so closing the feature closes them too.
+
+---
+
+### Job Card estimation basis: three checkboxes collapsed to one choice (2026-08-02)
+
+**Reference:** `Job Card Creation` carries `customer_approved`, `insurance_approved` and
+`insurance_claim_but_customer_approved` as three independent checkboxes, then `before_save` refuses
+the save unless exactly one is ticked.
+
+**Django:** one field, `JobCard.estimation_basis`, with those three values as choices.
+
+**Why:** three booleans make eight combinations representable, of which the reference accepts one.
+The other seven exist in the data model purely so a rule can reject them — and only rejects them at
+save time, so any write that bypasses the form (an import, a fixture, a data fix) can still land
+them. A choice field carries the same information with the bad states unreachable.
+
+**Accepted.** Recorded because it is a genuine shape difference, not a rename: a caller expecting
+three boolean columns will not find them. Tests:
+`billing.test_gates_phase3k.EstimationBasisTests`.
