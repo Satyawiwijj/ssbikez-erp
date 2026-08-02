@@ -84,6 +84,25 @@ class BikeModel(models.Model):
         ordering = ['brand', 'model_name']
         verbose_name_plural = 'Bike Models'
 
+    def clean(self):
+        # Reference (Add New Vehicle.before_save): "Please Give One Normal
+        # Helmet Name Against Given Vehicle" / "..Only One..". Only bites once
+        # the model bundles helmets at all -- not every model does.
+        from django.core.exceptions import ValidationError
+        if not self.pk:
+            return
+        normals = self.special_helmets.filter(helmet_type='normal').count()
+        if not self.special_helmets.exists():
+            return
+        if normals == 0:
+            raise ValidationError(
+                'Give one normal helmet against this vehicle.'
+            )
+        if normals > 1:
+            raise ValidationError(
+                'Give only one normal helmet against this vehicle.'
+            )
+
     def __str__(self):
         return f"{self.brand} {self.model_name} {self.variant or ''}".strip()
 
@@ -109,6 +128,13 @@ class BikeModelSpecialHelmet(models.Model):
     bike_model  = models.ForeignKey(BikeModel, on_delete=models.CASCADE, related_name='special_helmets')
     helmet_name = models.CharField(max_length=200)
     helmet_code = models.CharField(max_length=50, blank=True)
+    # Reference's `helmet_type` on the same child table. Exactly one row per
+    # model must be `normal` -- that is the helmet included with the vehicle,
+    # and VehicleSalesOrder.default_helmet has to resolve to something.
+    helmet_type = models.CharField(
+        max_length=20, default='normal',
+        choices=[('normal', 'Normal Helmet'), ('special', 'Special Helmet')],
+    )
     price       = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
 
     def __str__(self):

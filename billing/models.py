@@ -139,6 +139,15 @@ class Invoice(DocStatusMixin, models.Model):
             raise ValidationError(
                 'An invoice needs either a sales order or a direct customer.'
             )
+        # Reference (New Vehicle Sales Invoice.before_save): "Apply Invoice
+        # Discount the same way as Delivery Discount." A discount promised at
+        # delivery that never reaches the invoice is one the customer was told
+        # about and then billed for anyway.
+        if (self.delivery_discount or 0) > 0 and not (self.discount_amount or 0):
+            raise ValidationError({
+                'discount_amount': 'Apply the invoice discount the same way as the '
+                                   'delivery discount.'
+            })
 
     def __str__(self):
         return f"{self.invoice_number} — Rs.{self.final_amount}"

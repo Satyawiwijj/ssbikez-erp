@@ -1360,6 +1360,26 @@ class OutworkWorkDetail(models.Model):
     class Meta:
         verbose_name_plural = 'Outwork Work Details'
 
+    def clean(self):
+        # Reference (Outwork Entry Issue.before_save): "Outwork Amount Couldn't
+        # be less than Actual Amount", where the floor comes from Outwork Entry
+        # Issue Master. Django stores the work name as text rather than a link,
+        # so the lookup is by name -- unique on the master, so it is exact.
+        # Free-text work with no catalog row has no floor, matching the
+        # reference, whose fetch simply returns nothing.
+        from django.core.exceptions import ValidationError
+
+        from masters.models import OutworkEntryIssueMaster
+
+        if not self.work_name or self.amount is None:
+            return
+        master = OutworkEntryIssueMaster.objects.filter(work_name=self.work_name).first()
+        if master and self.amount < master.actual_amount:
+            raise ValidationError({
+                'amount': f"Outwork amount can't be less than the master's "
+                          f'actual amount ({master.actual_amount}).'
+            })
+
     def __str__(self):
         return f"{self.work_name} — Rs.{self.total_amount}"
 
@@ -1526,6 +1546,20 @@ class LaborDetailLine(models.Model):
     cgst            = models.DecimalField(max_digits=5, decimal_places=2, default=9, blank=True)
     total           = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
     discount        = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+
+    def clean(self):
+        # Reference (Labor Charges Alteration.amount): "The Labor Work Amount
+        # cannot be less than the specified amount in Labor Details." A line is
+        # discounted through the discount field, not by quietly under-pricing
+        # the work. The reference fetches the master over the wire; the FK is
+        # right here.
+        from django.core.exceptions import ValidationError
+        if self.labor_name_id and self.amount is not None:
+            floor = self.labor_name.standard_rate or 0
+            if self.amount < floor:
+                raise ValidationError({
+                    'amount': f'The labour amount cannot be less than the standard rate ({floor}).'
+                })
 
     class Meta:
         verbose_name_plural = 'Labor Detail Lines'

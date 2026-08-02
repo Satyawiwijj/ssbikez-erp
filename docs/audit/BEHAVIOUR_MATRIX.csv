@@ -513,7 +513,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 18_Sales_Form.md,New Vehicle Sales Invoice,New Vehicle Sales Invoice,refresh,validation-gate,yes,presentation,28,yes,7302,N/A,"2026-08-02 Phase 3a: The ""Please Select Payment Type"" throw fires from a refresh hook guarding the create-payment-entry button, not from a save gate. Requiring payment_type on every Invoice would enforce a rule the reference does not have. Verified by reading the full brace-matched body."
 18_Sales_Form.md,New Vehicle Sales Invoice,New Vehicle Sales Invoice,order_form_id,field-other,no,"field handler, no obvious rule",36,no,6595,,
 18_Sales_Form.md,New Vehicle Sales Invoice,New Vehicle Sales Invoice,customer_refund_amount,field-other,no,"field handler, no obvious rule",43,no,970,,
-18_Sales_Form.md,New Vehicle Sales Invoice,New Vehicle Sales Invoice,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",32,yes,3681,,
+18_Sales_Form.md,New Vehicle Sales Invoice,New Vehicle Sales Invoice,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",32,yes,3681,FIXED,2026-08-02 Phase 3h: billing/models.py Invoice.clean() refuses a positive delivery_discount with no invoice discount -- a discount promised at delivery that never reaches the invoice is one the customer was told about and then billed for anyway. Test billing/test_gates_phase3h.py.
 18_Sales_Form.md,New Vehicle Sales Invoice,New Vehicle Sales Invoice,before_submit,validation-gate,yes,blocks save/submit (frappe.validated=false),1722,yes,1366,FIXED,2026-08-01 Phase 2 pass 2: billing.Invoice.submit() -- non-zero balance_payment blocked unless allow_permission. service/test_balance_gates.py
 18_Sales_Form.md,New Vehicle Sales Invoice,New Vehicle Sales Invoice,on_submit,submit-side-effect,yes,runs work on submit,32,no,921,FIXED,"2026-08-02 Phase 2d: billing/models.py Invoice.apply_customer_advances implements add_customer_refunds (pending advances settle against the invoice; refunds untouched; advances already tied to another invoice untouched). Test CustomerAdvanceApplicationTests. vehicle_purchase_payment_je is recorded as a deviation in DEVIATIONS.md -- its posting cannot be determined (app-source method, and the reference has 0 Server Script records to read)."
 18_Sales_Form.md,New Vehicle Sales Invoice,New Vehicle Sales Invoice,before_items_remove,field-other,no,"field handler, no obvious rule",514,no,458,,
@@ -779,7 +779,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 24_Creation.md,Spares Issue Alteration,Spares Issue Alteration,sgst,field-autofill,yes,fetches/derives dependent values,2415,no,2360,,
 24_Creation.md,Outwork Entry Issue,Outwork Entry Issue,onload,ui-only,no,link filters,452,no,422,,
 24_Creation.md,Outwork Entry Issue,Outwork Entry Issue,refresh,ui-only,no,link filters,2093,unknown,,,
-24_Creation.md,Outwork Entry Issue,Outwork Entry Issue,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",33,yes,1022,,
+24_Creation.md,Outwork Entry Issue,Outwork Entry Issue,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",33,yes,1022,FIXED,"2026-08-02 Phase 3h: service/models.py OutworkWorkDetail.clean() refuses an amount below masters.OutworkEntryIssueMaster.actual_amount. Django stores work_name as text where the reference uses a link, so the lookup is by name -- unique on the master, so exact. Free-text work with no catalog row has no floor, matching the reference (whose fetch returns nothing). The second half of this hook (per-row stock) is the same rule already ENFORCED on Spares Issue Alteration. Test billing/test_gates_phase3h.py."
 24_Creation.md,Outwork Entry Issue,Outwork Entry Issue,before_submit,warning,yes,warns but does not block,1219,no,1182,,
 24_Creation.md,Outwork Entry Issue,Outwork Entry Issue,job_card_no,field-autofill,yes,fetches/derives dependent values,171,no,569,,
 24_Creation.md,Outwork Entry Issue,Outwork Entry Issue,item_code,field-other,no,"field handler, no obvious rule",93,no,1688,,
@@ -812,7 +812,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 24_Creation.md,Labor Charges Alteration,Labor Charges Alteration,labor_name,field-autofill,yes,fetches/derives dependent values,1547,no,1506,,
 24_Creation.md,Labor Charges Alteration,Labor Charges Alteration,before_labor_details_remove,field-other,no,"field handler, no obvious rule",427,no,363,,
 24_Creation.md,Labor Charges Alteration,Labor Charges Alteration,labor_details_remove,field-other,no,"field handler, no obvious rule",77,no,498,,
-24_Creation.md,Labor Charges Alteration,Labor Charges Alteration,amount,validation-gate,yes,blocks on field change,1800,yes,1758,,
+24_Creation.md,Labor Charges Alteration,Labor Charges Alteration,amount,validation-gate,yes,blocks on field change,1800,yes,1758,FIXED,"2026-08-02 Phase 3h: service/models.py LaborDetailLine.clean() refuses an amount below masters.LabourWork.standard_rate. The reference fetches the master over the wire; the FK is already on the row, so the read is exact and cannot race an edit. Test billing/test_gates_phase3h.py."
 24_Creation.md,Labor Charges Alteration,Labor Charges Alteration,quantity,field-autofill,yes,fetches/derives dependent values,943,no,904,,
 24_Creation.md,Labor Charges Alteration,Labor Charges Alteration,discount,field-autofill,yes,fetches/derives dependent values,1934,no,1936,,
 24_Creation.md,Bay Out Creation,Bay Out Creation,refresh,ui-only,no,presentation,28,no,2185,,
@@ -875,7 +875,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 26_Master.md,Add New Vehicle,Add New Vehicle,item_code,field-other,no,"field handler, no obvious rule",30,no,721,,
 26_Master.md,Add New Vehicle,Add New Vehicle,vehicle_category,field-other,no,"field handler, no obvious rule",369,no,324,,
 26_Master.md,Add New Vehicle,Add New Vehicle,after_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",3113,no,3079,,
-26_Master.md,Add New Vehicle,Add New Vehicle,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",34,yes,2156,,
+26_Master.md,Add New Vehicle,Add New Vehicle,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",34,yes,2156,FIXED,2026-08-02 Phase 3h: customers/models.py BikeModel.clean() requires exactly one helmet row of type normal once the model bundles helmets at all; BikeModelSpecialHelmet gained helmet_type (migration 0009) since Django had no way to tell a normal helmet from a special one. Test billing/test_gates_phase3h.py.
 26_Master.md,Add New Vehicle,Add New Vehicle,onload,ui-only,no,presentation,31,no,964,,
 26_Master.md,Add New Vehicle,Add New Vehicle,refresh,ui-only,no,presentation,29,no,814,,
 26_Master.md,Add New Vehicle,Add New Vehicle,helmet_type,field-other,no,"field handler, no obvious rule",69,no,634,,
