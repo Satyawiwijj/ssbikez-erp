@@ -39,3 +39,8 @@ graphify-out/
 .coverage
 .gstack/
 .audit_cache/
+
+# Build output from `manage.py collectstatic`. STATICFILES_STORAGE is
+# WhiteNoise's CompressedManifestStaticFilesStorage, so the deploy must run
+# collectstatic -- the generated files do not belong in the repo.
+staticfiles/
