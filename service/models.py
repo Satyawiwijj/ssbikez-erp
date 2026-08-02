@@ -386,6 +386,20 @@ class ServiceInvoice(models.Model):
         ordering = ['-created_at']
         verbose_name_plural = 'Service Invoices'
 
+    def _assert_insurance_credited(self):
+        # Reference (Service Invoice.before_submit via ins_claim_amt_credit_check):
+        # a job card being serviced under an insurance claim cannot be invoiced
+        # until the insurer's credited amount has been recorded. Invoice first
+        # and the customer is billed for work the insurer was going to cover,
+        # and the claim has nothing left to settle against.
+        claims = self.job_card.insurance_claims.all() if self.job_card_id else []
+        for claim in claims:
+            if not claim.insurance_credit_amount or claim.insurance_credit_amount <= 0:
+                raise ValueError(
+                    f'Job card {self.job_card_id} is based on an insurance claim -- '
+                    'enter the insurance credited amount on the claim first.'
+                )
+
     def submit(self, user=None):
         """Service revenue never reached the ledger before this.
 
@@ -394,6 +408,7 @@ class ServiceInvoice(models.Model):
         mixin would collide with that field and change the existing status
         vocabulary the service views already depend on.
         """
+        self._assert_insurance_credited()
         self.post_journal_entry(user)
 
     def post_journal_entry(self, user=None):

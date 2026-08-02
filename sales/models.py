@@ -712,6 +712,14 @@ class VehicleDelivery(DocStatusMixin, models.Model):
     def __str__(self):
         return f"DELIVERY-{self.pk} | ORD-{self.sales_order_id} on {self.delivery_date}"
 
+    def clean(self):
+        # Reference (New Vehicle Delivery Note.before_save): "Please Select
+        # Order Form ID". A delivery note with no order form cannot be traced
+        # back to what was sold, which is the one thing a delivery note is for.
+        from django.core.exceptions import ValidationError
+        if not self.order_form_id:
+            raise ValidationError({'order_form': 'Please select the order form ID.'})
+
     def submit(self, user):
         # Reference (New Vehicle Delivery Note.before_submit), two gates:
         #  1. if is_fitting is set, the linked Vehicle Fittings must already be

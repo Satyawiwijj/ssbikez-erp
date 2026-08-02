@@ -342,7 +342,10 @@ class VehicleDeliveryForm(AccessibleFormMixin, forms.ModelForm):
     class Meta:
         model  = VehicleDelivery
         fields = (
-            'sales_order', 'delivery_date', 'delivered_by', 'remarks',
+            # order_form is mandatory (VehicleDelivery.clean, mirroring the
+            # reference's New Vehicle Delivery Note.before_save) -- it has to be
+            # on the form or the gate is unsatisfiable.
+            'sales_order', 'order_form', 'delivery_date', 'delivered_by', 'remarks',
             'checklist_insurance', 'checklist_rc_book', 'checklist_warranty',
             'checklist_toolkit', 'checklist_accessories', 'issue_gate_pass',
             'manager_approval_requested', 'manager_approved', 'finance_approved',

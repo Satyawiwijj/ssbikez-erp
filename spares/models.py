@@ -881,6 +881,15 @@ class SparesIssueAlteration(models.Model):
     def submit(self, user=None):
         if self.status != 'draft':
             raise ValueError('Only a Draft issue alteration can be submitted.')
+        # Reference (Used Vehicle Spares Issue.before_submit): "Please Remove
+        # Zero Quantity Datas". A zero-quantity row moves no stock and prices
+        # nothing -- it is an unfinished row, not an empty one, and submitting
+        # it silently drops whatever the picker meant to put there.
+        zero = self.items.filter(quantity=0).count()
+        if zero:
+            raise ValueError(
+                f'Remove the zero quantity rows before submitting ({zero} such row(s)).'
+            )
         self.check_stock_sufficiency()
         self.status = 'submitted'
         self.save()

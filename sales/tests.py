@@ -281,10 +281,16 @@ class DeliveryCreateTests(TestCase):
         # Delivery can only be created against a Submitted order (fixed to reject
         # Draft orders in the same session this test predates).
         self.order.submit(self.owner)
+        from accounts.models import Branch
+        from masters.models import OrderFormSeries
+        self.order_form = OrderFormSeries.objects.create(
+            order_form_no='DEL1-OF', branch=Branch.objects.create(branch_name='DEL1 Branch'))
 
     def _payload(self, **overrides):
         payload = {
             'sales_order': self.order.pk, 'delivery_date': '2020-01-01', 'total_amount': '50000', 'payment_status': 'unpaid',
+            # Mandatory since Phase 3j (New Vehicle Delivery Note.before_save).
+            'order_form': self.order_form.pk,
         }
         payload.update(_formset_management_form('delivery_items'))
         payload.update(_formset_management_form('delivery_advance'))
@@ -510,9 +516,16 @@ class VehicleDeliveryTotalRecomputeTests(TestCase):
         client = Client()
         client.force_login(user)
 
+        from accounts.models import Branch
+        from masters.models import OrderFormSeries
+        order_form = OrderFormSeries.objects.create(
+            order_form_no='DELTOT-OF',
+            branch=Branch.objects.create(branch_name='DELTOT Branch'))
         payload = {
             'sales_order': order.pk, 'delivery_date': '2026-08-01',
             'payment_status': VehicleDelivery.PaymentStatus.UNPAID,
+            # Mandatory since Phase 3j (New Vehicle Delivery Note.before_save).
+            'order_form': order_form.pk,
         }
         payload.update(_formset_management_form('delivery_items', total=2))
         payload.update({
