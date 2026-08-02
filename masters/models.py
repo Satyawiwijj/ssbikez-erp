@@ -45,6 +45,23 @@ class Supplier(models.Model):
     state = models.CharField(max_length=100, blank=True)
     pincode = models.CharField(max_length=10, blank=True)
     place_of_supply = models.CharField(max_length=100, blank=True)
+    # Added 2026-08-03 for the corrections report ("important fields are
+    # missing in the Supplier form"). These are what is actually needed to pay
+    # an Indian supplier and to file against them -- bank details for the
+    # transfer, PAN for TDS, MSME/Udyam for the payment-terms rules that apply
+    # to registered small suppliers. All optional so existing rows stay valid.
+    pan_number      = models.CharField(max_length=10, blank=True, verbose_name='PAN')
+    msme_number     = models.CharField(max_length=30, blank=True, verbose_name='MSME / Udyam No.')
+    bank_name       = models.CharField(max_length=200, blank=True)
+    bank_account_name   = models.CharField(max_length=200, blank=True, verbose_name='Account Holder Name')
+    bank_account_number = models.CharField(max_length=30, blank=True, verbose_name='Account Number')
+    bank_ifsc       = models.CharField(max_length=15, blank=True, verbose_name='IFSC Code')
+    bank_branch     = models.CharField(max_length=200, blank=True, verbose_name='Bank Branch')
+    credit_days     = models.PositiveIntegerField(default=0, blank=True,
+                                                  verbose_name='Credit Days')
+    website         = models.URLField(blank=True)
+    notes           = models.TextField(blank=True)
+
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

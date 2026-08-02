@@ -23,6 +23,29 @@
       <option value="{{ acc.pk }}" {% if acc.pk|stringformat:"s" == selected_account %}selected{% endif %}>{{ acc.name }}</option>
     {% endfor %}
   </select>
+  <select name="party_type" class="form-select" style="max-width:140px;">
+    <option value="">Party type</option>
+    <option value="customer" {% if party_type == 'customer' %}selected{% endif %}>Customer</option>
+    <option value="supplier" {% if party_type == 'supplier' %}selected{% endif %}>Supplier</option>
+  </select>
+  {# The party list only loads once a party type is chosen -- a dealership has
+     thousands of customers, and loading them on every ledger view would make
+     this the slowest page in the app. #}
+  {% if parties %}
+  <select name="party" class="form-select" style="max-width:220px;">
+    <option value="">All parties</option>
+    {% for p in parties %}
+      <option value="{{ p.pk }}" {% if p.pk|stringformat:"s" == selected_party %}selected{% endif %}>{{ p }}</option>
+    {% endfor %}
+  </select>
+  {% endif %}
+  <select name="voucher_type" class="form-select" style="max-width:200px;">
+    <option value="">All voucher types</option>
+    {% for vt in voucher_types %}
+      <option value="{{ vt.pk }}" {% if vt.pk|stringformat:"s" == selected_voucher_type %}selected{% endif %}>{{ vt.type_name }}</option>
+    {% endfor %}
+  </select>
+  <input type="text" name="voucher_no" value="{{ voucher_no }}" placeholder="Voucher / reference no">
   <button type="submit" class="btn btn-primary btn-sm">Filter</button>
   <a href="{% url 'billing:general_ledger' %}" class="btn btn-outline-secondary btn-sm">Clear</a>
 </form>

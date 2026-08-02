@@ -122,11 +122,17 @@ Create Invoice </a>
                         View
                     </a>
 
+                    {# Edit only exists for a Draft. A Submitted document is locked
+                       (the update view returns 403 and points at Cancel & Amend), so
+                       offering the button here was a dead end -- the client reported
+                       exactly that. #}
+                    {% if inv.docstatus == 0 %}
                     <a href="{% url 'billing:invoice_update' inv.pk %}"
                        class="btn btn-sm btn-outline-secondary">
                         <i class="fas fa-edit"></i>
                         Edit
                     </a>
+                    {% endif %}
 
                 </td>
 

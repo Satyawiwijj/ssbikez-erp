@@ -26,6 +26,9 @@ class SupplierForm(AccessibleFormMixin, forms.ModelForm):
             'supplier_name', 'supplier_group', 'country', 'contact_person', 'phone', 'gstin', 'gst_category',
             'address_line1', 'address_line2', 'city', 'state', 'pincode', 'place_of_supply',
             'supplier_limit_amount', 'default_currency', 'payment_terms', 'tax_id',
+            'pan_number', 'msme_number', 'bank_name', 'bank_account_name',
+            'bank_account_number', 'bank_ifsc', 'bank_branch', 'credit_days',
+            'website', 'notes',
         ]
         for f in text_fields:
             if f in self.fields:

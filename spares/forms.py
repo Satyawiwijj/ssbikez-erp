@@ -132,8 +132,13 @@ SupplierQuoteTaxFormSet = inlineformset_factory(
 class PurchaseOrderForm(AccessibleFormMixin, forms.ModelForm):
     class Meta:
         model = PurchaseOrder
+        # get_estimation/estimation dropped from the form: the client's
+        # corrections report says Purchase Estimation is not required. The
+        # model fields and their data stay -- removing a column would break
+        # existing rows -- but the workflow is no longer offered on the form.
         exclude = ['po_no', 'created_at', 'updated_at', 'created_by',
-                   'total_quantity', 'total_amount', 'total_taxes', 'grand_total', 'supplier_name']
+                   'total_quantity', 'total_amount', 'total_taxes', 'grand_total', 'supplier_name',
+                   'get_estimation', 'estimation']
         widgets = {
             'date':        forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
             'required_by': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
@@ -146,18 +151,16 @@ class PurchaseOrderForm(AccessibleFormMixin, forms.ModelForm):
             'terms_and_conditions': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
             'is_reverse_charge':    forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'get_customer_order':   forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-            'get_estimation':       forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'customer_order':       forms.Select(attrs={'class': 'form-select'}),
-            'estimation':           forms.Select(attrs={'class': 'form-select'}),
             'load_status':          forms.TextInput(attrs={'class': 'form-control'}),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # customer_order/estimation only make sense when their matching Get-*
-        # checkbox is set -- reference behavior, not enforced at the model layer.
+        # customer_order only makes sense when Get Customer Order is ticked --
+        # reference behavior, not enforced at the model layer. (The estimation
+        # pair was removed from this form; see Meta.exclude.)
         self.fields['customer_order'].required = False
-        self.fields['estimation'].required = False
 
 
 class PurchaseOrderItemForm(AccessibleFormMixin, forms.ModelForm):

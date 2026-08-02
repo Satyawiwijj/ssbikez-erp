@@ -221,6 +221,11 @@
 
                             </a>
 
+                            {# Edit only exists for a Draft. A Submitted document is locked
+                               (the update view returns 403 and points at Cancel & Amend), so
+                               offering the button here was a dead end -- the client reported
+                               exactly that. #}
+                            {% if pkg.docstatus == 0 %}
                             <a href="{% url 'vas:rsa_update' pkg.pk %}"
                                class="btn btn-sm btn-outline-primary">
 
@@ -228,6 +233,7 @@
                                 Edit
 
                             </a>
+                            {% endif %}
 
                         </div>
 

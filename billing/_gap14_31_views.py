@@ -245,6 +245,14 @@ def general_ledger(request):
     from_date = request.GET.get('from_date')
     to_date = request.GET.get('to_date')
     account_filter = request.GET.get('account', '').strip()
+    # Corrections report: "add the required filters to the General Ledger
+    # report". Date and account were already here; a ledger is normally read
+    # per party, per voucher type, or to chase one voucher number, so those
+    # three are what was missing.
+    party_type = request.GET.get('party_type', '').strip()
+    party = request.GET.get('party', '').strip()
+    voucher_type = request.GET.get('voucher_type', '').strip()
+    voucher_no = request.GET.get('voucher_no', '').strip()
 
     if from_date:
         lines = lines.filter(entry__entry_date__gte=from_date)
@@ -252,6 +260,20 @@ def general_ledger(request):
         lines = lines.filter(entry__entry_date__lte=to_date)
     if account_filter:
         lines = lines.filter(account_id=account_filter)
+    if party_type == 'customer' and party:
+        lines = lines.filter(entry__customer_id=party)
+    elif party_type == 'supplier' and party:
+        lines = lines.filter(entry__supplier_id=party)
+    if voucher_type:
+        lines = lines.filter(entry__voucher_type_id=voucher_type)
+    if voucher_no:
+        # Matches whichever identifier the user has to hand: the voucher's own
+        # reference, the bank/cheque reference, or the source document number.
+        lines = lines.filter(
+            Q(entry__reference__icontains=voucher_no)
+            | Q(entry__reference_number__icontains=voucher_no)
+            | Q(entry__reference_docname__icontains=voucher_no)
+        )
 
     accounts = {}
     for line in lines:
@@ -266,8 +288,18 @@ def general_ledger(request):
         a['balance'] = a['debit'] - a['credit']
     accounts_list = sorted(accounts.values(), key=lambda x: x['name'])
 
-    from masters.models import Account
+    from masters.models import Account, Supplier, VoucherTypeMaster
+    from customers.models import Customer
     all_accounts = list(Account.objects.filter(is_active=True).order_by('name'))
+
+    # Only the party list the user is actually filtering by is loaded -- a
+    # dealership has far more customers than suppliers, and sending both lists
+    # into every ledger page load would be the slowest query on the report.
+    parties = []
+    if party_type == 'customer':
+        parties = list(Customer.objects.order_by('full_name')[:500])
+    elif party_type == 'supplier':
+        parties = list(Supplier.objects.order_by('supplier_name')[:500])
 
     return render(request, 'billing/general_ledger.html', {
         'accounts': accounts_list,
@@ -275,6 +307,12 @@ def general_ledger(request):
         'from_date': from_date or '',
         'to_date': to_date or '',
         'selected_account': account_filter,
+        'voucher_types': list(VoucherTypeMaster.objects.order_by('type_name')),
+        'party_type': party_type,
+        'parties': parties,
+        'selected_party': party,
+        'selected_voucher_type': voucher_type,
+        'voucher_no': voucher_no,
     })
 
 
