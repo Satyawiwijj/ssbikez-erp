@@ -1006,3 +1006,25 @@ drawn from a bunk against what was paid to it. Both halves work and neither meet
 **Accepted, scoped.** The fix is a FK from `BunkName` to `Supplier` (or a merge of the two), plus a
 data step for existing bunks. Recorded rather than done because deciding which of the two tables is
 the survivor is a modelling call, not a bug fix.
+
+---
+
+### Used-vehicle stock appears from the invoice, never from the receipt (2026-08-02)
+
+**Reference:** `Used_vehicle_insert` is called from **both** `Used Vehicle Purchase Receipt` and
+`Used Vehicle Purchase Invoice`, so vehicles become available stock at whichever document comes
+first.
+
+**Django:** only the invoice is wired — `on_used_vehicle_purchased` fires on
+`UsedVehiclePurchaseInvoice`. `UsedVehiclePurchaseReceipt` records a purchase order, supplier, target
+warehouse and quantities, and has no signal at all.
+
+**Consequence:** a goods receipt without a following invoice leaves the vehicles invisible to stock —
+physically on the forecourt, absent from the system. Whether that matters depends on whether the
+business ever receipts before invoicing, which is a question about their process, not about the code.
+
+**Pattern, not an isolated case.** This is the third "capability exists, trigger document differs"
+finding: register numbers are seeded from Used Vehicle Master Settings rather than the purchase
+invoice (Phase 3o), and the same is true here. Each is harmless if the wired document is always used
+and silent if it is not. Worth resolving as one question — *which document is the system of record
+for used-vehicle stock arriving?* — rather than three separate patches.
