@@ -866,8 +866,12 @@ then the stock movement and the three gates follow. Sized as a feature; the beha
 submit when a prepaid insurance supplier has less balance than the pending amount, or a postpaid one
 would be pushed past its limit.
 
-**Django:** no supplier credit balance or limit exists. `masters.Supplier` carries identity and
-contact details; nothing tracks a running balance, a prepaid float, or a postpaid ceiling.
+**Django:** *(corrected 2026-08-02 -- the first version of this entry said no limit exists at all,
+which was wrong.)* `masters.Supplier` **does** carry `is_prepaid_supplier` and
+`supplier_limit_amount`, and both are on the supplier form. What is missing is the other half: no
+running balance. Nothing sums what a supplier has been billed against what they have been paid, so
+there is no figure to compare the limit to, and the two fields are captured and never read -- grep
+finds them in the model, the migration and the form, and nowhere else.
 
 **Why:** this is the payables-side twin of the "No payment-collection flow" entry above. Both need
 the same missing thing — a running party balance. Recorded together rather than as two unrelated
@@ -982,3 +986,23 @@ tell a genuinely untouched enquiry from one already booked.
 card stages (`_advance_job_card_status`), plus a decision on which status value each transition
 targets — `masters.EnquiryStatusMaster` is a configurable table, so the target cannot be hardcoded
 without picking a convention. Four behaviour rows point here.
+
+---
+
+### Fuel bunks and suppliers are separate, unlinked tables (2026-08-02)
+
+**Reference:** `Bunk Name.before_save` calls `bunk_supplier_create` / `add_new_supplier` — creating a
+fuel bunk also creates the Supplier record that fuel purchases are billed and paid against.
+
+**Django:** `masters.BunkName` holds a name, a mobile number and an active flag. `masters.Supplier`
+is a separate table. **Nothing joins them.** `accounts.FuelSlip.bunk_name` points at `BunkName`;
+`accounts.FuelSupplierPayment.supplier` points at `Supplier`.
+
+**Consequence, and it is immediate:** Phase 3o gave `FuelSupplierPayment` its ledger posting, so fuel
+payments now discharge a payable — but the fuel slips that created that payable are recorded against
+a bunk, and the payment against a supplier, with no key in common. Nothing can reconcile what was
+drawn from a bunk against what was paid to it. Both halves work and neither meets the other.
+
+**Accepted, scoped.** The fix is a FK from `BunkName` to `Supplier` (or a merge of the two), plus a
+data step for existing bunks. Recorded rather than done because deciding which of the two tables is
+the survivor is a modelling call, not a bug fix.
