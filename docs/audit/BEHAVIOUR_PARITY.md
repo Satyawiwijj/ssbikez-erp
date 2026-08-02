@@ -606,3 +606,39 @@ delivery-note error corrected above, in the same phase, on a hook that had alrea
 They cluster into five families, which is how they should be worked rather than one at a time:
 status propagation (~12), master auto-creation (~12), stock updates (~4), amount recomputation (~6),
 cancel cascades (~3), plus document creation (~4) and the remainder.
+
+## Phase 3p — first pass through the `UNVERIFIED` 49
+
+Nine resolved on evidence, and two of them are gaps of the same class this audit opened with.
+
+| Verdict | Rows | Evidence |
+|---|---|---|
+| `ENFORCED` | 3 | Final Inspection + its used-vehicle twin advance the job card via `post_save`; AMC decrements `VASStockLedger` on submit *and reverses on cancel*, which the reference hook does not do |
+| `DEVIATION` | 6 | outwork spares (2), appointment→enquiry status (4) |
+
+### Outwork spares never leave stock
+
+`Outwork Entry Issue.before_submit` calls `stock_count_update` — parts sent to an external vendor are
+decremented. Django moves **no stock at all** for `OutworkSpareItem` or its used-vehicle twin; the
+only `post_save` on either issue document advances the job card's status. Grep finds those models in
+migrations, forms and admin only.
+
+Parts physically leave the godown and the ledger does not know, so stock on hand overstates by
+everything currently out at outwork. Not fixed here because the return leg matters as much: crediting
+back only what the vendor did not consume is part of the same change, and `OutworkSpareItem` has no
+rack/bin to post against, unlike every other movement in `spares.StockLedger`.
+
+### Appointments do not advance the enquiry
+
+Both booking documents call `*_enquiry_status_update` on `after_save` **and** `before_submit`. No
+signal connects either appointment to its enquiry. The FKs exist and nothing reads them for this.
+
+Enquiries therefore stay open after being actioned — and the open-enquiry list *is* the follow-up
+worklist, so it grows without bound and stops distinguishing an untouched enquiry from a booked one.
+
+### 40 still `UNVERIFIED`
+
+Twelve master-auto-creation hooks, five amount-recomputation, three remaining status, and the tail.
+Still a staging label, still not counted as done. The rate through this first pass — nine rows for
+roughly a dozen targeted greps and file reads — is the honest measure of what the other 40 cost:
+they are individual checks, not a family that can be settled in one judgement.

@@ -937,3 +937,48 @@ and a seed migration, which is a small feature rather than a signal.
 verdicted `ENFORCED` in Phase 2b citing the stock update, and the second method in the same hook was
 not looked at. The verdict was half right and read as complete. Every `ENFORCED` submit-effect whose
 hook calls more than one server method carries that risk; the ones calling a single method do not.
+
+---
+
+### Outwork spares never leave stock (2026-08-02)
+
+**Reference:** `Outwork Entry Issue.before_submit` and its used-vehicle twin call
+`stock_count_update` — parts sent out to an external vendor are decremented from the godown, and the
+message "Stock Count Updated Successfully" confirms it.
+
+**Django:** neither module moves stock for outwork spares. `service.OutworkSpareItem` and
+`used_vehicles.UsedVehicleOutworkSpareItem` appear in no signal and no ledger write; the only
+`post_save` on either issue document advances the job card's status. Grep across the repo finds them
+in migrations, forms and admin only.
+
+**Consequence:** parts physically leave the godown for a vendor and the ledger does not know. Stock
+on hand overstates by everything currently out at outwork, so re-order points fire late and a
+stock-take never reconciles. This is the same class of defect as the Counter Sale gap this audit
+opened with, on a different document.
+
+**Why recorded rather than fixed here:** the return leg matters as much as the issue leg. Decrementing
+on issue without crediting back on `Outwork Entry Return` — for the parts the vendor did not consume
+— would replace an overstatement with an understatement. Both legs plus the cancel reversal are one
+change, and `OutworkSpareItem` has no rack/bin to post against, unlike every other stock movement in
+`spares.StockLedger`. Sized as a feature; both behaviour rows point here.
+
+---
+
+### Appointments do not advance the enquiry (2026-08-02)
+
+**Reference:** `Sales Appoinment Booking` and `Service Appoinment Booking` both call
+`sales_enquiry_status_update` / `service_enquiry_status_update` on `after_save` *and* on
+`before_submit` — booking an appointment moves the originating enquiry out of its open state.
+
+**Django:** no signal or method connects either appointment model to its enquiry's status. The FKs
+exist (`SalesAppointment.enquiry`, `ServiceAppointment.service_enquiry`) and nothing reads them for
+this purpose.
+
+**Consequence:** enquiries stay open after they have been actioned. The open-enquiry list is the
+sales and service follow-up worklist, so it grows without bound and the team loses the ability to
+tell a genuinely untouched enquiry from one already booked.
+
+**Accepted, scoped.** The fix is two `post_save` signals mirroring the pattern already used for job
+card stages (`_advance_job_card_status`), plus a decision on which status value each transition
+targets — `masters.EnquiryStatusMaster` is a configurable table, so the target cannot be hardcoded
+without picking a convention. Four behaviour rows point here.
