@@ -427,6 +427,10 @@ class JournalEntryApprovalGateTests(_TestCase):
         invoice = Invoice.objects.create(
             sales_order=order, invoice_number='JEAUTOSUB-INV-0001', subtotal=_Decimal('50000'),
             final_amount=_Decimal('50000'), invoice_date='2026-08-01',
+            # allow_permission: Phase 3r derived balance_payment, so an unpaid
+            # invoice is refused at submit. This test is about the auto-posting
+            # bypassing the manual-voucher approval gate.
+            allow_permission=True,
         )
         invoice.submit(self.user)
         entry = JournalEntry.objects.get(source_invoice=invoice)
@@ -486,6 +490,11 @@ class InvoiceCancelReversesJournalEntryTests(_TestCase):
             sales_order=order, invoice_number='CANCEL-INV-0001',
             subtotal=_Decimal('50000'), final_amount=_Decimal('50000'),
             invoice_date='2026-08-01',
+            # allow_permission: this fixture is not about the outstanding-balance
+            # gate. Phase 3r derived balance_payment, so an unpaid invoice is now
+            # correctly refused at submit -- the manager override keeps the test
+            # on its own subject.
+            allow_permission=True,
         )
 
     def test_cancel_posts_a_reversing_journal_entry(self):
@@ -1020,6 +1029,11 @@ class BillingDisplayPermissionAuditTests(_TestCase):
         self.invoice = Invoice.objects.create(
             sales_order=order, invoice_number='AUDIT-INV-0001', subtotal=_Decimal('10000'),
             final_amount=_Decimal('10000'), invoice_date='2026-08-01',
+            # allow_permission: this fixture is not about the outstanding-balance
+            # gate. Phase 3r derived balance_payment, so an unpaid invoice is now
+            # correctly refused at submit -- the manager override keeps the test
+            # on its own subject.
+            allow_permission=True,
         )
         Payment.objects.create(
             invoice=self.invoice, amount=_Decimal('5000'),

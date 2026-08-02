@@ -2,6 +2,8 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.db.models.signals import post_save
+from django.dispatch import receiver
 
 from accounts.models import DocStatusMixin
 
@@ -132,6 +134,41 @@ class Invoice(DocStatusMixin, models.Model):
         if self.sales_order_id:
             return self.sales_order.customer
         return None
+
+    def recalculate_balance(self, save=True):
+        """Derive `balance_payment` from the invoice total, the advance and the
+        payments actually received.
+
+        Reference (New Vehicle Sales Order.after_save via `balance_count`): the
+        balance is computed, not typed. Django had the field on the form, in the
+        model, and read by the submit gate -- and nothing computed it anywhere,
+        so `Invoice.submit()`'s outstanding-balance gate passed by default on
+        every invoice where nobody filled it in.
+
+        Only COMPLETED payments count. Money not yet received is not money
+        received, and treating a pending payment as settled is how the gate
+        would have been talked around.
+        """
+        from decimal import Decimal
+        received = Decimal('0')
+        if self.pk:
+            received = sum(
+                (p.amount or Decimal('0')) for p in
+                self.payments.filter(payment_status=Payment.PaymentStatus.COMPLETED)
+            ) or Decimal('0')
+        balance = (self.final_amount or Decimal('0')) - (self.advance_amount or Decimal('0')) - received
+        if self.balance_payment == balance:
+            return balance
+        self.balance_payment = balance
+        if save and self.pk:
+            # update() rather than save() -- this is called FROM save() and from
+            # the Payment signal, and re-entering save() would recurse.
+            Invoice.objects.filter(pk=self.pk).update(balance_payment=balance)
+        return balance
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        self.recalculate_balance()
 
     def clean(self):
         from django.core.exceptions import ValidationError
@@ -1277,3 +1314,12 @@ def reverse_gl_entry(source, reference_doctype, description, entry_date=None, us
         )
     return entry
 
+
+
+@receiver(post_save, sender=Payment)
+def refresh_invoice_balance(sender, instance, **kwargs):
+    """A payment changes what the invoice still owes, so the derived balance has
+    to follow it -- otherwise the submit gate reads a figure that was correct
+    before the customer paid."""
+    if instance.invoice_id:
+        instance.invoice.recalculate_balance()

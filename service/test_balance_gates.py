@@ -72,29 +72,47 @@ class CounterSaleQuantityGateTests(TestCase):
 class NewVehicleInvoiceBalanceGateTests(TestCase):
     """Reference: block submit while balance_payment != 0, unless allow_permission."""
 
-    def _invoice(self, sfx, balance):
-        from billing.models import Invoice
-        return Invoice.objects.create(
+    def _invoice(self, sfx, paid='0'):
+        """Build the invoice by paying it, not by typing a balance.
+
+        Phase 3r made `balance_payment` derived (Invoice.recalculate_balance),
+        so setting it directly no longer means anything -- it is recomputed on
+        save. These fixtures now create the real condition: an invoice for 1000
+        with `paid` actually received against it.
+        """
+        from billing.models import Invoice, Payment
+        from masters.models import ModeOfPayment
+        inv = Invoice.objects.create(
             sales_order=_order(sfx), invoice_number=f'BG-INV-{sfx}',
             subtotal=Decimal('1000'), final_amount=Decimal('1000'),
-            invoice_date=date(2026, 8, 1), balance_payment=Decimal(balance),
+            invoice_date=date(2026, 8, 1),
         )
+        if Decimal(paid):
+            Payment.objects.create(
+                invoice=inv, amount=Decimal(paid), payment_method='cash',
+                pay_mode=ModeOfPayment.objects.create(name=f'BG Mode {sfx}'),
+                payment_status=Payment.PaymentStatus.COMPLETED,
+                payment_date=date(2026, 8, 1),
+            )
+            inv.refresh_from_db()
+        return inv
 
     def test_outstanding_balance_blocks_submit(self):
-        inv = self._invoice('10', '500')
+        inv = self._invoice('10', paid='500')          # 500 of 1000 received
         with self.assertRaises(ValueError) as ctx:
             inv.submit(_user('inv1'))
         self.assertIn('pending', str(ctx.exception).lower())
 
     def test_negative_balance_also_blocks(self):
         # The reference blocks on balance_payment < 0 too -- an over-payment is
-        # just as much an unreconciled invoice as an under-payment.
-        inv = self._invoice('11', '-250')
+        # just as much an unreconciled invoice as an under-payment. Now built
+        # by actually over-paying rather than by typing a negative balance.
+        inv = self._invoice('11', paid='1250')         # 1250 against 1000
         with self.assertRaises(ValueError):
             inv.submit(_user('inv2'))
 
     def test_allow_permission_overrides_the_gate(self):
-        inv = self._invoice('12', '500')
+        inv = self._invoice('12', paid='500')
         inv.allow_permission = True
         inv.save()
         inv.submit(_user('inv3'))
@@ -102,7 +120,7 @@ class NewVehicleInvoiceBalanceGateTests(TestCase):
         self.assertEqual(inv.docstatus, inv.DocStatus.SUBMITTED)
 
     def test_zero_balance_submits_normally(self):
-        inv = self._invoice('13', '0')
+        inv = self._invoice('13', paid='1000')
         inv.submit(_user('inv4'))
         inv.refresh_from_db()
         self.assertEqual(inv.docstatus, inv.DocStatus.SUBMITTED)

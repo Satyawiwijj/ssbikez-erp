@@ -266,6 +266,11 @@ class CustomerAdvanceApplicationTests(TestCase):
         return Invoice.objects.create(
             sales_order=so, invoice_number=f'ADV-{tag}', subtotal=Decimal(total),
             final_amount=Decimal(total), invoice_date=date(2026, 8, 1),
+            # allow_permission: this test is not about the outstanding-balance
+            # gate. Since Phase 3r derived balance_payment, an unpaid invoice
+            # is correctly refused at submit, so the manager override -- the
+            # reference's own escape hatch -- keeps the fixture on subject.
+            allow_permission=True,
         ), cust
 
     def _advance(self, cust, amount, kind='advance', status='pending'):

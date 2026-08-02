@@ -567,7 +567,10 @@ class OrderTotalInvoicedAcrossInvoicesTests(TestCase):
         customer = Customer.objects.create(full_name='Cancelled Invoice Customer', phone='9000000041')
         order = VehicleSalesOrder.objects.create(customer=customer, booking_amount=Decimal('1000'), total_amount=Decimal('50000'))
         user = User.objects.create_superuser(username='cancel_invoiced_admin', email='cancelinvoiced@example.com', password='Test-Pass-123!')
-        inv = Invoice.objects.create(sales_order=order, invoice_number='CANCELLED-INV-0001', subtotal=Decimal('50000'), final_amount=Decimal('50000'), invoice_date='2026-08-01')
+        # allow_permission: Phase 3r derived balance_payment, so an unpaid invoice
+        # is refused at submit. This test is about excluding cancelled invoices from
+        # the order total, not about the balance gate.
+        inv = Invoice.objects.create(sales_order=order, invoice_number='CANCELLED-INV-0001', subtotal=Decimal('50000'), final_amount=Decimal('50000'), invoice_date='2026-08-01', allow_permission=True)
         inv.submit(user)
         inv.cancel(user)
 
