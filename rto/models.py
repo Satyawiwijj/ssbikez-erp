@@ -212,6 +212,17 @@ class RCHandOver(DocStatusMixin, models.Model):
     rc_book_number   = models.CharField(max_length=100, blank=True, help_text="Only meaningful when RC Book Received = Yes")
     created_at       = models.DateTimeField(auto_now_add=True)
 
+    def clean(self):
+        # Reference (RC Hand Over.before_save): "RC Book Received Yes and RC Book
+        # Number Need Before Save the Form" -- a handover recorded as received
+        # with no book number is an untraceable record. NOC is the same shape.
+        from django.core.exceptions import ValidationError
+        errors = {}
+        if self.rc_book_received == 'yes' and not self.rc_book_number:
+            errors['rc_book_number'] = 'RC book number is required when the RC book is received.'
+        if errors:
+            raise ValidationError(errors)
+
     def __str__(self):
         return f"RCH-{self.pk} | {self.sales_order}"
 

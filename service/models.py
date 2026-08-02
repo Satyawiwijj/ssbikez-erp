@@ -7,6 +7,7 @@ from django.db import models, transaction
 from django.db.models import Sum
 
 from accounts.models import DocStatusMixin
+from accounts.validators import validate_phone_number
 
 logger = logging.getLogger(__name__)
 
@@ -128,8 +129,8 @@ class ServiceAppointment(models.Model):
         default=Status.SCHEDULED
     )
     # ERP-matched fields
-    phone_no                = models.CharField(max_length=20, blank=True, default='')
-    whatsapp_no             = models.CharField(max_length=20, blank=True, default='')
+    phone_no                = models.CharField(max_length=20, blank=True, default='', validators=[validate_phone_number],)
+    whatsapp_no             = models.CharField(max_length=20, blank=True, default='', validators=[validate_phone_number],)
     chassis_no              = models.CharField(max_length=50, blank=True, default='', verbose_name='Chassis No')
     vehicle_name            = models.CharField(max_length=200, blank=True, default='')
     is_cancelled_postponed  = models.BooleanField(default=False, verbose_name='Appointment Cancel/Postponed')
@@ -913,6 +914,17 @@ class InsuranceClaim(DocStatusMixin, models.Model):
 
     class Meta:
         ordering = ['-created_at']
+
+    def clean(self):
+        # Reference (Insurance Claim.before_save): "Please Check Check Box Ins
+        # Amount Credit to SS or Ins Amount Credit to Customer". The settlement
+        # has to go somewhere, and to exactly one place.
+        from django.core.exceptions import ValidationError
+        if self.credit_to_dealership == self.credit_to_customer:
+            raise ValidationError(
+                'Check exactly one of "Ins Amount Credit to SS" or '
+                '"Ins Amount Credit to Customer".'
+            )
 
     def submit(self, user):
         # Reference (Insurance Claim.before_submit): a claim cannot be submitted

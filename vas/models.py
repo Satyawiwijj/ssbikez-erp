@@ -86,6 +86,12 @@ class RSAType(models.Model):
     is_active  = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    def clean(self):
+        # Reference (RSA Types.before_save): RSA Amount should be greater than 0.
+        from django.core.exceptions import ValidationError
+        if not self.rsa_amount or self.rsa_amount <= 0:
+            raise ValidationError({'rsa_amount': 'RSA amount should be greater than 0.'})
+
     def __str__(self):
         return f"{self.code} — {self.name}"
 
@@ -206,6 +212,17 @@ class AMCPackage(DocStatusMixin, models.Model):
                 name='unique_active_amc_per_sales_order',
             ),
         ]
+
+    def clean(self):
+        # Reference (AMC.validate): "Please Check AMC Type" then "Please Check
+        # Only One AMC Type.. (SS Bikes or Yamaha)". Two independent booleans
+        # that the reference treats as one exclusive choice -- kept as two
+        # fields to match its shape, with the exclusivity enforced here.
+        from django.core.exceptions import ValidationError
+        if self.ss_bikes == self.yamaha:
+            raise ValidationError(
+                'Please check exactly one AMC type -- SS Bikes or Yamaha, not both or neither.'
+            )
 
     def __str__(self):
         return f"AMC-{self.pk} | {self.customer_vehicle} — {self.amc_type}"

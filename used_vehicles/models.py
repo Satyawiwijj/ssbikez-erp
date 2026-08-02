@@ -952,6 +952,15 @@ class UsedVehicleRCHandOver(DocStatusMixin, models.Model):
     vehicle_received  = models.CharField(max_length=5, choices=YES_NO_CHOICES, blank=True)
     to_received       = models.CharField(max_length=5, choices=YES_NO_CHOICES, blank=True, verbose_name='T.O. Received')
 
+    def clean(self):
+        # Reference (Used Vehicle RC Hand Over.before_save): identical rule to
+        # rto.RCHandOver.clean -- received means a book number must be recorded.
+        from django.core.exceptions import ValidationError
+        if self.rc_book_received == 'yes' and not self.rc_number:
+            raise ValidationError(
+                {'rc_number': 'RC book number is required when the RC book is received.'}
+            )
+
     def __str__(self):
         return f"RC Hand Over for {self.sale}"
 

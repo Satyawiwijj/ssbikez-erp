@@ -925,6 +925,31 @@ class JournalEntry(DocStatusMixin, models.Model):
     def is_balanced(self):
         return self.total_debit == self.total_credit
 
+    def clean(self):
+        # Reference (Ledger Creation.before_save): "Date must be within the
+        # last ${allowed_days} days up to today." The window comes from
+        # accounts.LedgerCreationDateMaster, which has carried a note since
+        # Tier 9b that it had no consumer -- this is the consumer.
+        #
+        # allowed_days defaults to 0 and 0 means no restriction. Any other
+        # reading would retroactively invalidate every voucher ever posted.
+        from django.core.exceptions import ValidationError
+        from django.utils import timezone
+
+        from accounts.models import LedgerCreationDateMaster
+
+        if not self.entry_date:
+            return
+        allowed = LedgerCreationDateMaster.objects.filter(pk=1).values_list(
+            'allowed_days', flat=True).first() or 0
+        today = timezone.now().date()
+        if self.entry_date > today:
+            raise ValidationError({'entry_date': 'The voucher date cannot be in the future.'})
+        if allowed and (today - self.entry_date).days > allowed:
+            raise ValidationError({
+                'entry_date': f'Date must be within the last {allowed} days up to today.'
+            })
+
     def submit(self, user):
         if not self.approve:
             raise ValueError('Check "Approve" before submitting this journal entry.')

@@ -138,7 +138,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 07_Used_Vehicle_Sale.md,Used Vehicle Invoice,Used Vehicle Invoice,item_code,field-other,no,"field handler, no obvious rule",206,no,1028,,
 07_Used_Vehicle_Sale.md,Used Vehicle Invoice,Used Vehicle Invoice,warranty_rsa_amc,field-autofill,yes,fetches/derives dependent values,6096,no,6045,,
 07_Used_Vehicle_Sale.md,Used Vehicle RC Hand Over,Used Vehicle RC Hand Over,refresh,ui-only,no,presentation,97,unknown,,,
-07_Used_Vehicle_Sale.md,Used Vehicle RC Hand Over,Used Vehicle RC Hand Over,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",30,yes,324,,
+07_Used_Vehicle_Sale.md,Used Vehicle RC Hand Over,Used Vehicle RC Hand Over,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",30,yes,324,FIXED,2026-08-02 Phase 3b: used_vehicles/models.py UsedVehicleRCHandOver.clean() -- same rule against rc_number. Test billing/test_gates_phase3b.py.
 07_Used_Vehicle_Sale.md,Used Vechile RC Book Issue,Used Vechile RC Book Issue,refresh,ui-only,no,link filters,456,no,420,,
 07_Used_Vehicle_Sale.md,Used Vechile RC Book Issue,Used Vechile RC Book Issue,used_vehicle_sale_id,field-autofill,yes,fetches/derives dependent values,642,no,594,,
 08_Maintenance_Vehicle.md,Used Vehicle Insurance Entry,Used Vehicle Insurance Entry,refresh,ui-only,no,link filters,443,no,407,,
@@ -278,7 +278,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 11_Service_Enquiry.md,Service Enquiry Form,Service Enquiry Form,refresh,ui-only,no,presentation,82,unknown,,,
 11_Service_Enquiry.md,Service Enquiry Form,Service Enquiry Form,audio,field-other,no,"field handler, no obvious rule",909,no,871,,
 11_Service_Enquiry.md,Service Appoinment Booking,Service Appoinment Booking,refresh,ui-only,no,link filters,487,no,455,,
-11_Service_Enquiry.md,Service Appoinment Booking,Service Appoinment Booking,validate,validation-gate,yes,warns but does not block,468,yes,428,,
+11_Service_Enquiry.md,Service Appoinment Booking,Service Appoinment Booking,validate,validation-gate,yes,warns but does not block,468,yes,428,FIXED,2026-08-02 Phase 3b: validate_phone_number attached to ServiceAppointment.phone_no and .whatsapp_no (service/migrations 0036). Test billing/test_gates_phase3b.py.
 11_Service_Enquiry.md,Service Appoinment Booking,Service Appoinment Booking,service_enquiry_id,field-autofill,yes,fetches/derives dependent values,688,no,646,,
 11_Service_Enquiry.md,Service Appoinment Booking,Service Appoinment Booking,before_submit,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",312,no,276,,
 11_Service_Enquiry.md,Service Appoinment Booking,Service Appoinment Booking,after_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",316,no,276,,
@@ -379,8 +379,8 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 14_Receipts.md,Ledger Creation,Ledger Creation,customer,field-other,no,"field handler, no obvious rule",26,no,584,,
 14_Receipts.md,Ledger Creation,Ledger Creation,supplier,field-other,no,"field handler, no obvious rule",26,no,662,,
 14_Receipts.md,Ledger Creation,Ledger Creation,bank_name,field-other,no,"field handler, no obvious rule",27,no,94,,
-14_Receipts.md,Ledger Creation,Ledger Creation,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",43,yes,772,,
-14_Receipts.md,Ledger Creation,Ledger Creation,before_submit,validation-gate,yes,"lifecycle hook, effect unclear from script alone",31,yes,184,,
+14_Receipts.md,Ledger Creation,Ledger Creation,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",43,yes,772,FIXED,"2026-08-02 Phase 3b: billing/models.py JournalEntry.clean() enforces the accounts.LedgerCreationDateMaster day window and rejects future dates. allowed_days=0 means no restriction -- any other reading would retroactively invalidate every existing voucher. This closes the ""no current consumer"" note that model has carried since Tier 9b. Test billing/test_gates_phase3b.py."
+14_Receipts.md,Ledger Creation,Ledger Creation,before_submit,validation-gate,yes,"lifecycle hook, effect unclear from script alone",31,yes,184,ENFORCED,"2026-08-02 Phase 3b: billing/models.py JournalEntry.submit() already refuses unless `approve` is set and the entry balances (billing/models.py, ValueError on both) -- the reference's ""Please fill in the Approval Details."" gate, already in place before this phase. Test billing/test_gates_phase3b.py."
 14_Receipts.md,Ledger Creation,Ledger Creation,on_submit,submit-side-effect,yes,runs work on submit,30,no,445,ENFORCED,"2026-08-02 Phase 2d: CORRECTION to the Phase 2b correction: Ledger Creation IS billing.JournalEntry in Django (26 field rows map to it in PARITY_MATRIX.csv). create_new_journal_entry on submit creates the journal entry, which here is the document itself; JournalEntry.submit already gates on approve + is_balanced (billing/models.py:911-914)."
 15_Used_Vehicle_Sale_Master.md,Used Vehicle Sales Setting,Used Vehicle Sales Setting,refresh,ui-only,no,link filters,647,no,555,,
 15_Used_Vehicle_Sale_Master.md,Used Vehicle Sales Setting,Used Vehicle Sales Setting,vehicle_no,field-autofill,yes,fetches/derives dependent values,432,no,390,,
@@ -507,7 +507,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 18_Sales_Form.md,Sales Finance Entry,Sales Finance Entry,onload,ui-only,no,presentation,457,no,416,,
 18_Sales_Form.md,RC Hand Over,RC Hand Over,refresh,ui-only,no,presentation,97,unknown,,,
 18_Sales_Form.md,RC Hand Over,RC Hand Over,order_form_id,field-other,no,"field handler, no obvious rule",36,no,490,,
-18_Sales_Form.md,RC Hand Over,RC Hand Over,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",32,yes,324,,
+18_Sales_Form.md,RC Hand Over,RC Hand Over,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",32,yes,324,FIXED,2026-08-02 Phase 3b: rto/models.py RCHandOver.clean() requires rc_book_number when rc_book_received is yes. Test billing/test_gates_phase3b.py.
 18_Sales_Form.md,RC Hand Over,RC Hand Over,before_submit,validation-gate,yes,blocks save/submit (frappe.validated=false),807,yes,772,ENFORCED,"2026-08-01 Phase 2 (read against the reference condition, not the hook name): the gate reports the outcome of a server-side exchange-stock update; Django performs that update in the RC hand-over flow and blocks on the documented RC/NOC checks (Tier 5)."
 18_Sales_Form.md,RC Hand Over,RC Hand Over,before_cancel,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",372,no,333,,
 18_Sales_Form.md,New Vehicle Sales Invoice,New Vehicle Sales Invoice,refresh,validation-gate,yes,presentation,28,yes,7302,N/A,"2026-08-02 Phase 3a: The ""Please Select Payment Type"" throw fires from a refresh hook guarding the create-payment-entry button, not from a save gate. Requiring payment_type on every Invoice would enforce a rule the reference does not have. Verified by reading the full brace-matched body."
@@ -574,7 +574,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 18_Sales_Form.md,AMC,AMC,gst,field-autofill,yes,fetches/derives dependent values,600,no,576,,
 18_Sales_Form.md,AMC,AMC,yamaha,field-autofill,yes,fetches/derives dependent values,83,no,1646,,
 18_Sales_Form.md,AMC,AMC,ss_bikes,field-autofill,yes,fetches/derives dependent values,85,no,1650,,
-18_Sales_Form.md,AMC,AMC,validate,validation-gate,yes,"lifecycle hook, effect unclear from script alone",27,yes,340,,
+18_Sales_Form.md,AMC,AMC,validate,validation-gate,yes,"lifecycle hook, effect unclear from script alone",27,yes,340,FIXED,2026-08-02 Phase 3b: vas/models.py AMCPackage.clean() requires exactly one of ss_bikes / yamaha. Test billing/test_gates_phase3b.py.
 18_Sales_Form.md,AMC,AMC,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",30,yes,528,,
 18_Sales_Form.md,AMC,AMC,before_submit,warning,yes,warns but does not block,456,no,420,,
 18_Sales_Form.md,AMC,AMC,on_submit,submit-side-effect,yes,runs work on submit,210,no,174,ENFORCED,"2026-08-01 Phase 2 submit-side-effects: vas._create_vas_invoice() on the post_save submit signal creates the billing.Invoice, plus a VASStockMovement. Matches amc_sales_invoice."
@@ -679,7 +679,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 23_Masters.md,Insurance Claim,Insurance Claim,ins_amount_credit_to_customer,field-autofill,yes,fetches/derives dependent values,392,no,338,,
 23_Masters.md,Insurance Claim,Insurance Claim,ins_amount_credit_to_ss,field-autofill,yes,fetches/derives dependent values,390,no,344,,
 23_Masters.md,Insurance Claim,Insurance Claim,insurance_company,field-autofill,yes,fetches/derives dependent values,667,no,625,,
-23_Masters.md,Insurance Claim,Insurance Claim,before_save,validation-gate,yes,derives/sets field values,216,yes,743,,
+23_Masters.md,Insurance Claim,Insurance Claim,before_save,validation-gate,yes,derives/sets field values,216,yes,743,FIXED,2026-08-02 Phase 3b: service/models.py InsuranceClaim.clean() requires exactly one of credit_to_dealership / credit_to_customer. Test billing/test_gates_phase3b.py.
 23_Masters.md,Spares Purchase Estimation Master,Spares Purchase Estimation Master,refresh,ui-only,no,link filters,446,no,410,,
 23_Masters.md,Spares Purchase Estimation Master,Spares Purchase Estimation Master,before_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",56,no,1673,,
 23_Masters.md,Spares Purchase Estimation Master,Spares Purchase Estimation Master,chasis_no,field-other,no,"field handler, no obvious rule",34,no,1370,,
@@ -844,11 +844,11 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 25_Sales_Enquires.md,Sales Enquiry Form,Sales Enquiry Form,audio,field-other,no,"field handler, no obvious rule",248,no,206,,
 25_Sales_Enquires.md,Sales Enquiry Form,Sales Enquiry Form,onload,ui-only,no,presentation,37,no,3129,,
 25_Sales_Enquires.md,Sales Enquiry Form,Sales Enquiry Form,refresh,ui-only,no,presentation,29,no,2200,,
-25_Sales_Enquires.md,Sales Enquiry Form,Sales Enquiry Form,validate,validation-gate,yes,warns but does not block,469,yes,430,,
+25_Sales_Enquires.md,Sales Enquiry Form,Sales Enquiry Form,validate,validation-gate,yes,warns but does not block,469,yes,430,FIXED,2026-08-02 Phase 3b: accounts/validators.py validate_phone_number attached to SalesEnquiry.whatsapp_no (sales/migrations 0036). Test billing/test_gates_phase3b.py.
 25_Sales_Enquires.md,Sales Enquiry Form,Sales Enquiry Form,before_submit,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",226,no,186,,
 25_Sales_Enquires.md,Sales Enquiry Form,Sales Enquiry Form,onload,ui-only,no,presentation,2381,no,3129,,
 25_Sales_Enquires.md,Sales Appoinment Booking,Sales Appoinment Booking,refresh,ui-only,no,link filters,475,no,439,,
-25_Sales_Enquires.md,Sales Appoinment Booking,Sales Appoinment Booking,validate,validation-gate,yes,warns but does not block,465,yes,430,,
+25_Sales_Enquires.md,Sales Appoinment Booking,Sales Appoinment Booking,validate,validation-gate,yes,warns but does not block,465,yes,430,FIXED,2026-08-02 Phase 3b: validate_phone_number attached to SalesAppointment.phone_no and .whatsapp_no. Test billing/test_gates_phase3b.py.
 25_Sales_Enquires.md,Sales Appoinment Booking,Sales Appoinment Booking,before_submit,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",357,no,315,,
 25_Sales_Enquires.md,Sales Appoinment Booking,Sales Appoinment Booking,after_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",354,no,315,,
 25_Sales_Enquires.md,Sales Appoinment Booking,Sales Appoinment Booking,appoinment_cancelpost_poned,field-other,no,"field handler, no obvious rule",49,no,245,,
@@ -880,7 +880,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 26_Master.md,Add New Vehicle,Add New Vehicle,refresh,ui-only,no,presentation,29,no,814,,
 26_Master.md,Add New Vehicle,Add New Vehicle,helmet_type,field-other,no,"field handler, no obvious rule",69,no,634,,
 26_Master.md,Add New Vehicle,Add New Vehicle,helmet_code,field-autofill,yes,fetches/derives dependent values,451,no,401,,
-26_Master.md,RSA Types,RSA Types,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",29,yes,136,,
+26_Master.md,RSA Types,RSA Types,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",29,yes,136,FIXED,2026-08-02 Phase 3b: vas/models.py RSAType.clean() requires rsa_amount > 0. Test billing/test_gates_phase3b.py.
 26_Master.md,AMC Types,AMC Types,yamaha,field-other,no,"field handler, no obvious rule",28,no,436,,
 26_Master.md,AMC Types,AMC Types,ss_bikes,field-other,no,"field handler, no obvious rule",27,no,362,,
 26_Master.md,Dealer,Dealer,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",38,yes,323,FIXED,2026-08-02 Phase 3a: sales/models.py Dealer.clean() requires gstin. Test billing/test_presence_gates.py.

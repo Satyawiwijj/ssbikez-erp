@@ -7,6 +7,7 @@ from django.db.models.signals import post_save
 from django.dispatch import receiver
 
 from accounts.models import DocStatusMixin
+from accounts.validators import validate_phone_number
 
 logger = logging.getLogger(__name__)
 
@@ -126,7 +127,7 @@ class SalesEnquiry(models.Model):
         default=Status.OPEN,
         db_index=True,
     )
-    whatsapp_no           = models.CharField(max_length=20, blank=True, default='', verbose_name='WhatsApp No')
+    whatsapp_no           = models.CharField(max_length=20, blank=True, default='', verbose_name='WhatsApp No', validators=[validate_phone_number],)
     email                 = models.EmailField(blank=True, default='', verbose_name='Email')
     purpose               = models.CharField(max_length=100, blank=True, default='', verbose_name='Purpose')
     expected_purchase_date = models.DateField(null=True, blank=True, verbose_name='Expected Purchase Date')
@@ -314,9 +315,9 @@ class SalesAppointment(DocStatusMixin, models.Model):
     vehicle_code            = models.CharField(max_length=50, blank=True, default='', verbose_name='Vehicle Code')
     vehicle_name            = models.CharField(max_length=200, blank=True, default='')
     gender                  = models.CharField(max_length=20, blank=True, default='')
-    phone_no                = models.CharField(max_length=20, blank=True, default='')
+    phone_no                = models.CharField(max_length=20, blank=True, default='', validators=[validate_phone_number],)
     address                 = models.TextField(blank=True, default='')
-    whatsapp_no             = models.CharField(max_length=20, blank=True, default='')
+    whatsapp_no             = models.CharField(max_length=20, blank=True, default='', validators=[validate_phone_number],)
     is_cancelled_postponed  = models.BooleanField(default=False, verbose_name='Appointment Cancel/Postponed')
     cancel_reason           = models.TextField(blank=True, default='', verbose_name='Cancellation / Postpone Reason')
     created_at              = models.DateTimeField(auto_now_add=True)
@@ -356,7 +357,7 @@ class SalesFeedback(DocStatusMixin, models.Model):
     feed_back_date     = models.DateField(blank=True, null=True, verbose_name='Feedback Date')
     # ERP-matched fields
     vehicle_name       = models.CharField(max_length=200, blank=True, default='', verbose_name='Vehicle Code')
-    phone_no           = models.CharField(max_length=20, blank=True, default='')
+    phone_no           = models.CharField(max_length=20, blank=True, default='', validators=[validate_phone_number],)
     created_by         = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
