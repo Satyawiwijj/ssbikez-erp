@@ -1020,6 +1020,13 @@ class DiscountPriceMaster(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+        constraints = [
+            # Reference (Discount Price Master.generate_discount): "Already
+            # Exist". One row per percentage -- otherwise the lookup that reads
+            # a discount back has to pick arbitrarily between duplicates.
+            models.UniqueConstraint(fields=['percentage'],
+                                    name='unique_discount_percentage'),
+        ]
 
 
 class DiscountItemPrice(models.Model):

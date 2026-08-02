@@ -532,6 +532,13 @@ class VehicleSalesOrder(DocStatusMixin, models.Model):
             errors['delivery_date'] = 'Please select the delivery date.'
         if self.special_helmet and not self.helmet_name:
             errors['helmet_name'] = 'Please select the helmet type for a special helmet.'
+        # Reference (New Vehicle Sales Order.before_save): an exchange with no
+        # amount is a trade-in the customer gets nothing for, and every order
+        # carries a number plate, so a zero there is an unfilled field.
+        if self.has_vehicle_exchange and (self.exchange_amount or 0) <= 0:
+            errors['exchange_amount'] = 'Exchange amount needs to be greater than zero.'
+        if (self.number_plate_amount or 0) <= 0:
+            errors['number_plate_amount'] = 'Number plate amount needs to be greater than zero.'
         if errors:
             raise ValidationError(errors)
 
@@ -1387,7 +1394,42 @@ class SalesOrderAdvancePayment(models.Model):
     date             = models.DateField()
     amount           = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
     to_account       = models.CharField(max_length=200, blank=True)
+    # Reference (New Vehicle Sales Order.before_save) -- 2026-08-02 Phase 3l.
+    # A draft or card payment is not settled at the counter: without the
+    # reference number and date there is nothing to reconcile the bank
+    # statement against, and without the swipe charge the card fee is
+    # absorbed silently.
+    ref_no           = models.CharField(max_length=100, blank=True, verbose_name='Ref No')
+    ref_date         = models.DateField(null=True, blank=True, verbose_name='Ref Date')
+    swipe_charges    = models.DecimalField(
+        max_digits=10, decimal_places=2, default=0, blank=True)
     created_at       = models.DateTimeField(auto_now_add=True)
+
+    def clean(self):
+        # Reference (New Vehicle Sales Order.before_save): a Bank Draft tender
+        # needs its draft type and bank reference, and a card draft type needs
+        # the swipe charge recorded. The reference matches the draft type
+        # loosely (lowercased, whitespace stripped, "credit" as a substring),
+        # so "Credit Card" and "creditcard" both trip it; matched the same way
+        # here rather than against a fixed list the data does not enforce.
+        from django.core.exceptions import ValidationError
+        if (self.mode_of_payment or '').strip().lower() != 'bank draft':
+            return
+        errors = {}
+        if not self.draft_type:
+            errors['draft_type'] = 'A Bank Draft payment needs a draft type.'
+        else:
+            normalised = self.draft_type.replace(' ', '').lower()
+            if ('credit' in normalised or 'debit' in normalised) and not self.swipe_charges:
+                errors['swipe_charges'] = (
+                    'A card draft type needs the swipe charges recorded.'
+                )
+        if not self.ref_no:
+            errors['ref_no'] = 'A Bank Draft payment needs a reference number.'
+        if not self.ref_date:
+            errors['ref_date'] = 'A Bank Draft payment needs a reference date.'
+        if errors:
+            raise ValidationError(errors)
 
     class Meta:
         ordering = ['-date']
