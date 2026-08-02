@@ -1932,6 +1932,49 @@ class JobCardUpdateApproval(DocStatusMixin, models.Model):
     pincode          = models.CharField(max_length=10, blank=True)
     created_at       = models.DateTimeField(auto_now_add=True)
 
+    def submit(self, user):
+        """Reference (Job Card Updated Approve Form.before_submit via
+        `permission_approve_jobcard`): approving the change applies it.
+
+        Phase 3k gated the request on the job card and Phase 3m added the
+        collision check, but nothing ever wrote the new details onto the
+        customer -- the approval was a dead record. The same collision check
+        runs here too: an approval sitting in draft while another customer
+        takes that number must not go through on submit.
+        """
+        from customers.models import Customer
+
+        customer = self.job_card.customer_vehicle.customer if self.job_card_id else None
+        if customer is None:
+            super().submit(user)
+            return
+
+        if self.new_phone_number:
+            clash = Customer.objects.filter(phone=self.new_phone_number).exclude(
+                pk=customer.pk).exists()
+            if clash:
+                raise ValueError(
+                    'That phone number already belongs to another customer.'
+                )
+
+        super().submit(user)
+
+        fields = []
+        if self.new_phone_number:
+            customer.phone = self.new_phone_number
+            fields.append('phone')
+        # The reference keeps address as separate lines; customers.Customer has
+        # one address field, so the approved lines are joined rather than
+        # dropped. Blank parts are skipped so an approval that only changes the
+        # pincode does not blank the street.
+        parts = [p for p in (self.address_line_1, self.address_line_2, self.city,
+                             self.state, self.pincode) if p]
+        if parts:
+            customer.address = ', '.join(parts)
+            fields.append('address')
+        if fields:
+            customer.save(update_fields=fields)
+
     def __str__(self):
         return f"JCUPD-{self.pk} | JC-{self.job_card_id}"
 

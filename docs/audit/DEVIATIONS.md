@@ -1028,3 +1028,30 @@ finding: register numbers are seeded from Used Vehicle Master Settings rather th
 invoice (Phase 3o), and the same is true here. Each is harmless if the wired document is always used
 and silent if it is not. Worth resolving as one question — *which document is the system of record
 for used-vehicle stock arriving?* — rather than three separate patches.
+
+---
+
+### Supplier Quote does not become a Purchase Order; enquiries get no feedback form (2026-08-02)
+
+Two document-creation effects with no Django equivalent, recorded together because they are the same
+kind of absence — a downstream document the reference raises automatically and Django never raises at
+all.
+
+**`Supplier Quote.before_submit` → `quote_to_purchase_order`.** Accepting a supplier's quote turns it
+into a Spares Purchase Order. Django has both `spares.SupplierQuote` and `spares.PurchaseOrder`, and
+nothing converts one into the other — `PurchaseOrder.objects.create` appears in no non-test code.
+Quoting and ordering are separate manual acts, so the quantities and prices agreed on the quote are
+re-keyed onto the order, or diverge from it.
+
+**`Sales Enquiry Form.before_submit` → `feedback_form_create`.** Submitting an enquiry raises the
+feedback form the follow-up call is recorded against. `sales.SalesFeedback` is only ever created by
+hand.
+
+**Why these matter together:** with the Phase 3p finding that appointments do not advance the
+enquiry, and the Phase 3m finding that service and delivery feedback have no answer rows, the whole
+sales-and-service follow-up loop is unwired end to end — enquiries are not closed by booking, no
+feedback form is raised, and two of the three feedback documents cannot record an answer. Each looked
+like a small gap on its own.
+
+**Accepted, scoped as one piece of work** rather than four, because the value only appears when the
+loop closes.
