@@ -448,6 +448,28 @@ class FuelSupplierPayment(DocStatusMixin, models.Model):
         if errors:
             raise ValidationError(errors)
 
+    def submit(self, user):
+        super().submit(user)
+        self.post_journal_entry(user)
+
+    def post_journal_entry(self, user=None):
+        """Reference (Fuel Supplier Payment.before_submit via fuel_payment_entry):
+        settling a batch of fuel vouchers with the bunk.
+
+        Dr Accounts Payable / Cr Cash|Bank -- the same shape as
+        billing.SupplierPayment, one step further down the chain. Django
+        recorded the payment and posted nothing, so fuel purchases accumulated
+        as a payable that was never discharged.
+        """
+        from billing.models import post_gl_entry
+        cash_or_bank = 'Bank' if self.payment_type == self.PaymentType.BANK else 'Cash'
+        return post_gl_entry(
+            self, 'accounts.FuelSupplierPayment', 'Accounts Payable', cash_or_bank,
+            self.total_amount,
+            f'Auto-posted on submit: fuel supplier payment {self.pk} ({self.supplier})',
+            entry_date=self.payment_date, user=user,
+        )
+
     def __str__(self):
         return f"FSP-{self.pk} | {self.supplier} — Rs.{self.total_amount}"
 

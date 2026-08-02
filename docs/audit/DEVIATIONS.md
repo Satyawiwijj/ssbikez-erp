@@ -910,3 +910,30 @@ not itself carry GST; Django's does. The GSTIN check is subsumed (the invoice sn
 `customer_gstin`), and the filing-window check has no operation to attach to, because there is no
 retroactive generate step. The one genuinely absent capability is *re-issuing* a GST bill after the
 fact, which Django has no equivalent of by design.
+
+---
+
+### Delivery does not seed the first-service follow-up list (2026-08-02)
+
+**Reference:** `New Vehicle Delivery Note.on_submit` calls two methods —
+`delivery_based_stock_update` **and** `service_enquiry_list_insert`, which creates a Service Enquiry
+for the vehicle just handed over so it enters the first-service follow-up list.
+
+**Django:** the stock half is covered. The service-enquiry half does not exist — the only place
+`service.ServiceEnquiry` is created anywhere in the codebase is a CSV bulk-import view
+(`service/_gap14_31_views.py:110`). Nothing links a delivery to a service enquiry.
+
+**Consequence:** the service department never learns a vehicle was delivered. First-service follow-up
+is whatever someone remembers to type in, and the enquiry-to-appointment-to-job-card funnel starts
+empty for every new vehicle sold.
+
+**Why recorded rather than fixed here:** `ServiceEnquiry` requires `created_by` and `status_master`,
+and `status_master` is a FK to a master table with no guaranteed default row. A `post_save` signal
+that creates one would crash delivery submission on any install where that master is unseeded —
+turning a missing follow-up into a blocked sale. Closing it properly needs a decided default status
+and a seed migration, which is a small feature rather than a signal.
+
+**How this was found, and what it says about the rest:** the `on_submit` row for this doctype was
+verdicted `ENFORCED` in Phase 2b citing the stock update, and the second method in the same hook was
+not looked at. The verdict was half right and read as complete. Every `ENFORCED` submit-effect whose
+hook calls more than one server method carries that risk; the ones calling a single method do not.

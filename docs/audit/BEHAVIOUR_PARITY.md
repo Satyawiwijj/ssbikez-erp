@@ -561,3 +561,48 @@ client-side round-trip; DB constraints where the reference does a client check).
 The 16 deviations cluster into four missing capabilities, not sixteen missing rules: party balances,
 fitting-to-stock links, multi-party plate issue, and structured feedback answers. That is a more
 useful shape for planning than a list of sixteen unenforced validations.
+
+## Phase 3o — the lifecycle rules, and a correction that changes how to read the ENFORCED column
+
+### One real accounting gap, closed
+
+`Fuel Supplier Payment.before_submit` calls `fuel_payment_entry` to settle a batch of fuel vouchers
+with the bunk. Django recorded the payment and posted nothing, so fuel purchases accumulated as a
+payable that was never discharged. `FuelSupplierPayment.submit()` now posts Dr Accounts Payable /
+Cr Cash|Bank — the same shape as `billing.SupplierPayment`, one step further down the chain.
+
+### The correction: `ENFORCED` did not mean what it looked like
+
+`New Vehicle Delivery Note.on_submit` was verdicted `ENFORCED` in Phase 2b, citing
+`delivery_based_stock_update`. **The hook calls two methods and the second was never looked at.**
+`service_enquiry_list_insert` seeds the first-service follow-up list, and Django creates
+`service.ServiceEnquiry` in exactly one place: a CSV bulk-import view. Nothing links a delivery to a
+service enquiry, so the service department never learns a vehicle was delivered.
+
+Reclassified to `DEVIATION`. Then the obvious follow-up: **how many other `ENFORCED` submit-effects
+call more than one method?** Two. Both checked immediately:
+
+- `New Vehicle Sales Order` — evidence already named both methods. Holds.
+- `Used Vehicle Purchase Invoice` — `create_new_all_chasis_no_entry` seeds `UsedVehicleRegisterNo`
+  rows. Django does create them, but from Used Vehicle Master Settings rather than from the purchase
+  invoice. Capability present, trigger document differs; evidence corrected to say so.
+
+That exposure is now closed: every `ENFORCED` submit-effect either calls one method, or has had all
+its methods checked.
+
+### The 66 lifecycle rules: 17 verdicted, 49 marked `UNVERIFIED`
+
+| | Count |
+|---|---|
+| `N/A` — no server call; recomputes totals or toggles display client-side | 17 |
+| `UNVERIFIED` — cross-document effect, Django equivalent not individually checked | 49 |
+| `UNMAPPED` — Euler | 19 |
+
+**`UNVERIFIED` is a staging label, not a verdict, and it does not count toward done.** These 49 call
+53 distinct server methods that propagate status, create master rows, cascade cancels and recompute
+amounts across documents. Declaring them `ENFORCED` in bulk is precisely the move that produced the
+delivery-note error corrected above, in the same phase, on a hook that had already been signed off.
+
+They cluster into five families, which is how they should be worked rather than one at a time:
+status propagation (~12), master auto-creation (~12), stock updates (~4), amount recomputation (~6),
+cancel cascades (~3), plus document creation (~4) and the remainder.
