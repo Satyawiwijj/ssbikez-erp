@@ -642,3 +642,41 @@ Twelve master-auto-creation hooks, five amount-recomputation, three remaining st
 Still a staging label, still not counted as done. The rate through this first pass — nine rows for
 roughly a dozen targeted greps and file reads — is the honest measure of what the other 40 cost:
 they are individual checks, not a family that can be settled in one judgement.
+
+## Phase 3r/3s — a gate that passed by default, and the pull-vs-push pattern
+
+### The Phase 0 balance gate was reading a hand-typed field
+
+`Invoice.submit()` has refused to submit while `balance_payment != 0` since Phase 0, and
+`service/test_balance_gates.py` proves the gate fires. But `balance_payment` was **hand-entered** —
+on the form, in the model, read by the gate, and computed nowhere.
+
+The gate was therefore only as good as whoever typed the number, and the field defaults to `0`, so it
+**waved through every invoice where nobody typed one**. That is worse than having no gate: the matrix
+recorded it as enforced and a passing test proved it fired.
+
+`Invoice.recalculate_balance()` now derives it — `final_amount − advance_amount − COMPLETED payments`
+— called from `save()` and from a `post_save` on `Payment`, so it follows the money rather than the
+form. Only completed payments count; treating a pending payment as settled is how the gate would have
+been talked around.
+
+**The failure mode, named:** a field that one half of the system writes and another half reads, with
+nothing joining them. This is the third instance in three rounds — fuel payments meeting an unlinked
+bunk, fittings revenue meeting unlinked stock, and now a gate meeting an underived number. Both
+matrices check that things *exist*; neither has a column for whether two things that should connect
+actually do.
+
+### Pull versus push
+
+Four `form_in_check` rows verdict `ENFORCED`, and the reasoning generalises. The reference pushes the
+document total and discount up to the job card so it holds a running accumulated figure. Django
+derives instead: `ServiceInvoice.calculate_totals()` aggregates labour, spares and outwork from the
+stage documents at the point of use. Same numbers — but no accumulator to go stale when a stage
+document is amended or cancelled.
+
+`updatePastComplaint` is the same shape and verdicts `N/A`: the reference maintains a per-vehicle
+complaint history list, Django keeps `ComplaintDetail` rows on each job card permanently and the
+history is a query away.
+
+**Running totals: 78 `FIXED`, 51 `ENFORCED`, 26 `DEVIATION`, 30 `N/A`, 41 `UNMAPPED`, 27
+`UNVERIFIED`.**
