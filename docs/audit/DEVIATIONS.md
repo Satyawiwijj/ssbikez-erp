@@ -831,3 +831,82 @@ fix is a field plus a formset change plus deciding how struck-out rows print on 
 which is a small feature rather than a validation rule.
 
 **Accepted.** Behaviour row points here.
+
+---
+
+### Vehicle fitting lines are not linked to stock (2026-08-02)
+
+**Reference:** `Vehicle Fittings.before_save` enforces three stock rules against a `balance_count`
+carried on each row — an items row cannot exceed it, an additional-fittings row cannot exceed it, and
+the two tables combined cannot exceed it for the same item code.
+
+**Django:** the rules cannot be written, because no fitting line identifies a stock item.
+`sales.VehicleFitting.item_code` and `sales.AdditionalVehicleFitting.item_code` are free-text
+`CharField`s; `sales.VehicleFittingsItem.item_code` is a FK to `customers.BikeModel` — a vehicle
+model, not a part. Nothing joins to `spares.SparesItem`, so there is no `StockLedger` row to read and
+`balance_count` has nowhere to come from. It is `Missing` on Sales Order Fittings, Additional Vehicle
+Fittings and Fitting Items in `PARITY_MATRIX.csv`.
+
+**Why this matters beyond the rule:** fittings are physical parts that leave the godown. Phase 2c
+gave Vehicle Fittings its revenue posting, so a fitting is now billed — but nothing decrements stock
+for it and nothing checks stock before committing it. That is the mirror of the Counter Sale defect
+this audit opened with (stock moved, revenue did not), pointing the other way: revenue moves, stock
+does not.
+
+**Accepted for now, and deliberately not patched around.** A `balance_count` column populated by hand
+would satisfy the rule and mean nothing. Closing it properly means pointing fitting lines at
+`spares.SparesItem`, which is a migration with a data-repair step for existing free-text rows, and
+then the stock movement and the three gates follow. Sized as a feature; the behaviour row points here.
+
+---
+
+### Insurance supplier prepaid/postpaid credit limits (2026-08-02)
+
+**Reference:** `Inspay Creation.before_submit` calls `inspay_supplier_credit_balance` and refuses the
+submit when a prepaid insurance supplier has less balance than the pending amount, or a postpaid one
+would be pushed past its limit.
+
+**Django:** no supplier credit balance or limit exists. `masters.Supplier` carries identity and
+contact details; nothing tracks a running balance, a prepaid float, or a postpaid ceiling.
+
+**Why:** this is the payables-side twin of the "No payment-collection flow" entry above. Both need
+the same missing thing — a running party balance. Recorded together rather than as two unrelated
+rule gaps, because building either one is most of building both.
+
+**Accepted, scoped as a feature.**
+
+---
+
+### Number Plate Issue is single-party in Django (2026-08-02)
+
+**Reference:** `Number Plate Issue` has a `party` child table, one row per order form, and the
+`order_form_id` handler refuses both a duplicate within the table and an order form already issued a
+plate on another document.
+
+**Django:** `rto.NumberPlateIssue` is a single-party document — it links one `receipt_entry` and has
+no party child table and no `order_form` field at all. The duplicate rules have nothing to range over.
+
+**Why not `N/A`:** the shape difference is real and consequential. Issuing plates for several order
+forms on one document is a batch operation the reference supports and Django does not, so the same
+day's work becomes N documents instead of one, and the cross-document "already issued" check has no
+column to key on.
+
+**Accepted.** Behaviour row points here.
+
+---
+
+### Generate Service GST has no Django document (2026-08-02)
+
+**Reference:** a `Generate Service GST` screen selects a submitted service invoice by chassis number
+and raises a GST bill against it, gated on the customer's GSTIN being present and on the invoice date
+not having passed the filing window.
+
+**Django:** the doctype has no data model — all 24 of its field rows are `N/A` in
+`PARITY_MATRIX.csv`. `service.ServiceInvoice` computes and carries its own GST at invoice time and
+prints its own document, so there is no separate later step to gate.
+
+**Why this is `N/A` and not a gap:** the reference's screen exists because its service invoice does
+not itself carry GST; Django's does. The GSTIN check is subsumed (the invoice snapshots
+`customer_gstin`), and the filing-window check has no operation to attach to, because there is no
+retroactive generate step. The one genuinely absent capability is *re-issuing* a GST bill after the
+fact, which Django has no equivalent of by design.

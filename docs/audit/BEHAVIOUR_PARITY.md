@@ -522,3 +522,42 @@ sequence. That is a feature, not a parity fix. The nine rows point at that entry
 closes them.
 
 **Validation gates: 32 `FIXED`, 18 `ENFORCED`, 9 `DEVIATION`, 7 `N/A`, 17 `UNMAPPED`, 46 remaining.**
+
+## Phase 3n — every gate and every submit-effect verdicted (2026-08-02)
+
+**Validation gates: 63 `FIXED`, 25 `ENFORCED`, 16 `DEVIATION`, 8 `N/A`, 17 `UNMAPPED` (Euler). Zero
+unverdicted.**
+**Submit-side-effects: 19 `ENFORCED`, 13 `FIXED`, 2 `N/A`, 5 `UNMAPPED`. Zero unverdicted.**
+
+The last five gates all resolved to shape differences rather than missing rules, and two of them are
+worth more than their verdict.
+
+### Fittings are billed but not stocked
+
+`Vehicle Fittings.before_save` enforces three stock rules against a `balance_count` on each row. None
+can be written, because **no fitting line identifies a stock item**: `item_code` is free text on
+`VehicleFitting` and `AdditionalVehicleFitting`, and a `BikeModel` FK on `VehicleFittingsItem`.
+Nothing joins to `spares.SparesItem`.
+
+Phase 2c gave Vehicle Fittings its revenue posting. So a fitting is now billed while nothing
+decrements stock for it and nothing checks stock before committing it — **the exact mirror of the
+Counter Sale defect this audit opened with**, pointing the other way. Recorded rather than patched: a
+hand-populated `balance_count` would satisfy the rule and mean nothing.
+
+### Three gaps, one missing concept
+
+`Inspay Creation`'s prepaid/postpaid supplier limits, the payment-collection family from Phase 3d,
+and `Used Vehicle Sale`'s account checks all need the same thing Django does not have: **a running
+party balance**. Recorded together in `DEVIATIONS.md` rather than as three unrelated rule gaps,
+because building any one of them is most of building all three.
+
+### What the gate work found overall
+
+Of 129 gates, **63 were genuinely missing rules that are now enforced**. A further 25 were already
+enforced — and in four of those Django's version is the stronger one (live `StockLedger` reads where
+the reference compares a stale row snapshot; `select_for_update` where the reference does a
+client-side round-trip; DB constraints where the reference does a client check).
+
+The 16 deviations cluster into four missing capabilities, not sixteen missing rules: party balances,
+fitting-to-stock links, multi-party plate issue, and structured feedback answers. That is a more
+useful shape for planning than a list of sixteen unenforced validations.
