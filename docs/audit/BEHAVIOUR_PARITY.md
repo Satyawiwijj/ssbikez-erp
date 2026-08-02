@@ -498,3 +498,27 @@ Details.") is `JournalEntry.submit()`, which has refused unapproved and unbalanc
 Tier 9b. Verdicted rather than rewritten.
 
 **Validation gates: 32 `FIXED`, 18 `ENFORCED`, 6 `N/A`, 17 `UNMAPPED`, 56 remaining.**
+
+## Phase 3d — the payment-sequencing family (2026-08-02)
+
+Nine gate rows (8 documents; `Regpay Creation.refresh` appears twice in the matrix) share one rule:
+before the reference's **Make Payment** button will act, `docStateCheck` requires the document to be
+submitted and `draftPayCheck` requires that no unsubmitted Payment Entry already exists against it.
+
+Django has no such button — and, more to the point, **no payment-collection flow for these documents
+at all**. `pending_amount` exists on the models but is a hand-entered field: nothing derives it,
+nothing decrements it, and `Payment.invoice` is a non-null FK to `billing.Invoice`, so no payment row
+can point at an Inspay/Regpay/RTO Expenses document.
+
+**Verdicted `DEVIATION`, not `N/A`.** The gates are trivially inapplicable — there is no button to
+guard. Filing them `N/A` would be technically defensible and practically dishonest: it would retire
+nine rows into a column of green while a real missing capability disappeared with them. What is
+absent is the ability to record that an RTO agent, insurer or registration office was actually paid.
+Phase 2c gave these documents their revenue posting on submit; their collection side is unbuilt.
+
+Sized and scoped in `DEVIATIONS.md` rather than improvised here: it needs a payment model that can
+point at any of these documents, a derived `pending_amount`, and the submitted-plus-no-draft
+sequence. That is a feature, not a parity fix. The nine rows point at that entry, so building it
+closes them.
+
+**Validation gates: 32 `FIXED`, 18 `ENFORCED`, 9 `DEVIATION`, 7 `N/A`, 17 `UNMAPPED`, 46 remaining.**

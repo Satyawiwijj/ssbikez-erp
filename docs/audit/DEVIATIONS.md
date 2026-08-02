@@ -746,3 +746,28 @@ as an obvious hole, a wrong one silently corrupts every downstream report.
 **Accepted, with the route to close it:** either the reference app source for
 `ssbikez.custom_ssbikes`, or a reference instance with real transactions to observe. Until then this
 stays recorded rather than guessed.
+
+---
+
+### No payment-collection flow for RTO / Insurance / Registration documents (2026-08-02)
+
+**Reference:** Inspay Creation, Regpay Creation, RTO Expenses Creation, Number Receipt Entry
+Creation, Exchange Dealer Payment, Used Vehicle Delivery/Invoice and New Vehicle Delivery Note all
+carry a "Make Payment" button. Its `refresh` hook enforces a real sequence — `docStateCheck` (the
+document must be submitted) then `draftPayCheck` (no unsubmitted Payment Entry may already exist
+against it), plus "Payment already done for this document" once nothing is pending.
+
+**Django:** the action does not exist. `pending_amount` is present on these models but it is a
+hand-entered form field — nothing derives it, nothing decrements it, and no `Payment` row can be
+linked to these documents (`Payment.invoice` is a non-null FK to `billing.Invoice`).
+
+**Why this is recorded as a deviation and not `N/A`:** the eight guarding hooks are trivially
+"not applicable" — there is no button to guard. Filing them `N/A` and moving on would make a real
+missing capability disappear into a column of green. What is actually absent is the ability to record
+that an RTO agent, insurer or registration office was paid against a specific document. Phase 2c
+gave these documents their *revenue* posting on submit; their *collection* side is still unbuilt.
+
+**Accepted for now, deliberately scoped.** Building it means a payment model that can point at any of
+these documents (a generic relation, or per-document FKs), a derived `pending_amount`, and the
+submitted-plus-no-draft sequence gate. That is a feature, not a parity fix, and it should be sized as
+one. The eight behaviour rows stay `DEVIATION` pointing here, so closing the feature closes them too.
