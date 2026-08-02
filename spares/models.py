@@ -412,6 +412,15 @@ class PurchaseInvoice(models.Model):
             tax.save()
         return new
 
+    def clean(self):
+        # Reference (Spares Purchase Invoice.before_save): a purchase with no payment type cannot be reconciled
+        from django.core.exceptions import ValidationError
+        errors = {}
+        if not self.payment_type:
+            errors['payment_type'] = 'Please select payment type.'
+        if errors:
+            raise ValidationError(errors)
+
     def __str__(self):
         return self.invoice_no
 

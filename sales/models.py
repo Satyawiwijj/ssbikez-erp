@@ -948,6 +948,15 @@ class Dealer(models.Model):
     pincode        = models.CharField(max_length=10, blank=True)
     created_at     = models.DateTimeField(auto_now_add=True)
 
+    def clean(self):
+        # Reference (Dealer.before_save): a dealer is a GST-registered trade counterparty
+        from django.core.exceptions import ValidationError
+        errors = {}
+        if not self.gstin:
+            errors['gstin'] = 'Please give GSTIN.'
+        if errors:
+            raise ValidationError(errors)
+
     def __str__(self):
         return self.dealer_name
 

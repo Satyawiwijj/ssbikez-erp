@@ -365,6 +365,15 @@ class UsedVehiclePurchaseInvoice(DocStatusMixin, models.Model):
         with transaction.atomic():
             super().submit(user)
 
+    def clean(self):
+        # Reference (Used Vehicle Purchase Invoice.before_save): payment type is mandatory on the bill
+        from django.core.exceptions import ValidationError
+        errors = {}
+        if not self.payment_type:
+            errors['payment_type'] = 'Please select payment type.'
+        if errors:
+            raise ValidationError(errors)
+
     def __str__(self):
         return self.invoice_number
 

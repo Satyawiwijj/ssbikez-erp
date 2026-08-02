@@ -220,6 +220,7 @@ class VASSupplierInvoiceCreateTests(_TestCase):
     def test_create_with_no_item_rows(self):
         response = self.client.post(_reverse('vas:vas_invoice_create'), {
             'supplier': self.supplier.pk, 'invoice_date': '2020-01-01', 'payment_status': 'unpaid',
+            'payment_type': 'cash', 'pay_mode': 'Cash',   # mandatory in the reference
             'items-TOTAL_FORMS': '0', 'items-INITIAL_FORMS': '0',
             'items-MIN_NUM_FORMS': '0', 'items-MAX_NUM_FORMS': '1000',
         })

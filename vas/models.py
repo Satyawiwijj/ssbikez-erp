@@ -538,6 +538,17 @@ class VASSupplierInvoice(DocStatusMixin, models.Model):
             entry_date=self.invoice_date, user=user, reference=self.invoice_number,
         )
 
+    def clean(self):
+        # Reference (Warranty/AMC/RSA Invoice.before_save): both payment fields are mandatory before the bill can be saved
+        from django.core.exceptions import ValidationError
+        errors = {}
+        if not self.payment_type:
+            errors['payment_type'] = 'Please select payment type.'
+        if not self.pay_mode:
+            errors['pay_mode'] = 'Please select pay mode.'
+        if errors:
+            raise ValidationError(errors)
+
     def __str__(self):
         return self.invoice_number
 

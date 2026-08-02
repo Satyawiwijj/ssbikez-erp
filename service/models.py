@@ -914,6 +914,25 @@ class InsuranceClaim(DocStatusMixin, models.Model):
     class Meta:
         ordering = ['-created_at']
 
+    def submit(self, user):
+        # Reference (Insurance Claim.before_submit): a claim cannot be submitted
+        # without its settlement details -- which account the insurer credited,
+        # a positive credited amount, and the payment reference.
+        missing = []
+        if not self.insurance_amount_credited_account_id:
+            missing.append('insurance amount credited account')
+        if not self.insurance_credit_amount or self.insurance_credit_amount <= 0:
+            missing.append('a credited amount greater than zero')
+        if not self.ref_no:
+            missing.append('ref no')
+        if not self.ref_date:
+            missing.append('ref date')
+        if missing:
+            raise ValueError(
+                'Cannot submit this insurance claim -- missing ' + ', '.join(missing) + '.'
+            )
+        super().submit(user)
+
     def __str__(self):
         return f"IC-{self.pk} | {self.claim_number}"
 

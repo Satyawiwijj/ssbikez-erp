@@ -416,3 +416,49 @@ are second occurrences within a doctype that the object-literal pattern matches 
 recovered, 12 do block the save and are now gates, so `refresh` is not a safe bucket to dismiss.
 
 **Validation gates: 17 `ENFORCED`, 10 `FIXED`, 5 `N/A`, 5 `UNMAPPED`, 92 unverdicted.**
+
+## Phase 3a — the presence gates (2026-08-02)
+
+Of the 92 newly-found gates, the largest single family is "Please Select \<Field\>": the reference
+refuses the save until a field is filled. Pairing each message with the Django field it names
+(`scratchpad/gate_verdicts.tsv`) split them mechanically — 3 already required, **22 optional in
+Django where the reference makes them mandatory**.
+
+Implemented as `clean()`, matching `rto.NumberReceiptEntryCreation.clean()`: it runs through
+ModelForm (how the UI writes), reports every missing field at once rather than failing on the first,
+and does not retroactively invalidate existing rows the way `blank=False` would.
+
+| Document | Field(s) | Model |
+|---|---|---|
+| Warranty / AMC / RSA Invoice | `payment_type`, `pay_mode` | `vas.VASSupplierInvoice` |
+| Supplier Payment | `payment_type` | `billing.SupplierPayment` |
+| Customer Payment | `pay_mode` | `billing.Payment` |
+| Spares Purchase Invoice | `payment_type` | `spares.PurchaseInvoice` |
+| Used Vehicle Purchase Invoice | `payment_type` | `used_vehicles.UsedVehiclePurchaseInvoice` |
+| RTO Income Creation | `pay_type` | `rto.RTOPayment` |
+| Dealer | `gstin` | `sales.Dealer` |
+| Insurance Claim | credited account, positive amount, `ref_no`, `ref_date` | `service.InsuranceClaim.submit()` |
+
+### Three judgement calls
+
+**Not every candidate became a gate.** `New Vehicle Sales Invoice`'s "Please Select Payment Type"
+fires from a `refresh` hook — it guards the create-payment-entry button, not the save. Making
+`payment_type` mandatory on every `Invoice` would have enforced a rule the reference does not have.
+Verdicted `N/A` with that reasoning rather than implemented because it appeared in the candidate list.
+
+**`InsuranceClaim` gates on submit, not on settlement status.** The first attempt hung the rule off
+the `SETTLED` status transition, on the belief that the model had no submit lifecycle. It does —
+`DocStatusMixin` was added in Tier 9b. The rule belongs in `submit()`, exactly where the reference
+puts it. Corrected before commit.
+
+**A gate on a field the form does not expose is unsatisfiable.** `PaymentForm` and
+`SupplierPaymentForm` did not include `pay_mode` / `payment_type`, so the new `clean()` made those
+screens impossible to submit — the model raised for a field the user had no way to fill. Both forms
+now expose the field. This is why the gates were run against the full suite rather than only their
+own tests: the failures were the ones that mattered.
+
+Eight existing tests broke, and all eight were creating data the reference refuses (a payment with no
+mode, a dealer with no GSTIN, an insurance claim settled with no reference number). They were updated
+to supply the field rather than the gates weakened.
+
+**Validation gates: 20 `FIXED`, 17 `ENFORCED`, 6 `N/A`, 17 `UNMAPPED` (Euler), 69 remaining.**

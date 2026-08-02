@@ -675,7 +675,10 @@ class InsuranceClaimAndEstimationTier9bTests(TestCase):
         self.assertEqual(estimation.service_based_on, 'insurance')
 
     def test_insurance_claim_submit_and_settlement_fields(self):
+        from datetime import date
+
         from accounts.models import Branch
+        from masters.models import Account
         from service.models import InsuranceClaim
         branch = Branch.objects.create(branch_name='INS9B Branch')
         claim = InsuranceClaim.objects.create(
@@ -683,6 +686,12 @@ class InsuranceClaimAndEstimationTier9bTests(TestCase):
             policy_number='POL-9B-001', claim_amount=Decimal('5000'), branch=branch,
             is_cashless=True, insurance_sanction_amount=Decimal('4500'),
             credit_to_dealership=True, credit_to_customer=False,
+            # Reference gates submit on the settlement details being present
+            # (Insurance Claim.before_submit) -- supplied here so this test
+            # exercises a claim the reference would actually accept.
+            insurance_amount_credited_account=Account.objects.create(name='INS9B Credit'),
+            insurance_credit_amount=Decimal('4500'),
+            ref_no='INS9B-REF', ref_date=date(2026, 8, 1),
         )
         claim.submit(self.advisor)
         self.assertEqual(claim.docstatus, InsuranceClaim.DocStatus.SUBMITTED)

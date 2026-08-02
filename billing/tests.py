@@ -277,19 +277,23 @@ class PaymentCRUDTests(_TestCase):
             sales_order=order, invoice_number='PAY-INV-0001', subtotal=_Decimal('50000'),
             final_amount=_Decimal('50000'), invoice_date='2026-08-01',
         )
+        from masters.models import ModeOfPayment
+        self.mode_of_payment = ModeOfPayment.objects.create(name='PayCRUD Cash')
 
     def test_create_payment(self):
         response = self.client.post(_reverse('billing:payment_create'), {
             'invoice': self.invoice.pk, 'amount': '20000', 'payment_status': 'completed',
             'payment_date': '2020-01-01', 'payment_method': 'cash',
+            'pay_mode': self.mode_of_payment.pk,   # mandatory in the reference
         })
         self.assertEqual(response.status_code, 302)
         from billing.models import Payment
         self.assertTrue(Payment.objects.filter(invoice=self.invoice, amount=_Decimal('20000')).exists())
 
     def test_payment_method_is_mandatory(self):
-        # DEVIATIONS.md: reference makes payment_type/pay_mode mandatory;
-        # Django's collapsed payment_method field could be left blank.
+        # Both halves of the reference's payment gate: payment_method (Django's
+        # collapsed field) and pay_mode, which Phase 3a made mandatory to match
+        # Customer Payment.before_save. Posting neither must fail the form.
         response = self.client.post(_reverse('billing:payment_create'), {
             'invoice': self.invoice.pk, 'amount': '20000', 'payment_status': 'completed', 'payment_date': '2020-01-01',
         })
@@ -678,6 +682,7 @@ class SupplierPaymentTests(_TestCase):
     def test_create_supplier_payment_with_allocation(self):
         response = self.client.post(_reverse('billing:supplier_payment_create'), {
             'supplier': self.supplier.pk, 'payment_date': '2026-08-05', 'account': self.cash.pk, 'amount': '10000',
+            'payment_type': 'cash',   # mandatory in the reference
             'allocations-TOTAL_FORMS': '1', 'allocations-INITIAL_FORMS': '0',
             'allocations-MIN_NUM_FORMS': '0', 'allocations-MAX_NUM_FORMS': '1000',
             'allocations-0-purchase_invoice': self.invoice.pk, 'allocations-0-allocated_amount': '10000',

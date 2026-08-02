@@ -363,6 +363,15 @@ class RTOPayment(DocStatusMixin, models.Model):
     payment_status = models.CharField(max_length=20, choices=PaymentStatus.choices, default=PaymentStatus.UNPAID)
     created_at     = models.DateTimeField(auto_now_add=True)
 
+    def clean(self):
+        # Reference (RTO Income Creation.before_save): pay type is mandatory
+        from django.core.exceptions import ValidationError
+        errors = {}
+        if not self.pay_type:
+            errors['pay_type'] = 'Please select pay type.'
+        if errors:
+            raise ValidationError(errors)
+
     def __str__(self):
         return f"RTOPAY-{self.pk} | {self.get_direction_display()} — Rs.{self.total_amount}"
 

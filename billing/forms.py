@@ -95,7 +95,10 @@ class InvoiceForm(AccessibleFormMixin, forms.ModelForm):
 class PaymentForm(AccessibleFormMixin, forms.ModelForm):
     class Meta:
         model  = Payment
-        fields = ('invoice', 'payment_method', 'transaction_reference',
+        # pay_mode is mandatory (Payment.clean, mirroring the reference's
+        # Customer Payment.before_save) -- it has to be on the form or the
+        # gate is unsatisfiable.
+        fields = ('invoice', 'payment_method', 'pay_mode', 'transaction_reference',
                   'amount', 'payment_status', 'payment_date')
         widgets = {
             'payment_date': forms.DateInput(attrs={'type': 'date'}),
@@ -370,7 +373,9 @@ from .models import SupplierPayment, SupplierPaymentAllocation
 class SupplierPaymentForm(AccessibleFormMixin, forms.ModelForm):
     class Meta:
         model = SupplierPayment
-        fields = ('supplier', 'payment_date', 'account', 'amount', 'remarks')
+        # payment_type is mandatory (SupplierPayment.clean, mirroring the
+        # reference's Supplier Payment.before_save).
+        fields = ('supplier', 'payment_date', 'account', 'payment_type', 'amount', 'remarks')
         widgets = {
             'payment_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
             'remarks':      forms.Textarea(attrs={'rows': 2, 'class': 'form-control'}),

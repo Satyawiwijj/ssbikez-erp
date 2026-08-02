@@ -6,7 +6,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 01_New_Vehicle_Purchase.md,Warranty Invoice,Warranty Invoice,on_submit,submit-side-effect,yes,runs work on submit,215,no,1909,FIXED,"2026-08-02 Phase 2d: vas/models.py VASSupplierInvoice.submit -> post_journal_entry: Dr Purchases / Cr Accounts Payable, reversed on cancel. Test billing.test_gl_bridge.VASSupplierInvoicePayableTests."
 01_New_Vehicle_Purchase.md,Warranty Invoice,Warranty Invoice,payment_type,field-other,no,"field handler, no obvious rule",34,no,209,,
 01_New_Vehicle_Purchase.md,Warranty Invoice,Warranty Invoice,pay_mode,field-other,no,"field handler, no obvious rule",26,no,207,,
-01_New_Vehicle_Purchase.md,Warranty Invoice,Warranty Invoice,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",29,yes,837,,
+01_New_Vehicle_Purchase.md,Warranty Invoice,Warranty Invoice,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",29,yes,837,FIXED,2026-08-02 Phase 3a: vas/models.py VASSupplierInvoice.clean() requires payment_type and pay_mode. Test billing/test_presence_gates.py.
 01_New_Vehicle_Purchase.md,Warranty Invoice,Warranty Invoice,protection_plus_type,field-other,no,"field handler, no obvious rule",85,no,779,,
 01_New_Vehicle_Purchase.md,Warranty Invoice,Warranty Invoice,pp_invoice_items_remove,field-other,no,"field handler, no obvious rule",136,no,1219,,
 01_New_Vehicle_Purchase.md,Warranty Invoice,Warranty Invoice,rate,field-autofill,yes,fetches/derives dependent values,1245,no,1209,,
@@ -14,7 +14,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 01_New_Vehicle_Purchase.md,AMC Invoice,AMC Invoice,refresh,ui-only,no,presentation,27,no,6842,,
 01_New_Vehicle_Purchase.md,AMC Invoice,AMC Invoice,payment_type,field-other,no,"field handler, no obvious rule",30,no,209,,
 01_New_Vehicle_Purchase.md,AMC Invoice,AMC Invoice,pay_mode,field-other,no,"field handler, no obvious rule",26,no,207,,
-01_New_Vehicle_Purchase.md,AMC Invoice,AMC Invoice,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",29,yes,841,,
+01_New_Vehicle_Purchase.md,AMC Invoice,AMC Invoice,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",29,yes,841,FIXED,2026-08-02 Phase 3a: vas/models.py VASSupplierInvoice.clean() requires payment_type and pay_mode (one model serves all three VAS supplier bills). Test billing/test_presence_gates.py.
 01_New_Vehicle_Purchase.md,AMC Invoice,AMC Invoice,on_submit,submit-side-effect,yes,runs work on submit,222,no,1932,FIXED,2026-08-02 Phase 2d: vas/models.py VASSupplierInvoice.submit (same model serves Warranty/AMC/RSA supplier bills). Test VASSupplierInvoicePayableTests.
 01_New_Vehicle_Purchase.md,AMC Invoice,AMC Invoice,amc_type,field-other,no,"field handler, no obvious rule",75,no,739,,
 01_New_Vehicle_Purchase.md,AMC Invoice,AMC Invoice,amc_invoice_items_remove,field-other,no,"field handler, no obvious rule",138,no,1221,,
@@ -24,7 +24,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 01_New_Vehicle_Purchase.md,RSA Invoice,RSA Invoice,expected_date,field-autofill,yes,fetches/derives dependent values,306,no,266,,
 01_New_Vehicle_Purchase.md,RSA Invoice,RSA Invoice,supplier,field-other,no,"field handler, no obvious rule",68,no,34,,
 01_New_Vehicle_Purchase.md,RSA Invoice,RSA Invoice,on_submit,submit-side-effect,yes,runs work on submit,220,no,1911,FIXED,2026-08-02 Phase 2d: vas/models.py VASSupplierInvoice.submit (same model serves Warranty/AMC/RSA supplier bills). Test VASSupplierInvoicePayableTests.
-01_New_Vehicle_Purchase.md,RSA Invoice,RSA Invoice,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",36,yes,841,,
+01_New_Vehicle_Purchase.md,RSA Invoice,RSA Invoice,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",36,yes,841,FIXED,2026-08-02 Phase 3a: vas/models.py VASSupplierInvoice.clean() requires payment_type and pay_mode (one model serves all three VAS supplier bills). Test billing/test_presence_gates.py.
 01_New_Vehicle_Purchase.md,RSA Invoice,RSA Invoice,payment_type,field-other,no,"field handler, no obvious rule",30,no,570,,
 01_New_Vehicle_Purchase.md,RSA Invoice,RSA Invoice,pay_mode,field-other,no,"field handler, no obvious rule",26,no,207,,
 01_New_Vehicle_Purchase.md,RSA Invoice,RSA Invoice,rsa_type,field-other,no,"field handler, no obvious rule",73,no,739,,
@@ -36,7 +36,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 02_Payments.md,Supplier Payment,Supplier Payment,supplier,field-autofill,yes,fetches/derives dependent values,1364,no,1332,,
 02_Payments.md,Supplier Payment,Supplier Payment,payment_type,field-other,no,"field handler, no obvious rule",34,no,2806,,
 02_Payments.md,Supplier Payment,Supplier Payment,pay_mode,field-other,no,"field handler, no obvious rule",30,no,1491,,
-02_Payments.md,Supplier Payment,Supplier Payment,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",33,yes,1645,,
+02_Payments.md,Supplier Payment,Supplier Payment,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",33,yes,1645,FIXED,2026-08-02 Phase 3a: billing/models.py SupplierPayment.clean() requires payment_type. Test billing/test_presence_gates.py.
 02_Payments.md,Supplier Payment,Supplier Payment,allocate_amount,field-autofill,yes,fetches/derives dependent values,899,no,852,,
 04_Search.md,Spares Search,Spares Search,refresh,ui-only,no,presentation,21,unknown,,,
 04_Search.md,Spares Search,Spares Search,item_code,field-other,no,"field handler, no obvious rule",27,no,1806,,
@@ -82,7 +82,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 06_Used_Vehicle_Purchase.md,Used Vehicle Purchase Invoice,Used Vehicle Purchase Invoice,payment_type,field-other,no,"field handler, no obvious rule",33,no,236,,
 06_Used_Vehicle_Purchase.md,Used Vehicle Purchase Invoice,Used Vehicle Purchase Invoice,pay_mode,field-other,no,"field handler, no obvious rule",29,no,231,,
 06_Used_Vehicle_Purchase.md,Used Vehicle Purchase Invoice,Used Vehicle Purchase Invoice,discount,field-autofill,yes,fetches/derives dependent values,544,no,512,,
-06_Used_Vehicle_Purchase.md,Used Vehicle Purchase Invoice,Used Vehicle Purchase Invoice,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",33,yes,4653,,
+06_Used_Vehicle_Purchase.md,Used Vehicle Purchase Invoice,Used Vehicle Purchase Invoice,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",33,yes,4653,FIXED,2026-08-02 Phase 3a: used_vehicles/models.py UsedVehiclePurchaseInvoice.clean() requires payment_type. Test billing/test_presence_gates.py.
 06_Used_Vehicle_Purchase.md,Used Vehicle Purchase Invoice,Used Vehicle Purchase Invoice,before_submit,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",36,no,2545,,
 06_Used_Vehicle_Purchase.md,Used Vehicle Purchase Invoice,Used Vehicle Purchase Invoice,on_submit,submit-side-effect,yes,runs work on submit,2405,no,3137,ENFORCED,2026-08-01 Phase 2 submit-side-effects: submit() creates/updates the purchase record and stock. Matches purchase_invoice_entry.
 06_Used_Vehicle_Purchase.md,Used Vehicle Purchase Invoice,Used Vehicle Purchase Invoice,purchase_items_remove,field-autofill,yes,fetches/derives dependent values,424,no,1019,,
@@ -354,7 +354,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 13_Spares_Purchase.md,Spares Purchase Invoice,Spares Purchase Invoice,spares_purchase_receipt_number,field-autofill,yes,fetches/derives dependent values,3386,no,3327,,
 13_Spares_Purchase.md,Spares Purchase Invoice,Spares Purchase Invoice,payment_type,field-other,no,"field handler, no obvious rule",33,no,595,,
 13_Spares_Purchase.md,Spares Purchase Invoice,Spares Purchase Invoice,pay_mode,field-other,no,"field handler, no obvious rule",29,no,231,,
-13_Spares_Purchase.md,Spares Purchase Invoice,Spares Purchase Invoice,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",32,yes,7179,,
+13_Spares_Purchase.md,Spares Purchase Invoice,Spares Purchase Invoice,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",32,yes,7179,FIXED,2026-08-02 Phase 3a: spares/models.py PurchaseInvoice.clean() requires payment_type. Test billing/test_presence_gates.py.
 13_Spares_Purchase.md,Spares Purchase Invoice,Spares Purchase Invoice,has_tcs,field-other,no,"field handler, no obvious rule",29,no,119,,
 13_Spares_Purchase.md,Spares Purchase Invoice,Spares Purchase Invoice,discount,field-autofill,yes,fetches/derives dependent values,790,no,710,,
 13_Spares_Purchase.md,Spares Purchase Invoice,Spares Purchase Invoice,item_code,field-autofill,yes,fetches/derives dependent values,3326,no,3288,,
@@ -371,7 +371,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 14_Receipts.md,Customer Payment,Customer Payment,customer_name,field-autofill,yes,fetches/derives dependent values,1300,no,1263,,
 14_Receipts.md,Customer Payment,Customer Payment,payment_type,field-other,no,"field handler, no obvious rule",36,no,2831,,
 14_Receipts.md,Customer Payment,Customer Payment,pay_mode,field-other,no,"field handler, no obvious rule",30,no,1511,,
-14_Receipts.md,Customer Payment,Customer Payment,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",33,yes,1274,,
+14_Receipts.md,Customer Payment,Customer Payment,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",33,yes,1274,FIXED,2026-08-02 Phase 3a: billing/models.py Payment.clean() requires pay_mode. Test billing/test_presence_gates.py.
 14_Receipts.md,Customer Payment,Customer Payment,allocate_amount,field-autofill,yes,fetches/derives dependent values,1196,no,870,,
 14_Receipts.md,Ledger Creation,Ledger Creation,refresh,ui-only,no,presentation,16,unknown,,,
 14_Receipts.md,Ledger Creation,Ledger Creation,ledger_name,field-other,no,"field handler, no obvious rule",29,no,877,,
@@ -510,7 +510,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 18_Sales_Form.md,RC Hand Over,RC Hand Over,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",32,yes,324,,
 18_Sales_Form.md,RC Hand Over,RC Hand Over,before_submit,validation-gate,yes,blocks save/submit (frappe.validated=false),807,yes,772,ENFORCED,"2026-08-01 Phase 2 (read against the reference condition, not the hook name): the gate reports the outcome of a server-side exchange-stock update; Django performs that update in the RC hand-over flow and blocks on the documented RC/NOC checks (Tier 5)."
 18_Sales_Form.md,RC Hand Over,RC Hand Over,before_cancel,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",372,no,333,,
-18_Sales_Form.md,New Vehicle Sales Invoice,New Vehicle Sales Invoice,refresh,validation-gate,yes,presentation,28,yes,7302,,
+18_Sales_Form.md,New Vehicle Sales Invoice,New Vehicle Sales Invoice,refresh,validation-gate,yes,presentation,28,yes,7302,N/A,"2026-08-02 Phase 3a: The ""Please Select Payment Type"" throw fires from a refresh hook guarding the create-payment-entry button, not from a save gate. Requiring payment_type on every Invoice would enforce a rule the reference does not have. Verified by reading the full brace-matched body."
 18_Sales_Form.md,New Vehicle Sales Invoice,New Vehicle Sales Invoice,order_form_id,field-other,no,"field handler, no obvious rule",36,no,6595,,
 18_Sales_Form.md,New Vehicle Sales Invoice,New Vehicle Sales Invoice,customer_refund_amount,field-other,no,"field handler, no obvious rule",43,no,970,,
 18_Sales_Form.md,New Vehicle Sales Invoice,New Vehicle Sales Invoice,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",32,yes,3681,,
@@ -547,7 +547,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 18_Sales_Form.md,Regpay Creation,Reg Pay Party,transaction_charges,field-other,no,"field handler, no obvious rule",167,no,694,,
 18_Sales_Form.md,RTO Income Creation,RTO Income Creation,refresh,ui-only,no,presentation,16,unknown,,,
 18_Sales_Form.md,RTO Income Creation,RTO Income Creation,pay_type,field-other,no,"field handler, no obvious rule",26,no,823,,
-18_Sales_Form.md,RTO Income Creation,RTO Income Creation,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",29,yes,461,,
+18_Sales_Form.md,RTO Income Creation,RTO Income Creation,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",29,yes,461,FIXED,2026-08-02 Phase 3a: rto/models.py RTOPayment.clean() requires pay_type. Test billing/test_presence_gates.py.
 18_Sales_Form.md,RTO Income Creation,RTO Income Creation,after_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",54,no,407,,
 18_Sales_Form.md,RTO Income Creation,RTO Income Creation,sales_order,field-autofill,yes,fetches/derives dependent values,1870,no,1831,,
 18_Sales_Form.md,RTO Income Creation,RTO Income Creation,license_amount,field-other,no,"field handler, no obvious rule",340,no,295,,
@@ -675,7 +675,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 23_Masters.md,Insurance Claim,Insurance Claim,onload,ui-only,no,link filters,447,no,412,,
 23_Masters.md,Insurance Claim,Insurance Claim,refresh,ui-only,no,link filters,790,no,7142,,
 23_Masters.md,Insurance Claim,Insurance Claim,chasis_number,field-autofill,yes,fetches/derives dependent values,759,no,722,,
-23_Masters.md,Insurance Claim,Insurance Claim,before_submit,validation-gate,yes,"lifecycle hook, effect unclear from script alone",40,yes,1877,,
+23_Masters.md,Insurance Claim,Insurance Claim,before_submit,validation-gate,yes,"lifecycle hook, effect unclear from script alone",40,yes,1877,FIXED,"2026-08-02 Phase 3a: service/models.py InsuranceClaim.submit() requires the credited account, a positive credited amount, ref_no and ref_date. Test billing/test_presence_gates.py."
 23_Masters.md,Insurance Claim,Insurance Claim,ins_amount_credit_to_customer,field-autofill,yes,fetches/derives dependent values,392,no,338,,
 23_Masters.md,Insurance Claim,Insurance Claim,ins_amount_credit_to_ss,field-autofill,yes,fetches/derives dependent values,390,no,344,,
 23_Masters.md,Insurance Claim,Insurance Claim,insurance_company,field-autofill,yes,fetches/derives dependent values,667,no,625,,
@@ -883,7 +883,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 26_Master.md,RSA Types,RSA Types,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",29,yes,136,,
 26_Master.md,AMC Types,AMC Types,yamaha,field-other,no,"field handler, no obvious rule",28,no,436,,
 26_Master.md,AMC Types,AMC Types,ss_bikes,field-other,no,"field handler, no obvious rule",27,no,362,,
-26_Master.md,Dealer,Dealer,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",38,yes,323,,
+26_Master.md,Dealer,Dealer,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",38,yes,323,FIXED,2026-08-02 Phase 3a: sales/models.py Dealer.clean() requires gstin. Test billing/test_presence_gates.py.
 26_Master.md,Dealer,Dealer,after_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",31,no,2841,,
 26_Master.md,Bunk Name,Bunk Name,before_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",469,no,434,,
 27_not_in_main_nav.md,Add RSA Stock,Add RSA Stock,purchase_type,field-other,no,"field handler, no obvious rule",34,no,152,,
@@ -958,7 +958,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 27_not_in_main_nav.md,Euler Final Inspection,Euler Final Inspection,job_card_no,field-other,no,"field handler, no obvious rule",35,no,4770,,
 27_not_in_main_nav.md,Euler Final Inspection,Euler Final Inspection,before_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",33,no,249,,
 27_not_in_main_nav.md,Euler Final Inspection,Euler Final Inspection,refresh,ui-only,no,link filters,1271,no,1241,,
-27_not_in_main_nav.md,Euler Final Inspection,Euler Final Inspection,before_submit,validation-gate,yes,"lifecycle hook, effect unclear from script alone",34,yes,734,,
+27_not_in_main_nav.md,Euler Final Inspection,Euler Final Inspection,before_submit,validation-gate,yes,"lifecycle hook, effect unclear from script alone",34,yes,734,UNMAPPED,"2026-08-02 Phase 3a: Euler is a separate reference product line, out of scope for this application (same scoping as the other Euler * rows)."
 27_not_in_main_nav.md,Euler Final Inspection,Euler Final Inspection,after_submit,field-autofill,yes,fetches/derives dependent values,95,no,55,,
 27_not_in_main_nav.md,Euler Insurance Estimation Master,Euler Insurance Estimation Master,onload,ui-only,no,presentation,33,no,7612,,
 27_not_in_main_nav.md,Euler Insurance Estimation Master,Euler Insurance Estimation Master,after_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",95,no,60,,
@@ -1004,8 +1004,8 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 27_not_in_main_nav.md,Euler Job Card Creation,Euler Job Card Creation,phone_number_change,field-other,no,"field handler, no obvious rule",44,no,146,,
 27_not_in_main_nav.md,Euler Job Card Creation,Euler Job Card Creation,address_change,field-other,no,"field handler, no obvious rule",36,no,136,,
 27_not_in_main_nav.md,Euler Job Card Creation,Euler Job Card Creation,after_save,validation-gate,yes,blocks save/submit (frappe.validated=false),1336,yes,1302,UNMAPPED,"No Django model mapped for this doctype yet -- recorded, not guessed."
-27_not_in_main_nav.md,Euler Job Card Creation,Euler Job Card Creation,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",30,yes,3055,,
-27_not_in_main_nav.md,Euler Job Card Creation,Euler Job Card Creation,before_submit,validation-gate,yes,warns but does not block,1143,yes,4745,,
+27_not_in_main_nav.md,Euler Job Card Creation,Euler Job Card Creation,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",30,yes,3055,UNMAPPED,"2026-08-02 Phase 3a: Euler is a separate reference product line, out of scope for this application (same scoping as the other Euler * rows)."
+27_not_in_main_nav.md,Euler Job Card Creation,Euler Job Card Creation,before_submit,validation-gate,yes,warns but does not block,1143,yes,4745,UNMAPPED,"2026-08-02 Phase 3a: Euler is a separate reference product line, out of scope for this application (same scoping as the other Euler * rows)."
 27_not_in_main_nav.md,Euler Job Card Creation,Euler Job Card Creation,yes,field-other,no,"field handler, no obvious rule",252,no,7859,,
 27_not_in_main_nav.md,Euler Job Card Creation,Euler Job Card Creation,no,field-other,no,"field handler, no obvious rule",303,no,7185,,
 27_not_in_main_nav.md,Euler Job Card Creation,Euler Job Card Creation,yes,field-autofill,yes,fetches/derives dependent values,1538,no,7859,,
@@ -1058,7 +1058,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 27_not_in_main_nav.md,Euler Labor Charges Alteration,Euler Labor Charges Alteration,labor_name,field-autofill,yes,fetches/derives dependent values,1535,no,1494,,
 27_not_in_main_nav.md,Euler Labor Charges Alteration,Euler Labor Charges Alteration,before_labor_details_remove,field-other,no,"field handler, no obvious rule",427,no,363,,
 27_not_in_main_nav.md,Euler Labor Charges Alteration,Euler Labor Charges Alteration,labor_details_remove,field-other,no,"field handler, no obvious rule",77,no,498,,
-27_not_in_main_nav.md,Euler Labor Charges Alteration,Euler Labor Charges Alteration,amount,validation-gate,yes,blocks on field change,1784,yes,1742,,
+27_not_in_main_nav.md,Euler Labor Charges Alteration,Euler Labor Charges Alteration,amount,validation-gate,yes,blocks on field change,1784,yes,1742,UNMAPPED,"2026-08-02 Phase 3a: Euler is a separate reference product line, out of scope for this application (same scoping as the other Euler * rows)."
 27_not_in_main_nav.md,Euler Labor Charges Alteration,Euler Labor Charges Alteration,quantity,field-autofill,yes,fetches/derives dependent values,1013,no,884,,
 27_not_in_main_nav.md,Euler New Vehicle Sales Order,Euler New Vehicle Sales Order,onload,ui-only,no,presentation,281,no,485,,
 27_not_in_main_nav.md,Euler New Vehicle Sales Order,Euler New Vehicle Sales Order,refresh,ui-only,no,field visibility/readonly,491,unknown,,,
@@ -1067,12 +1067,12 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 27_not_in_main_nav.md,Euler New Vehicle Sales Order,Euler New Vehicle Sales Order,finance_closing,field-other,no,"field handler, no obvious rule",73,no,1502,,
 27_not_in_main_nav.md,Euler New Vehicle Sales Order,Euler New Vehicle Sales Order,temp_charges_applied,field-autofill,yes,fetches/derives dependent values,220,no,175,,
 27_not_in_main_nav.md,Euler New Vehicle Sales Order,Euler New Vehicle Sales Order,special_helmet,field-other,no,"field handler, no obvious rule",62,no,2148,,
-27_not_in_main_nav.md,Euler New Vehicle Sales Order,Euler New Vehicle Sales Order,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",34,yes,7807,,
+27_not_in_main_nav.md,Euler New Vehicle Sales Order,Euler New Vehicle Sales Order,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",34,yes,7807,UNMAPPED,"2026-08-02 Phase 3a: Euler is a separate reference product line, out of scope for this application (same scoping as the other Euler * rows)."
 27_not_in_main_nav.md,Euler New Vehicle Sales Order,Euler New Vehicle Sales Order,additional_discount_amount_company_currency,field-autofill,yes,fetches/derives dependent values,1475,no,2113,,
 27_not_in_main_nav.md,Euler New Vehicle Sales Order,Euler New Vehicle Sales Order,before_submit,validation-gate,yes,blocks save/submit (frappe.validated=false),3746,yes,3708,UNMAPPED,"No Django model mapped for this doctype yet -- recorded, not guessed."
 27_not_in_main_nav.md,Euler New Vehicle Sales Order,Euler New Vehicle Sales Order,on_submit,submit-side-effect,yes,runs work on submit,661,no,627,UNMAPPED,"2026-08-01 Phase 2 submit-side-effects: Euler workspace, out of scope."
 27_not_in_main_nav.md,Euler New Vehicle Sales Order,Euler New Vehicle Sales Order,helmet_name,field-other,no,"field handler, no obvious rule",34,no,7833,,
-27_not_in_main_nav.md,Euler New Vehicle Sales Order,Euler New Vehicle Sales Order,validate,validation-gate,yes,"lifecycle hook, effect unclear from script alone",35,yes,339,,
+27_not_in_main_nav.md,Euler New Vehicle Sales Order,Euler New Vehicle Sales Order,validate,validation-gate,yes,"lifecycle hook, effect unclear from script alone",35,yes,339,UNMAPPED,"2026-08-02 Phase 3a: Euler is a separate reference product line, out of scope for this application (same scoping as the other Euler * rows)."
 27_not_in_main_nav.md,Euler New Vehicle Sales Order,Euler New Vehicle Sales Order,after_save,auto-compute,yes,derives/sets field values,362,no,327,,
 27_not_in_main_nav.md,Euler New Vehicle Sales Order,Euler New Vehicle Sales Order,customer,field-autofill,yes,fetches/derives dependent values,614,no,2741,,
 27_not_in_main_nav.md,Euler New Vehicle Sales Order,Euler New Vehicle Sales Order,phone_number,field-other,no,"field handler, no obvious rule",34,no,1084,,
@@ -1092,10 +1092,10 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 27_not_in_main_nav.md,Euler New Vehicle Sales Order,Euler New Vehicle Sales Order,mode_of_payment,field-autofill,yes,fetches/derives dependent values,1392,no,1348,,
 27_not_in_main_nav.md,Euler New Vehicle Sales Order,Euler New Vehicle Sales Order,date,field-other,no,"field handler, no obvious rule",374,no,341,,
 27_not_in_main_nav.md,Euler New Vehicle Sales Order,Euler New Vehicle Sales Order,amount,field-other,no,"field handler, no obvious rule",436,no,341,,
-27_not_in_main_nav.md,Euler New Vehicle Sales Order,Euler New Vehicle Sales Order,before_additional_vehicle_fittings_remove,validation-gate,yes,blocks on field change,292,yes,218,,
+27_not_in_main_nav.md,Euler New Vehicle Sales Order,Euler New Vehicle Sales Order,before_additional_vehicle_fittings_remove,validation-gate,yes,blocks on field change,292,yes,218,UNMAPPED,"2026-08-02 Phase 3a: Euler is a separate reference product line, out of scope for this application (same scoping as the other Euler * rows)."
 27_not_in_main_nav.md,Euler Outwork Entry Issue,Euler Outwork Entry Issue,onload,ui-only,no,link filters,458,no,428,,
 27_not_in_main_nav.md,Euler Outwork Entry Issue,Euler Outwork Entry Issue,refresh,ui-only,no,link filters,2099,unknown,,,
-27_not_in_main_nav.md,Euler Outwork Entry Issue,Euler Outwork Entry Issue,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",33,yes,1022,,
+27_not_in_main_nav.md,Euler Outwork Entry Issue,Euler Outwork Entry Issue,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",33,yes,1022,UNMAPPED,"2026-08-02 Phase 3a: Euler is a separate reference product line, out of scope for this application (same scoping as the other Euler * rows)."
 27_not_in_main_nav.md,Euler Outwork Entry Issue,Euler Outwork Entry Issue,before_submit,warning,yes,warns but does not block,1219,no,1182,,
 27_not_in_main_nav.md,Euler Outwork Entry Issue,Euler Outwork Entry Issue,job_card_no,field-autofill,yes,fetches/derives dependent values,177,no,581,,
 27_not_in_main_nav.md,Euler Outwork Entry Issue,Euler Outwork Entry Issue,item_code,field-other,no,"field handler, no obvious rule",93,no,1688,,
@@ -1110,7 +1110,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 27_not_in_main_nav.md,Euler Outwork Entry Issue,Euler Outwork Entry Issue,quantity,field-other,no,"field handler, no obvious rule",268,no,2253,,
 27_not_in_main_nav.md,Euler Outwork Entry Issue,Euler Outwork Entry Issue,amount,field-other,no,"field handler, no obvious rule",269,no,231,,
 27_not_in_main_nav.md,Euler Outwork Entry Return,Euler Outwork Entry Return,refresh,ui-only,no,link filters,465,no,14718,,
-27_not_in_main_nav.md,Euler Outwork Entry Return,Euler Outwork Entry Return,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",32,yes,855,,
+27_not_in_main_nav.md,Euler Outwork Entry Return,Euler Outwork Entry Return,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",32,yes,855,UNMAPPED,"2026-08-02 Phase 3a: Euler is a separate reference product line, out of scope for this application (same scoping as the other Euler * rows)."
 27_not_in_main_nav.md,Euler Outwork Entry Return,Euler Outwork Entry Return,payment_type,field-other,no,"field handler, no obvious rule",33,no,594,,
 27_not_in_main_nav.md,Euler Outwork Entry Return,Euler Outwork Entry Return,pay_mode,field-other,no,"field handler, no obvious rule",29,no,231,,
 27_not_in_main_nav.md,Euler Outwork Entry Return,Euler Outwork Entry Return,before_submit,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",431,no,372,,
@@ -1129,7 +1129,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 27_not_in_main_nav.md,Euler Service Invoice,Euler Service Invoice,refresh,ui-only,no,link filters,867,no,28655,,
 27_not_in_main_nav.md,Euler Service Invoice,Euler Service Invoice,before_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",66,no,628,,
 27_not_in_main_nav.md,Euler Service Invoice,Euler Service Invoice,on_submit,submit-side-effect,yes,runs work on submit,34,no,1527,UNMAPPED,"2026-08-01 Phase 2 submit-side-effects: Euler workspace, out of scope."
-27_not_in_main_nav.md,Euler Service Invoice,Euler Service Invoice,before_submit,validation-gate,yes,"lifecycle hook, effect unclear from script alone",69,yes,2894,,
+27_not_in_main_nav.md,Euler Service Invoice,Euler Service Invoice,before_submit,validation-gate,yes,"lifecycle hook, effect unclear from script alone",69,yes,2894,UNMAPPED,"2026-08-02 Phase 3a: Euler is a separate reference product line, out of scope for this application (same scoping as the other Euler * rows)."
 27_not_in_main_nav.md,Euler Service Invoice,Euler Service Invoice,validate,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",109,no,1340,,
 27_not_in_main_nav.md,Euler Service Invoice,Euler Service Invoice,job_card_no,field-other,no,"field handler, no obvious rule",42,no,8298,,
 27_not_in_main_nav.md,Euler Service Invoice,Euler Service Invoice,discount,field-autofill,yes,fetches/derives dependent values,3407,no,3209,,
@@ -1149,7 +1149,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 27_not_in_main_nav.md,Euler Spares Issue Alteration,Euler Spares Issue Alteration,refresh,ui-only,no,"link filters, field visibility/readonly",1144,unknown,,,
 27_not_in_main_nav.md,Euler Spares Issue Alteration,Euler Spares Issue Alteration,before_submit,validation-gate,yes,blocks save/submit (frappe.validated=false),2893,yes,2816,UNMAPPED,"No Django model mapped for this doctype yet -- recorded, not guessed."
 27_not_in_main_nav.md,Euler Spares Issue Alteration,Euler Spares Issue Alteration,common_discount,field-other,no,"field handler, no obvious rule",41,no,597,,
-27_not_in_main_nav.md,Euler Spares Issue Alteration,Euler Spares Issue Alteration,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",32,yes,548,,
+27_not_in_main_nav.md,Euler Spares Issue Alteration,Euler Spares Issue Alteration,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",32,yes,548,UNMAPPED,"2026-08-02 Phase 3a: Euler is a separate reference product line, out of scope for this application (same scoping as the other Euler * rows)."
 27_not_in_main_nav.md,Euler Spares Issue Alteration,Euler Spares Issue Alteration,job_card,field-other,no,"field handler, no obvious rule",31,no,1998,,
 27_not_in_main_nav.md,Euler Spares Issue Alteration,Euler Spares Issue Alteration,after_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",199,no,168,,
 27_not_in_main_nav.md,Euler Spares Issue Alteration,Euler Spares Issue Alteration,indivitual,field-autofill,yes,fetches/derives dependent values,345,no,314,,
@@ -1166,7 +1166,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 27_not_in_main_nav.md,Euler Vehicle Allotment,Euler Vehicle Allotment,refresh,ui-only,no,"link filters, field visibility/readonly",954,unknown,,,
 27_not_in_main_nav.md,Euler Vehicle Allotment,Euler Vehicle Allotment,vehicle_name,field-other,no,"field handler, no obvious rule",99,no,61,,
 27_not_in_main_nav.md,Euler Vehicle Allotment,Euler Vehicle Allotment,product_color,field-autofill,yes,fetches/derives dependent values,408,no,376,,
-27_not_in_main_nav.md,Euler Vehicle Allotment,Euler Vehicle Allotment,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",29,yes,131,,
+27_not_in_main_nav.md,Euler Vehicle Allotment,Euler Vehicle Allotment,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",29,yes,131,UNMAPPED,"2026-08-02 Phase 3a: Euler is a separate reference product line, out of scope for this application (same scoping as the other Euler * rows)."
 27_not_in_main_nav.md,Euler Vehicle Allotment,Euler Vehicle Allotment,order_form_id,field-autofill,yes,fetches/derives dependent values,1822,no,1790,,
 27_not_in_main_nav.md,Euler Vehicle Allotment,Euler Vehicle Allotment,before_submit,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",270,no,236,,
 27_not_in_main_nav.md,Euler Vehicle Allotment,Euler Vehicle Allotment,on_submit,submit-side-effect,yes,runs work on submit,445,no,415,UNMAPPED,"2026-08-01 Phase 2 submit-side-effects: Euler workspace, out of scope."

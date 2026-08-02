@@ -378,6 +378,15 @@ class Payment(models.Model):
         ordering = ['-payment_date']
         verbose_name_plural = 'Payments'
 
+    def clean(self):
+        # Reference (Customer Payment.before_save): a receipt with no mode of payment cannot be banked
+        from django.core.exceptions import ValidationError
+        errors = {}
+        if not self.pay_mode:
+            errors['pay_mode'] = 'Please select pay mode.'
+        if errors:
+            raise ValidationError(errors)
+
     def __str__(self):
         return f"{self.payment_number or f'PAY-{self.pk}'} | {self.invoice.invoice_number} — {self.payment_method} Rs.{self.amount}"
 
@@ -731,6 +740,15 @@ class SupplierPayment(DocStatusMixin, models.Model):
         JournalEntryLine.objects.create(entry=entry, account=payable, debit=self.amount)
         JournalEntryLine.objects.create(entry=entry, account=self.account, credit=self.amount)
         return entry
+
+    def clean(self):
+        # Reference (Supplier Payment.before_save): a payment with no type cannot be reconciled
+        from django.core.exceptions import ValidationError
+        errors = {}
+        if not self.payment_type:
+            errors['payment_type'] = 'Please select payment type.'
+        if errors:
+            raise ValidationError(errors)
 
     def __str__(self):
         return f"{self.payment_number} | {self.supplier} — Rs.{self.amount}"

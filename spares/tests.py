@@ -394,6 +394,7 @@ class PurchaseInvoiceGrandTotalIGSTTests(TestCase):
     def _payload(self):
         return {
             'supplier': self.supplier.pk, 'date': '2026-08-01', 'payment_status': 'Unpaid',
+            'payment_type': 'cash',   # mandatory in the reference
             'items-TOTAL_FORMS': '1', 'items-INITIAL_FORMS': '0',
             'items-MIN_NUM_FORMS': '0', 'items-MAX_NUM_FORMS': '1000',
             'items-0-item': self.item.pk, 'items-0-warehouse': self.warehouse.pk,

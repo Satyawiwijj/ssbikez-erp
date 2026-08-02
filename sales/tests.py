@@ -204,6 +204,7 @@ class DealerCRUDTests(TestCase):
         response = self.client.post(reverse('sales:dealer_create'), {
             'dealer_name': 'Wholesale Partner A', 'mobile_number': '9800000001',
             'warehouse': self.warehouse.pk, 'branch': self.branch.pk,
+            'gstin': '33AAAAA0000A1Z5',   # mandatory in the reference
         })
         self.assertEqual(response.status_code, 302)
         from sales.models import Dealer
