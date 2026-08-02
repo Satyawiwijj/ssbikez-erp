@@ -158,6 +158,33 @@ class Invoice(DocStatusMixin, models.Model):
             )
         super().submit(user)
         self.post_journal_entry(user)
+        self.apply_customer_advances(user)
+
+    def apply_customer_advances(self, user=None):
+        """Reference: `add_customer_refunds` on New Vehicle Sales Invoice submit.
+
+        Settle the customer's pending advances against this invoice. Django
+        recorded advances but applied none, so a customer could hold a paid
+        advance and still read as owing the full amount.
+
+        Only `advance` rows are touched -- a `refund` is money we owe *them*,
+        the opposite direction -- and only rows not already tied to another
+        invoice, so submitting invoice B never steals an advance already
+        applied to invoice A.
+        """
+        customer = self.effective_customer
+        if customer is None:
+            return 0
+        return RefundAdvance.objects.filter(
+            customer=customer,
+            transaction_type=RefundAdvance.TransactionType.ADVANCE,
+            status=RefundAdvance.Status.PENDING,
+            reference_invoice__isnull=True,
+        ).update(
+            reference_invoice=self,
+            status=RefundAdvance.Status.PROCESSED,
+            processed_by=user,
+        )
 
     def cancel(self, user):
         """Submitted -> Cancelled, then reverse the GL entry this invoice
@@ -980,6 +1007,38 @@ class SalesFinanceEntry(DocStatusMixin, models.Model):
     total_amount   = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
     created_at     = models.DateTimeField(auto_now_add=True)
 
+    def submit(self, user):
+        """Reference: d_amount_update / disbursment_amount_bank_type_update /
+        dc_amount_split on submit.
+
+        A finance batch is the financier paying us on several customers' behalf.
+        Two things follow, and Django did neither: each loan learns what was
+        actually disbursed, and the money is recognised as received. Without the
+        first, a financier could pay and the loan still read as undisbursed.
+
+        The reference splits into a cash and a bank server method; the only
+        difference is which account the receipt lands in, so that is a parameter
+        here rather than two code paths.
+        """
+        super().submit(user)
+        from decimal import Decimal
+        total = Decimal(0)
+        for item in self.items.select_related('finance_loan'):
+            disbursed = Decimal(item.disbursement_amount or item.amount or 0)
+            total += disbursed
+            FinanceLoan.objects.filter(pk=item.finance_loan_id).update(
+                disbursement_amount=disbursed,
+            )
+            SalesFinanceEntryItem.objects.filter(pk=item.pk).update(
+                finance_entry_status='completed',
+            )
+        cash_or_bank = 'Cash' if self.payment_type == self.PaymentType.CASH else 'Bank'
+        post_gl_entry(
+            self, 'billing.SalesFinanceEntry', cash_or_bank, 'Accounts Receivable', total,
+            f'Auto-posted on submit: finance disbursement SFE-{self.pk}',
+            entry_date=self.entry_date, user=user,
+        )
+
     def __str__(self):
         return f"SFE-{self.pk} | {self.finance}"
 
@@ -1001,6 +1060,21 @@ class SalesFinanceEntryItem(models.Model):
         'customers.Customer', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
     )
     amount       = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    # Reference `sales_finance_entry_child` fields. actual_amount is what the
+    # loan sanctioned; disbursement_amount is what the financier actually paid
+    # (they differ when DC/PF is deducted at source); dc_amount is that
+    # documentation charge.
+    finance_name = models.ForeignKey(
+        'masters.FinanceCompany', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='+',
+    )
+    actual_amount       = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    disbursement_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    dc_amount           = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    finance_entry_status = models.CharField(
+        max_length=20, blank=True,
+        choices=[('pending', 'Pending'), ('completed', 'Completed')], default='pending',
+    )
 
     def __str__(self):
         return f"{self.entry} | {self.finance_loan}"
@@ -1055,3 +1129,92 @@ def post_source_revenue(source, prefix, amount, customer=None, invoice_date=None
     type(source).objects.filter(pk=source.pk).update(invoice=invoice)
     source.invoice_id = invoice.pk
     return invoice
+
+
+# Marker on the reference_number of a reversal entry, so it shares the source's
+# reference_doctype/docname without colliding with the original's idempotency key.
+GL_REVERSAL_MARKER = 'CANCEL-REVERSAL'
+
+
+def post_gl_entry(source, reference_doctype, debit_account, credit_account, amount,
+                  description, entry_date=None, user=None, reference=None,
+                  reference_number=''):
+    """Post one balanced two-line JournalEntry against a source document.
+
+    The generic form of what `Invoice.post_journal_entry` does for sales
+    invoices. Used by the documents that ARE their own invoice (a service
+    invoice, a purchase invoice) and so must not mint a second `Invoice` --
+    that would double-count them in every invoice-based report.
+
+    Idempotent on the (reference_doctype, reference_docname, reference_number)
+    triple, the same guard `Invoice.reverse_journal_entry` uses, so a reversal
+    can share the first two and still be told apart. A non-positive amount
+    posts nothing and is not an error -- a zero-value document is legitimate.
+    """
+    from decimal import Decimal
+
+    from django.utils import timezone
+
+    from masters.models import Account
+
+    amount = Decimal(amount or 0)
+    if amount <= 0:
+        return None
+    existing = JournalEntry.objects.filter(
+        reference_doctype=reference_doctype, reference_docname=str(source.pk),
+        reference_number=reference_number,
+    ).first()
+    if existing:
+        return existing
+    entry = JournalEntry.objects.create(
+        entry_date=entry_date or timezone.now().date(),
+        description=description,
+        reference=reference or f'{reference_doctype}-{source.pk}',
+        reference_doctype=reference_doctype,
+        reference_docname=str(source.pk),
+        reference_number=reference_number,
+        created_by=user,
+        approve=True, docstatus=JournalEntry.DocStatus.SUBMITTED,
+    )
+    debit, _ = Account.objects.get_or_create(name=debit_account)
+    credit, _ = Account.objects.get_or_create(name=credit_account)
+    JournalEntryLine.objects.create(entry=entry, account=debit, debit=amount)
+    JournalEntryLine.objects.create(entry=entry, account=credit, credit=amount)
+    return entry
+
+
+def reverse_gl_entry(source, reference_doctype, description, entry_date=None, user=None):
+    """Post the mirror image of `post_gl_entry`'s entry, net-zeroing it on cancel.
+
+    Tagged with reference_number=REVERSAL so it shares the source's
+    reference_doctype/docname (both show against the document in the GL) while
+    staying distinguishable for the idempotency check.
+    """
+    original = JournalEntry.objects.filter(
+        reference_doctype=reference_doctype, reference_docname=str(source.pk),
+        reference_number='',
+    ).first()
+    if original is None:
+        return None
+    if JournalEntry.objects.filter(
+        reference_doctype=reference_doctype, reference_docname=str(source.pk),
+        reference_number=GL_REVERSAL_MARKER,
+    ).exists():
+        return None
+    from django.utils import timezone
+    entry = JournalEntry.objects.create(
+        entry_date=entry_date or timezone.now().date(),
+        description=description,
+        reference=original.reference,
+        reference_doctype=reference_doctype,
+        reference_docname=str(source.pk),
+        reference_number=GL_REVERSAL_MARKER,
+        created_by=user,
+        approve=True, docstatus=JournalEntry.DocStatus.SUBMITTED,
+    )
+    for line in original.lines.all():
+        JournalEntryLine.objects.create(
+            entry=entry, account=line.account, debit=line.credit, credit=line.debit,
+        )
+    return entry
+

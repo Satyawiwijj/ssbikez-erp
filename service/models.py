@@ -385,6 +385,32 @@ class ServiceInvoice(models.Model):
         ordering = ['-created_at']
         verbose_name_plural = 'Service Invoices'
 
+    def submit(self, user=None):
+        """Service revenue never reached the ledger before this.
+
+        ServiceInvoice predates DocStatusMixin and has its own `status` field,
+        so this is a plain method rather than a mixin override -- adding the
+        mixin would collide with that field and change the existing status
+        vocabulary the service views already depend on.
+        """
+        self.post_journal_entry(user)
+
+    def post_journal_entry(self, user=None):
+        """Reference: `create_service_invoice` on submit.
+
+        Posts Dr Accounts Receivable / Cr Sales Revenue directly rather than
+        minting a `billing.Invoice`. This document already IS an invoice -- it
+        has its own number, GST split and PDF -- so a second one would
+        double-count service work in every invoice-based report.
+        """
+        from billing.models import post_gl_entry
+        return post_gl_entry(
+            self, 'service.ServiceInvoice', 'Accounts Receivable', 'Sales Revenue',
+            self.final_amount,
+            f'Auto-posted on submit: Service Invoice {self.invoice_number or self.pk}',
+            entry_date=self.invoice_date, user=user, reference=self.invoice_number,
+        )
+
     def __str__(self):
         return f"SINV-{self.pk} | JC-{self.job_card_id} — Rs.{self.final_amount}"
 

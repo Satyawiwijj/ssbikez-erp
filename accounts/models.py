@@ -261,8 +261,9 @@ class DiscountPercentageMaster(models.Model):
 class LedgerCreationDateMaster(models.Model):
     """Reference: 'Ledger Creation Date Master' (workspace label 'Voucher
     Creation Date Master') -- singleton via pk=1. No current consumer -- the
-    reference's 'Ledger Creation' doctype this gates hasn't been built in
-    Django yet (flagged, not wired this phase)."""
+    reference's 'Ledger Creation' doctype this gates is billing.JournalEntry
+    (2026-08-02: 26 field rows map to it in PARITY_MATRIX.csv). Wiring this
+    day-window gate into JournalEntry.submit() is still open."""
     allowed_days = models.IntegerField(default=0)
 
     class Meta:

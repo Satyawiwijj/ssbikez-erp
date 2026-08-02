@@ -599,6 +599,28 @@ class NumberPlateIssue(DocStatusMixin, models.Model):
     frame_amount        = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
     created_at          = models.DateTimeField(auto_now_add=True)
 
+    @property
+    def collected_amount(self):
+        return (self.number_plate_fitting_charges or 0) + (self.frame_amount or 0)
+
+    def submit(self, user):
+        super().submit(user)
+        self.post_journal_entry(user)
+
+    def post_journal_entry(self, user=None):
+        """Reference: `create_payment_entry_for_number_plate_issue` on submit.
+
+        The plate and its fitting are paid for at the counter when the plate is
+        issued, so this is a cash receipt: Dr Cash / Cr Sales Revenue for the
+        fitting charges plus the frame. A free issue (both zero) posts nothing.
+        """
+        from billing.models import post_gl_entry
+        return post_gl_entry(
+            self, 'rto.NumberPlateIssue', 'Cash', 'Sales Revenue', self.collected_amount,
+            f'Auto-posted on submit: Number Plate Issue {self.pk}',
+            entry_date=self.issue_date, user=user,
+        )
+
     def __str__(self):
         return f"NUMISS-{self.pk} | {self.receipt_entry}"
 

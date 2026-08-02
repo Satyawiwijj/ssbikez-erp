@@ -723,3 +723,26 @@ ours reflects what actually happened.
 
 **Accepted.** Recorded rather than silently mirrored. Tests:
 `billing.test_revenue_bridge.ExchangeVehicleSettlementTests`.
+
+---
+
+### `vehicle_purchase_payment_je` is not implemented (2026-08-02)
+
+**Reference:** `New Vehicle Sales Invoice.on_submit` calls
+`ssbikez.custom_ssbikes.vehicle_purchase_payment_je` — on both branches of a
+`gst_category` check, with identical arguments, so the branch itself is dead code.
+
+**Django:** not implemented. The invoice's own sales entry posts (Dr Accounts Receivable /
+Cr Sales Revenue) and `add_customer_refunds` is implemented as
+`Invoice.apply_customer_advances`, but this third effect is not.
+
+**Why:** its posting cannot be determined. The method lives in the reference *app's* Python source,
+which the REST API does not serve, and the reference instance has **0 `Server Script` records** — so
+there is nothing readable and nothing observable (it is a schema-only instance with no transactions).
+Its name suggests a journal entry for the vehicle's purchase payment, but "suggests" is not a basis
+for writing ledger entries. A wrong GL posting is worse than a missing one: a missing entry shows up
+as an obvious hole, a wrong one silently corrupts every downstream report.
+
+**Accepted, with the route to close it:** either the reference app source for
+`ssbikez.custom_ssbikes`, or a reference instance with real transactions to observe. Until then this
+stays recorded rather than guessed.

@@ -511,6 +511,33 @@ class VASSupplierInvoice(DocStatusMixin, models.Model):
         else:
             super().save(*args, **kwargs)
 
+    def submit(self, user):
+        super().submit(user)
+        self.post_journal_entry(user)
+
+    def cancel(self, user=None):
+        super().cancel(user)
+        from billing.models import reverse_gl_entry
+        reverse_gl_entry(
+            self, 'vas.VASSupplierInvoice',
+            f'Reversal on cancel: VAS supplier invoice {self.invoice_number}', user=user,
+        )
+
+    def post_journal_entry(self, user=None):
+        """Reference: `pp_/amc_/rsa_purchase_to_purchase_invoice` on submit.
+
+        This is the supplier's bill for the warranty/AMC/RSA product we resell,
+        so it is a payable, not revenue: Dr Purchases / Cr Accounts Payable.
+        Before this the policies arrived and the payable was never recognised.
+        """
+        from billing.models import post_gl_entry
+        return post_gl_entry(
+            self, 'vas.VASSupplierInvoice', 'Purchases', 'Accounts Payable',
+            self.total_amount,
+            f'Auto-posted on submit: VAS supplier invoice {self.invoice_number}',
+            entry_date=self.invoice_date, user=user, reference=self.invoice_number,
+        )
+
     def __str__(self):
         return self.invoice_number
 

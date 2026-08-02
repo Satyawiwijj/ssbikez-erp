@@ -331,3 +331,51 @@ Stock and policies arrive; the payable is never recognised. Plus `service.Servic
 as Counter Sale, in the largest-volume module.
 
 **Submit-side-effects now: 18 `ENFORCED`, 5 `FIXED`, 9 `GAP`, 2 `N/A`, 5 `UNMAPPED` (Euler).**
+
+## Phase 2d — the 9 corrected gaps closed (2026-08-02)
+
+`billing.post_gl_entry(source, reference_doctype, debit_account, credit_account, amount, ...)` is the
+shared primitive: one balanced two-line entry against a source document, idempotent on
+(reference_doctype, reference_docname, reference_number), a no-op for a non-positive amount.
+`reverse_gl_entry` posts its mirror on cancel. This is the generic form of what
+`Invoice.post_journal_entry` already did for sales invoices.
+
+| Doctype | Posting | Where |
+|---|---|---|
+| Spares Purchase Invoice | Dr Purchases / Cr Accounts Payable | `spares/models.py` |
+| Warranty / AMC / RSA Invoice | Dr Purchases / Cr Accounts Payable (+ reversal on cancel) | `vas/models.py` |
+| Service Invoice | Dr Accounts Receivable / Cr Sales Revenue | `service/models.py` |
+| Number Plate Issue | Dr Cash / Cr Sales Revenue | `rto/models.py` |
+| Sales Finance Entry | Dr Cash\|Bank / Cr Accounts Receivable + disbursement propagation | `billing/models.py` |
+| New Vehicle Sales Invoice | advances applied to the invoice | `billing/models.py` |
+
+Two verdicts are not fixes:
+
+- **Ledger Creation → `ENFORCED`.** A correction to the correction: this doctype *is*
+  `billing.JournalEntry` (26 field rows map to it), and `create_new_journal_entry` creates the
+  journal entry, which here is the document itself. `JournalEntry.submit()` already gates on
+  `approve` and `is_balanced`. The stale comment on `accounts.LedgerCreationDateMaster` saying the
+  doctype "hasn't been built in Django yet" was written before that mapping existed.
+- **`vehicle_purchase_payment_je` → `DEVIATIONS.md`.** Its posting cannot be determined — the method
+  is app Python source the REST API does not serve, the instance has 0 `Server Script` records, and
+  0 transactions to observe. Recorded rather than guessed: a wrong GL posting is worse than a
+  missing one.
+
+### Design calls worth stating
+
+**Service Invoice posts directly; Counter Sale mints an `Invoice`.** The test asserts the difference.
+The distinction is whether the document *is* an invoice. Counter Sale is a sale document with no
+invoice of its own, so Phase 2c gave it one. `service.ServiceInvoice` already has an invoice number,
+a GST split and its own PDF — raising a second invoice for it would double-count service work in
+every invoice-based report.
+
+**`ServiceInvoice.submit()` is a plain method, not a `DocStatusMixin` override.** The model predates
+the mixin and carries its own `status` field that the service views already read; adopting the mixin
+would collide with it and change that vocabulary. Flagged rather than quietly reshaped.
+
+**Sales Finance Entry gained 5 child fields** (`actual_amount`, `disbursement_amount`, `dc_amount`,
+`finance_entry_status`, `finance_name`, migration `billing/0038`). They were `Missing` rows in
+`PARITY_MATRIX.csv` and the behaviour could not be implemented without them — a case where a
+behaviour gap and a field gap were the same gap.
+
+**Submit-side-effects: 19 `ENFORCED`, 13 `FIXED`, 2 `N/A`, 5 `UNMAPPED` (Euler). Zero `GAP`.**

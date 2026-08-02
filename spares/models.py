@@ -359,6 +359,18 @@ class PurchaseInvoice(models.Model):
                 defaults={'quantity': 0},
             )
             StockLedger.objects.filter(pk=ledger.pk).update(quantity=F('quantity') + item.quantity)
+        # Reference: spares_purchase_to_purchase_invoice. Stock arrives via the
+        # existing StockLedger signal; without this the payable side never existed.
+        self.post_journal_entry(user)
+
+    def post_journal_entry(self, user=None):
+        """Dr Purchases / Cr Accounts Payable for the invoice's grand total."""
+        from billing.models import post_gl_entry
+        return post_gl_entry(
+            self, 'spares.PurchaseInvoice', 'Purchases', 'Accounts Payable', self.grand_total,
+            f'Auto-posted on submit: Spares Purchase Invoice {self.invoice_no}',
+            entry_date=self.date, user=user, reference=self.invoice_no,
+        )
 
     def cancel(self, user=None):
         """Reverses the stock credit. Safe without a separate posted/reversed
