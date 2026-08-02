@@ -105,7 +105,14 @@
                 <div class="card-body p-3" style="overflow-x:auto;">
                     {{ items_formset.management_form }}
                     {% if items_formset.non_form_errors %}<div class="alert alert-danger">{{ items_formset.non_form_errors }}</div>{% endif %}
-                    <table class="table mb-0">
+                    <!-- Delivery totals sum the entered actual_amount per row,
+                         matching VehicleDelivery.recompute_totals() -- these
+                         rows carry no quantity, so nothing is derived from
+                         rate here, only summed. -->
+                    <table class="table mb-0"
+                           data-calc-table
+                           data-calc-row-amount="actual_amount"
+                           data-calc-total="#id_total_amount">
                         <thead><tr><th>Item Code</th><th>Warranty/RSA/AMC</th><th>Rate</th><th>Actual Amount</th><th>Del</th></tr></thead>
                         <tbody>
                             {% for line_form in items_formset %}
@@ -118,6 +125,13 @@
                             </tr>
                             {% endfor %}
                         </tbody>
+                        <tfoot>
+                            <tr class="fw-bold">
+                                <td colspan="3" class="text-end">Total</td>
+                                <td class="text-end" data-calc-display="amount">0.00</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
                     </table>
                 </div>
             </div>

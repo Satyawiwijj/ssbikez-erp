@@ -279,7 +279,18 @@
 
         <div class="table-wrapper">
 
-            <table class="table">
+            <!-- data-calc-tax-rate is the COMPANY rate, not the row's SGST/CGST
+                 inputs, because PurchaseInvoiceItem.save() computes GST from
+                 CompanySettings and never reads those columns. Following the
+                 visible inputs here would show a number the save would then
+                 change. -->
+            <table class="table"
+                   data-calc-table
+                   data-calc-tax-rate="{{ company.cgst_rate|add:company.sgst_rate|default:18 }}"
+                   data-calc-total="#id_total_amount"
+                   data-calc-tax-total="#id_total_taxes"
+                   data-calc-grand="#id_grand_total"
+                   data-calc-qty-total="#id_total_quantity">
 
                 <thead>
                     <tr>
@@ -292,6 +303,9 @@
                         <th>Rate</th>
                         <th>SGST %</th>
                         <th>CGST %</th>
+                        <th class="text-end">Amount</th>
+                        <th class="text-end">Tax</th>
+                        <th class="text-end">Total</th>
                         <th>Item Category</th>
                         <th>Part No.</th>
                         <th><span class="visually-hidden">Actions</span></th>
@@ -317,6 +331,9 @@
                         <td>{{ inline_form.rate }}</td>
                         <td>{{ inline_form.sgst }}</td>
                         <td>{{ inline_form.cgst }}</td>
+                        <td class="text-end" data-calc-field="amount">0.00</td>
+                        <td class="text-end" data-calc-field="tax_display">0.00</td>
+                        <td class="text-end" data-calc-field="total">0.00</td>
                         <td>{{ inline_form.item_category }}</td>
                         <td>{{ inline_form.part_no }}</td>
 

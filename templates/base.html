@@ -1,3 +1,4 @@
+{% load static %}
 {% load rbac_tags %}
 <!DOCTYPE html>
 <html lang="en">
@@ -1157,6 +1158,11 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 });
 </script>
+<!-- Live line-item calculation. Opt in from a template with
+     <table data-calc-table data-calc-total="#id_total_amount"> -- see
+     static/js/erp-calc.js. Loaded globally so every form that opts in works
+     without per-page wiring. -->
+<script src="{% static 'js/erp-calc.js' %}"></script>
 {% block extra_js %}{% endblock %}
 </body>
 </html>

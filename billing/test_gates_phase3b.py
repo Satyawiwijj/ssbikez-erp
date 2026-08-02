@@ -194,19 +194,22 @@ class LedgerCreationDateWindowTests(TestCase):
 
     def test_a_date_inside_the_window_is_accepted(self):
         self._master(7)
-        self._entry(timezone.now().date() - timedelta(days=3)).full_clean(
+        self._entry(timezone.localdate() - timedelta(days=3)).full_clean(
             exclude=['voucher_type', 'reference', 'created_by'])
 
     def test_a_date_older_than_the_window_is_rejected(self):
         self._master(7)
-        entry = self._entry(timezone.now().date() - timedelta(days=30))
+        entry = self._entry(timezone.localdate() - timedelta(days=30))
         with self.assertRaises(ValidationError) as ctx:
             entry.full_clean(exclude=['voucher_type', 'reference', 'created_by'])
         self.assertIn('entry_date', ctx.exception.message_dict)
 
     def test_a_future_date_is_rejected(self):
         self._master(7)
-        entry = self._entry(timezone.now().date() + timedelta(days=1))
+        # localdate(), matching the gate: with TIME_ZONE=Asia/Kolkata, UTC is
+        # 5.5 hours behind, so now().date() + 1 day can still be *today*
+        # locally and would not be in the future at all.
+        entry = self._entry(timezone.localdate() + timedelta(days=1))
         with self.assertRaises(ValidationError) as ctx:
             entry.full_clean(exclude=['voucher_type', 'reference', 'created_by'])
         self.assertIn('entry_date', ctx.exception.message_dict)
@@ -215,5 +218,5 @@ class LedgerCreationDateWindowTests(TestCase):
         """The field defaults to 0, and 0 has to mean "no restriction" -- any
         other reading would retroactively invalidate every existing voucher."""
         self._master(0)
-        self._entry(timezone.now().date() - timedelta(days=365)).full_clean(
+        self._entry(timezone.localdate() - timedelta(days=365)).full_clean(
             exclude=['voucher_type', 'reference', 'created_by'])

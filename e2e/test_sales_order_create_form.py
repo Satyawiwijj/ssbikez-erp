@@ -31,7 +31,11 @@ class SalesOrderCreateFormTest(PlaywrightTestCase):
         # booking_amount >= 1,000, total_amount >= 50,000.
         page.locator('[name="booking_amount"]').fill('1000')
         page.locator('[name="discount_amount"]').fill('0')
-        page.locator('[name="total_amount"]').fill('50000')
+        # total_amount is derived from the item lines now (static/js/erp-calc.js
+        # keeps it in step with what VehicleSalesOrder.recompute_totals() will
+        # save). Typing a total here used to pass the >=50,000 check and then be
+        # silently replaced by the line sum after save; the two agree now, so
+        # the lines below have to add up to a real vehicle sale.
         # Mandatory since Phase 3b -- the reference's New Vehicle Sales Order
         # refuses to save without an expected delivery date.
         page.locator('[name="delivery_date"]').fill('2026-09-01')
@@ -45,8 +49,8 @@ class SalesOrderCreateFormTest(PlaywrightTestCase):
         # name" is ambiguous on this page (the Additional Fittings formset
         # has its own item_name field with the same accessible label).
         page.locator('[name="items-0-item_name"]').fill('E2E Test Helmet')
-        page.locator('[name="items-0-quantity"]').fill('2')
-        page.locator('[name="items-0-rate"]').fill('500')
+        page.locator('[name="items-0-quantity"]').fill('1')
+        page.locator('[name="items-0-rate"]').fill('50000')
 
         page.get_by_role('button', name='Save Order').click()
         page.wait_for_load_state('networkidle')

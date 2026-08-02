@@ -932,7 +932,7 @@ class ExchangeVehicle(DocStatusMixin, models.Model):
         if existing:
             return existing
         entry = JournalEntry.objects.create(
-            entry_date=self.entry_date or timezone.now().date(),
+            entry_date=self.entry_date or timezone.localdate(),
             description=f'Auto-posted on submit: exchange settlement for ORD-{self.sales_order_id}',
             reference=f'EXCH-{self.pk}',
             reference_doctype='sales.ExchangeVehicle',

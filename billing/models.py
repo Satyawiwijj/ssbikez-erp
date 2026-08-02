@@ -489,7 +489,7 @@ class Payment(models.Model):
         if hasattr(self, 'journal_entry'):
             return self.journal_entry
         from django.utils import timezone
-        entry_date = timezone.now().date()
+        entry_date = timezone.localdate()
         if self.payment_date:
             if hasattr(self.payment_date, 'date'):
                 # A real datetime (the normal case via form-validated input).
@@ -988,7 +988,11 @@ class JournalEntry(DocStatusMixin, models.Model):
             return
         allowed = LedgerCreationDateMaster.objects.filter(pk=1).values_list(
             'allowed_days', flat=True).first() or 0
-        today = timezone.now().date()
+        # localdate(), not now().date(). TIME_ZONE is Asia/Kolkata, so UTC is
+        # 5.5 hours behind: between local midnight and 05:30 the UTC date is
+        # still yesterday, and a voucher dated today would be rejected as being
+        # "in the future". The user's today is the local today.
+        today = timezone.localdate()
         if self.entry_date > today:
             raise ValidationError({'entry_date': 'The voucher date cannot be in the future.'})
         if allowed and (today - self.entry_date).days > allowed:
@@ -1219,7 +1223,7 @@ def post_source_revenue(source, prefix, amount, customer=None, invoice_date=None
         subtotal=amount - gst,
         gst_amount=gst,
         final_amount=amount,
-        invoice_date=invoice_date or timezone.now().date(),
+        invoice_date=invoice_date or timezone.localdate(),
     )
     invoice.post_journal_entry()
     type(source).objects.filter(pk=source.pk).update(invoice=invoice)
@@ -1263,7 +1267,7 @@ def post_gl_entry(source, reference_doctype, debit_account, credit_account, amou
     if existing:
         return existing
     entry = JournalEntry.objects.create(
-        entry_date=entry_date or timezone.now().date(),
+        entry_date=entry_date or timezone.localdate(),
         description=description,
         reference=reference or f'{reference_doctype}-{source.pk}',
         reference_doctype=reference_doctype,
@@ -1299,7 +1303,7 @@ def reverse_gl_entry(source, reference_doctype, description, entry_date=None, us
         return None
     from django.utils import timezone
     entry = JournalEntry.objects.create(
-        entry_date=entry_date or timezone.now().date(),
+        entry_date=entry_date or timezone.localdate(),
         description=description,
         reference=original.reference,
         reference_doctype=reference_doctype,

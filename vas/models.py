@@ -189,7 +189,7 @@ class AMCPackage(DocStatusMixin, models.Model):
             if movement is not None and not hasattr(movement, 'reversed_by'):
                 ledger = VASStockLedger.get_or_create_for(amc_type=self.amc_type)
                 VASStockMovement.objects.create(
-                    ledger=ledger, date=timezone.now().date(),
+                    ledger=ledger, date=timezone.localdate(),
                     movement_type=VASStockMovement.MovementType.PURCHASE,
                     quantity=1, reverses=movement,
                 )
@@ -275,7 +275,7 @@ class RSAPackage(DocStatusMixin, models.Model):
             if movement is not None and not hasattr(movement, 'reversed_by'):
                 ledger = VASStockLedger.get_or_create_for(rsa_type=self.rsa_type)
                 VASStockMovement.objects.create(
-                    ledger=ledger, date=timezone.now().date(),
+                    ledger=ledger, date=timezone.localdate(),
                     movement_type=VASStockMovement.MovementType.PURCHASE,
                     quantity=1, reverses=movement,
                 )
@@ -347,7 +347,7 @@ class ProtectionPlusPackage(DocStatusMixin, models.Model):
             if movement is not None and not hasattr(movement, 'reversed_by'):
                 ledger = VASStockLedger.get_or_create_for(warranty_type=self.warranty_type)
                 VASStockMovement.objects.create(
-                    ledger=ledger, date=timezone.now().date(),
+                    ledger=ledger, date=timezone.localdate(),
                     movement_type=VASStockMovement.MovementType.PURCHASE,
                     quantity=1, reverses=movement,
                 )
@@ -644,7 +644,7 @@ def on_amc_submitted(sender, instance, **kwargs):
         return
     ledger = VASStockLedger.get_or_create_for(amc_type=instance.amc_type)
     VASStockMovement.objects.create(
-        ledger=ledger, date=timezone.now().date(), movement_type=VASStockMovement.MovementType.SALE,
+        ledger=ledger, date=timezone.localdate(), movement_type=VASStockMovement.MovementType.SALE,
         quantity=-1, source_amc_package=instance,
     )
     _create_vas_invoice(instance, 'AMC-INV')
@@ -656,7 +656,7 @@ def on_rsa_submitted(sender, instance, **kwargs):
         return
     ledger = VASStockLedger.get_or_create_for(rsa_type=instance.rsa_type)
     VASStockMovement.objects.create(
-        ledger=ledger, date=timezone.now().date(), movement_type=VASStockMovement.MovementType.SALE,
+        ledger=ledger, date=timezone.localdate(), movement_type=VASStockMovement.MovementType.SALE,
         quantity=-1, source_rsa_package=instance,
     )
     _create_vas_invoice(instance, 'RSA-INV')
@@ -668,7 +668,7 @@ def on_pp_submitted(sender, instance, **kwargs):
         return
     ledger = VASStockLedger.get_or_create_for(warranty_type=instance.warranty_type)
     VASStockMovement.objects.create(
-        ledger=ledger, date=timezone.now().date(), movement_type=VASStockMovement.MovementType.SALE,
+        ledger=ledger, date=timezone.localdate(), movement_type=VASStockMovement.MovementType.SALE,
         quantity=-1, source_pp_package=instance,
     )
     _create_vas_invoice(instance, 'PP-INV')
@@ -691,7 +691,7 @@ def _create_vas_invoice(instance, prefix):
         subtotal=instance.without_gst_amount or 0,
         gst_amount=instance.gst_amount or 0,
         final_amount=instance.amount or 0,
-        invoice_date=timezone.now().date(),
+        invoice_date=timezone.localdate(),
     )
     type(instance).objects.filter(pk=instance.pk).update(invoice=invoice)
     instance.invoice_id = invoice.pk
