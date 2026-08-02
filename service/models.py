@@ -304,6 +304,21 @@ class JobCard(DocStatusMixin, models.Model):
                     'The new phone number is the same as the current one -- '
                     'uncheck Phone Number Change.'
                 )
+            else:
+                # Reference (Job Card Creation.before_submit): "Given Phone
+                # Number Already Exist". Customer.phone is not unique in Django
+                # and making it so would retroactively invalidate whatever
+                # duplicates already exist, so this is scoped exactly the way
+                # the reference scopes it -- on the number being introduced,
+                # against other customers, saying nothing about the rest of the
+                # table.
+                from customers.models import Customer
+                clash = Customer.objects.filter(phone=self.new_phone_number).exclude(
+                    pk=self.customer_vehicle.customer_id).exists()
+                if clash:
+                    errors['new_phone_number'] = (
+                        'That phone number already belongs to another customer.'
+                    )
 
         if errors:
             raise ValidationError(errors)

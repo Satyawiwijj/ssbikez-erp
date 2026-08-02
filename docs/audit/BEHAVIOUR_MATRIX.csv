@@ -207,11 +207,11 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 08_Maintenance_Vehicle.md,Used Vehicle Spares Issue,Used Vehicle Spares Issue,before_submit,validation-gate,yes,"lifecycle hook, effect unclear from script alone",209,yes,2135,FIXED,2026-08-02 Phase 3j: spares/models.py SparesIssueAlteration.submit() refuses zero-quantity rows before the existing stock check. A zero-quantity row moves no stock and prices nothing -- submitting it silently drops whatever the picker meant to put there. Test billing/test_gates_phase3j.py.
 08_Maintenance_Vehicle.md,Used Vehicle Spares Issue,Used Vehicle Spares Issue,validate,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",26,no,1091,,
 08_Maintenance_Vehicle.md,Used Vehicle Spares Issue,Used Vehicle Spares Issue,before_spare_items_table_remove,field-other,no,"field handler, no obvious rule",799,no,726,,
-08_Maintenance_Vehicle.md,Used Vehicle Spares Issue,Used Vehicle Spares Issue,item_code,validation-gate,yes,blocks on field change,5323,yes,10405,,
+08_Maintenance_Vehicle.md,Used Vehicle Spares Issue,Used Vehicle Spares Issue,item_code,validation-gate,yes,blocks on field change,5323,yes,10405,FIXED,"2026-08-02 Phase 3m: spares/models.py SparesIssueAlterationItem gained a UniqueConstraint on (alteration, item) -- migration 0027. Unlike Counter Sale the reference compares the item code alone here rather than item-plus-location, so the constraint follows it. Test billing/test_gates_phase3m.py."
 08_Maintenance_Vehicle.md,Used Vehicle Spares Issue,Used Vehicle Spares Issue,bin,field-autofill,yes,fetches/derives dependent values,797,no,717,,
 08_Maintenance_Vehicle.md,Used Vehicle Spares Issue,Used Vehicle Spares Issue,quantity,field-other,no,"field handler, no obvious rule",79,no,1305,,
 08_Maintenance_Vehicle.md,Used Vehicle Spares Issue,Used Vehicle Spares Issue,rate,field-autofill,yes,fetches/derives dependent values,2351,no,2269,,
-08_Maintenance_Vehicle.md,Used Vehicle Spares Issue,Used Vehicle Spares Issue,item_code,validation-gate,yes,fetches/derives dependent values,5166,yes,10405,,
+08_Maintenance_Vehicle.md,Used Vehicle Spares Issue,Used Vehicle Spares Issue,item_code,validation-gate,yes,fetches/derives dependent values,5166,yes,10405,FIXED,"2026-08-02 Phase 3m: spares/models.py SparesIssueAlterationItem gained a UniqueConstraint on (alteration, item) -- migration 0027. Unlike Counter Sale the reference compares the item code alone here rather than item-plus-location, so the constraint follows it. Test billing/test_gates_phase3m.py."
 08_Maintenance_Vehicle.md,Used Vehicle Labor Charge,Used Vehicle Labor Charge,onload,ui-only,no,link filters,608,no,1206,,
 08_Maintenance_Vehicle.md,Used Vehicle Labor Charge,Used Vehicle Labor Charge,refresh,ui-only,no,link filters,804,unknown,,,
 08_Maintenance_Vehicle.md,Used Vehicle Labor Charge,Used Vehicle Labor Charge,labour_name,field-other,no,"field handler, no obvious rule",32,no,491,,
@@ -227,7 +227,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 08_Maintenance_Vehicle.md,Used Vehicle Outwork Entry Issue,Used Vehicle Outwork Entry Issue,item_code,field-autofill,yes,fetches/derives dependent values,5014,no,8826,,
 08_Maintenance_Vehicle.md,Used Vehicle Outwork Entry Issue,Used Vehicle Outwork Entry Issue,refresh,ui-only,no,link filters,1115,unknown,,,
 08_Maintenance_Vehicle.md,Used Vehicle Outwork Entry Issue,Used Vehicle Outwork Entry Issue,before_submit,warning,yes,warns but does not block,1221,no,1187,,
-08_Maintenance_Vehicle.md,Used Vehicle Outwork Entry Issue,Used Vehicle Outwork Entry Issue,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",30,yes,423,,
+08_Maintenance_Vehicle.md,Used Vehicle Outwork Entry Issue,Used Vehicle Outwork Entry Issue,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",30,yes,423,FIXED,"2026-08-02 Phase 3m: used_vehicles/models.py UsedVehicleOutworkSpareItem.clean() refuses a quantity above live StockLedger stock -- the reference compares against a stock_balance snapshot copied onto the row at pick time, so a stale snapshot passes the reference and fails Django. Test billing/test_gates_phase3m.py."
 08_Maintenance_Vehicle.md,Used Vehicle Outwork Entry Issue,Used Vehicle Outwork Entry Issue,item_code,field-autofill,yes,fetches/derives dependent values,3895,no,8826,,
 08_Maintenance_Vehicle.md,Used Vehicle Outwork Entry Issue,Used Vehicle Outwork Entry Issue,bin,field-autofill,yes,fetches/derives dependent values,753,no,718,,
 08_Maintenance_Vehicle.md,Used Vehicle Outwork Entry Issue,Used Vehicle Outwork Entry Issue,rate,field-autofill,yes,fetches/derives dependent values,799,no,763,,
@@ -287,7 +287,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 11_Service_Enquiry.md,Service Feed Back,Service Feed Back,refresh,ui-only,no,link filters,418,no,389,,
 11_Service_Enquiry.md,Service Feed Back,Service Feed Back,onload,ui-only,no,presentation,1296,no,1270,,
 11_Service_Enquiry.md,Service Feed Back,Service Feed Back,service_appoinment_id,field-other,no,"field handler, no obvious rule",39,no,750,,
-11_Service_Enquiry.md,Service Feed Back,Service Feed Back,before_save,validation-gate,yes,warns but does not block,565,yes,483,,
+11_Service_Enquiry.md,Service Feed Back,Service Feed Back,before_save,validation-gate,yes,warns but does not block,565,yes,483,DEVIATION,"2026-08-02 Phase 3m: service.ServiceFeedback has no answer child table -- it is header-only, so there are no rows to gate. See DEVIATIONS.md ""Service / Delivery Note feedback have no answer rows"": the questions are configured and never answered against a structure, so feedback is a free-text note and nothing can be reported on."
 11_Service_Enquiry.md,Service Feed Back,Service Feed Back,refresh,ui-only,no,presentation,21,no,389,,
 11_Service_Enquiry.md,Service Feed Back,Service Feed Back,responses,field-autofill,yes,fetches/derives dependent values,424,no,384,,
 11_Service_Enquiry.md,Service Feed Back,Service Feed Back,ratings,field-autofill,yes,fetches/derives dependent values,843,no,799,,
@@ -349,7 +349,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 13_Spares_Purchase.md,Spares Purchase Invoice,Spares Purchase Invoice,spares_purchase_order_number,field-autofill,yes,fetches/derives dependent values,3192,no,3130,,
 13_Spares_Purchase.md,Spares Purchase Invoice,Spares Purchase Invoice,get_rack_bin,field-other,no,"field handler, no obvious rule",86,no,1002,,
 13_Spares_Purchase.md,Spares Purchase Invoice,Spares Purchase Invoice,sales_order,field-other,no,"field handler, no obvious rule",33,no,1635,,
-13_Spares_Purchase.md,Spares Purchase Invoice,Spares Purchase Invoice,before_submit,validation-gate,yes,"lifecycle hook, effect unclear from script alone",44,yes,17288,,
+13_Spares_Purchase.md,Spares Purchase Invoice,Spares Purchase Invoice,before_submit,validation-gate,yes,"lifecycle hook, effect unclear from script alone",44,yes,17288,ENFORCED,"2026-08-02 Phase 3m: ""Please Select Item Code"" is already enforced -- spares.PurchaseInvoiceItem.item is a non-null, non-blank FK, so a row cannot exist without one. The purchase-order reconciliation half of this hook (order_and_invoice_count_check / ""Spares Purchase exceed in Delivery Need Qty"") is recorded separately below. Test billing/test_gates_phase3m.py."
 13_Spares_Purchase.md,Spares Purchase Invoice,Spares Purchase Invoice,on_submit,submit-side-effect,yes,runs work on submit,272,no,2419,FIXED,2026-08-02 Phase 2d: spares/models.py PurchaseInvoice.submit -> post_journal_entry: Dr Purchases / Cr Accounts Payable on grand_total. Test SparesPurchaseInvoicePayableTests.
 13_Spares_Purchase.md,Spares Purchase Invoice,Spares Purchase Invoice,spares_purchase_receipt_number,field-autofill,yes,fetches/derives dependent values,3386,no,3327,,
 13_Spares_Purchase.md,Spares Purchase Invoice,Spares Purchase Invoice,payment_type,field-other,no,"field handler, no obvious rule",33,no,595,,
@@ -446,7 +446,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 18_Sales_Form.md,New Vehicle Sales Order,New Vehicle Sales Order,mode_of_payment,field-autofill,yes,fetches/derives dependent values,1392,no,1348,,
 18_Sales_Form.md,New Vehicle Sales Order,New Vehicle Sales Order,date,field-other,no,"field handler, no obvious rule",374,no,341,,
 18_Sales_Form.md,New Vehicle Sales Order,New Vehicle Sales Order,amount,field-other,no,"field handler, no obvious rule",430,no,341,,
-18_Sales_Form.md,New Vehicle Sales Order,New Vehicle Sales Order,before_additional_vehicle_fittings_remove,validation-gate,yes,blocks on field change,299,yes,218,,
+18_Sales_Form.md,New Vehicle Sales Order,New Vehicle Sales Order,before_additional_vehicle_fittings_remove,validation-gate,yes,blocks on field change,299,yes,218,DEVIATION,"2026-08-02 Phase 3m: The reference refuses the deletion and sets disabled=1 instead, preserving a fitting that was quoted and then dropped. sales.AdditionalVehicleFitting has no disabled field and the row is deleted through the ordinary inline formset. See DEVIATIONS.md ""Additional vehicle fittings can be removed, not just disabled""."
 18_Sales_Form.md,Sales Finance,Sales Finance,refresh,ui-only,no,"link filters, custom buttons",4277,no,4193,,
 18_Sales_Form.md,Sales Finance,Sales Finance,before_submit,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",242,no,201,,
 18_Sales_Form.md,Sales Finance,Sales Finance,order_form_id,field-other,no,"field handler, no obvious rule",38,no,1322,,
@@ -711,7 +711,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 24_Creation.md,Job Card Creation,Job Card Creation,address_change,field-other,no,"field handler, no obvious rule",36,no,136,,
 24_Creation.md,Job Card Creation,Job Card Creation,after_save,validation-gate,yes,blocks save/submit (frappe.validated=false),1330,yes,1296,ENFORCED,"2026-08-01 Phase 2 (read against the reference condition, not the hook name): after_save hook re-opens a submitted Final Inspection when revisit is set; Django models revisit as its own JobCardRevisit document rather than mutating the inspection."
 24_Creation.md,Job Card Creation,Job Card Creation,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",30,yes,3049,FIXED,"2026-08-02 Phase 3k: service/models.py JobCard.clean() implements the four hard gates -- adjustment service needs a positive fine, estimation-based work needs a basis, a bundled AMC must be in stock (skipped when the customer supplied it), and a phone change must actually change the number. Required 11 new JobCard fields (migration 0037): all of them were Missing in PARITY_MATRIX.csv, so the rules were unimplementable rather than unimplemented. The hook's other two rules are NOT gates and are deliberately excluded: the odometer check warns and resets km without ever clearing frappe.validated, and the 1st-Free-Service line is an autofill. Test billing/test_gates_phase3k.py."
-24_Creation.md,Job Card Creation,Job Card Creation,before_submit,validation-gate,yes,warns but does not block,1143,yes,4745,,
+24_Creation.md,Job Card Creation,Job Card Creation,before_submit,validation-gate,yes,warns but does not block,1143,yes,4745,FIXED,"2026-08-02 Phase 3m: service/models.py JobCard.clean() refuses a phone-number change onto a number another customer already holds. Customer.phone is not unique in Django and making it so would retroactively invalidate existing duplicates, so the check is scoped the way the reference scopes it -- on the number being introduced, against other customers, saying nothing about the rest of the table. Test billing/test_gates_phase3m.py."
 24_Creation.md,Job Card Creation,Job Card Creation,yes,field-other,no,"field handler, no obvious rule",252,no,7859,,
 24_Creation.md,Job Card Creation,Job Card Creation,no,field-other,no,"field handler, no obvious rule",303,no,7185,,
 24_Creation.md,Job Card Creation,Job Card Creation,yes,field-autofill,yes,fetches/derives dependent values,1538,no,7859,,
@@ -868,7 +868,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 25_Sales_Enquires.md,Delivery Note Feed Back,Delivery Note Feed Back,refresh,ui-only,no,link filters,419,no,391,,
 25_Sales_Enquires.md,Delivery Note Feed Back,Delivery Note Feed Back,onload,ui-only,no,presentation,838,no,812,,
 25_Sales_Enquires.md,Delivery Note Feed Back,Delivery Note Feed Back,order_form_id,field-other,no,"field handler, no obvious rule",32,no,898,,
-25_Sales_Enquires.md,Delivery Note Feed Back,Delivery Note Feed Back,before_save,validation-gate,yes,warns but does not block,561,yes,473,,
+25_Sales_Enquires.md,Delivery Note Feed Back,Delivery Note Feed Back,before_save,validation-gate,yes,warns but does not block,561,yes,473,DEVIATION,2026-08-02 Phase 3m: sales.DeliveryNoteFeedback has no answer child table -- same gap and same DEVIATIONS.md entry as Service Feed Back.
 25_Sales_Enquires.md,Delivery Note Feed Back,Delivery Note Feed Back,refresh,ui-only,no,presentation,21,no,391,,
 25_Sales_Enquires.md,Delivery Note Feed Back,Delivery Note Feed Back,responses,field-autofill,yes,fetches/derives dependent values,416,no,376,,
 25_Sales_Enquires.md,Delivery Note Feed Back,Delivery Note Feed Back,ratings,field-autofill,yes,fetches/derives dependent values,416,no,373,,

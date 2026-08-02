@@ -790,3 +790,44 @@ them. A choice field carries the same information with the bad states unreachabl
 **Accepted.** Recorded because it is a genuine shape difference, not a rename: a caller expecting
 three boolean columns will not find them. Tests:
 `billing.test_gates_phase3k.EstimationBasisTests`.
+
+---
+
+### Service / Delivery Note feedback have no answer rows (2026-08-02)
+
+**Reference:** `Service Feed Back` and `Delivery Note Feed Back` each carry a child table of
+questions, and `before_save` refuses the save unless every `Yes/No` row has a response and every
+`Ratings` row has a rating.
+
+**Django:** `service.ServiceFeedback` and `sales.DeliveryNoteFeedback` are header-only — they hold a
+job card or delivery, a submitter and free-text remarks, and no answer rows at all. The masters exist
+(`masters.ServiceFeedbackQuestion`, `masters.DeliveryNoteFeedbackQuestion`) but nothing records the
+answers. Only `sales.SalesFeedback` has an item table, and its rows are gated (Phase 3e).
+
+**Why this is a deviation and not `N/A`:** the rule is trivially inapplicable — there are no rows to
+check. Filing it that way would retire two rows while hiding that **service and delivery feedback is
+collected as a free-text note rather than as answered questions**. The questions are configured and
+never answered against a structure, so nothing can be reported on: no per-question score, no trend,
+no comparison between advisors.
+
+**Accepted, scoped as a feature.** Closing it means an answer child table on each model mirroring
+`SalesFeedbackItem`, the formsets to fill them, and then the same row gate. Both behaviour rows point
+here so building it closes them.
+
+---
+
+### Additional vehicle fittings can be removed, not just disabled (2026-08-02)
+
+**Reference:** `New Vehicle Sales Order.before_additional_vehicle_fittings_remove` refuses the
+deletion outright and sets `disabled = 1` on the row instead — an additional fitting once added is
+never removed from the record, only struck out.
+
+**Django:** `sales.AdditionalVehicleFitting` has no `disabled` field, and the row is deleted through
+the ordinary inline formset.
+
+**Why:** the reference's rule is about preserving history — a fitting that was quoted and then
+dropped stays visible on the order. Django loses that. Recorded rather than implemented because the
+fix is a field plus a formset change plus deciding how struck-out rows print on the order form,
+which is a small feature rather than a validation rule.
+
+**Accepted.** Behaviour row points here.

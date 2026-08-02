@@ -1227,6 +1227,28 @@ class UsedVehicleOutworkSpareItem(models.Model):
     rate          = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
     total         = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
 
+    def clean(self):
+        # Reference (Used Vehicle Outwork Entry Issue.before_save): "Given Item
+        # Stock Have Less Count". Mirror of the spares-side check, and the same
+        # improvement on it -- the reference compares against a stock_balance
+        # copied onto the row when the item was picked, Django reads the live
+        # StockLedger, so a stale snapshot cannot slip through.
+        from django.core.exceptions import ValidationError
+
+        from spares.models import _stock_on_hand
+
+        if not self.item_id or self.quantity is None or not self.outwork_issue_id:
+            return
+        godown = self.outwork_issue.godown
+        if godown is None:
+            return
+        available = _stock_on_hand(self.item, godown)
+        if available < self.quantity:
+            raise ValidationError({
+                'quantity': f'Given item stock has less count -- available {available}, '
+                            f'requested {self.quantity}.'
+            })
+
     def __str__(self):
         return f"{self.item} x {self.quantity}"
 

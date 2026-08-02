@@ -948,6 +948,16 @@ class SparesIssueAlterationItem(models.Model):
         self.total = net + self.sgst_amount + self.cgst_amount + self.igst_amount
         super().save(*args, **kwargs)
 
+    class Meta:
+        constraints = [
+            # Reference (Used Vehicle Spares Issue.item_code): "Given Item Code
+            # Already In Above.. So Update Quantity..". Unlike Counter Sale,
+            # the reference compares the item code alone here rather than
+            # item-plus-location, so the constraint follows it.
+            models.UniqueConstraint(fields=['alteration', 'item'],
+                                    name='unique_item_per_issue_alteration'),
+        ]
+
     def __str__(self):
         return f"SIA-{self.alteration_id} | {self.item.item_code}"
 
