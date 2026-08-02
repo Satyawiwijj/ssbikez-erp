@@ -63,6 +63,17 @@ class SparesItem(models.Model):
         else:
             super().save(*args, **kwargs)
 
+    def clean(self):
+        # Reference (Add New Spares.before_save): "Need One Primary Rack and
+        # Bin... Please Check Atleast One Is Primary Check Box". Only applies
+        # once the spare has locations -- one that is not stocked anywhere yet
+        # has nothing to nominate.
+        from django.core.exceptions import ValidationError
+        if self.pk and self.rack_bins.exists() and not self.rack_bins.filter(is_primary=True).exists():
+            raise ValidationError(
+                'Mark at least one rack/bin location as primary for this spare.'
+            )
+
     def __str__(self):
         return f"{self.item_code} - {self.item_name}"
 
@@ -75,6 +86,11 @@ class ItemRackBin(models.Model):
     rack = models.ForeignKey(Rack, on_delete=models.CASCADE)
     bin = models.ForeignKey(Bin, on_delete=models.SET_NULL, null=True, blank=True)
     is_active = models.BooleanField(default=True)
+    # Reference (Add New Spares.before_save): "Need One Primary Rack and Bin...".
+    # A spare stored in several locations needs one nominated, or picking has
+    # nowhere to default to. Defaults True so the first location of an item is
+    # primary without the user having to think about it.
+    is_primary = models.BooleanField(default=True, verbose_name='Is Primary')
 
     def __str__(self):
         return f"{self.item.item_code} | {self.rack} | {self.bin}"
@@ -1203,6 +1219,13 @@ class RequestSupplierQuoteItem(models.Model):
 
     class Meta:
         verbose_name_plural = 'Request Supplier Quote Items'
+        # Reference (Request Supplier Quote.before_save): "Duplicate Spare found
+        # in Items table. Each Spare must be unique." A DB constraint rather
+        # than a clean() check -- stronger, and it holds for bulk writes too.
+        constraints = [
+            models.UniqueConstraint(fields=['request', 'spare'],
+                                    name='unique_spare_per_quote_request'),
+        ]
 
 
 # ---------------------------------------------------------------------------

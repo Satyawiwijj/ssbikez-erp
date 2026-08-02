@@ -1118,6 +1118,22 @@ class UsedVehicleFinalInspection(DocStatusMixin, models.Model):
     out_work_remarks     = models.CharField(max_length=255, blank=True, verbose_name='Bay Out Remarks',
                                              help_text="Reference types this as free text (Data) despite the name -- preserved as-is")
 
+    def submit(self, user):
+        # Reference (Used Vehicle Final Inspection.before_submit): mirror of
+        # service.FinalInspection.submit. Complaints hang off this document
+        # directly here (UsedVehicleComplaintDetail.final_inspection), not off
+        # the job card, so the check reads `complaints_table`.
+        if self.rework:
+            raise ValueError(
+                'Uncheck the Rework checkbox before submitting -- rework is still outstanding.'
+            )
+        open_complaints = self.complaints_table.exclude(status='completed').count()
+        if open_complaints:
+            raise ValueError(
+                f'All complaints must be completed before submitting ({open_complaints} still open).'
+            )
+        super().submit(user)
+
     def __str__(self):
         return f"UFI-{self.pk} | JC-{self.job_card_id}"
 
@@ -1931,6 +1947,17 @@ class UsedVehicleSalesFinanceEntry(DocStatusMixin, models.Model):
     reference_date = models.DateField(null=True, blank=True)
     total_amount   = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
     created_at     = models.DateTimeField(auto_now_add=True)
+
+    def submit(self, user):
+        # Reference (Used Vehicle Sales Finance Entry.before_save): "Please Give
+        # Atleast One Data in Sales Finance Entry Child Table". Mirror of
+        # billing.SalesFinanceEntry.submit -- the reference duplicates the
+        # doctype for used vehicles, so the rule duplicates with it.
+        if not self.items.exists():
+            raise ValueError(
+                'Add at least one row to the finance entry before submitting it.'
+            )
+        super().submit(user)
 
     def __str__(self):
         return f"UVSFE-{self.pk}"
