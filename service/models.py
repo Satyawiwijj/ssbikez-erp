@@ -1288,6 +1288,23 @@ class FinalInspection(DocStatusMixin, models.Model):
         ordering = ['-created_at']
         verbose_name_plural = 'Final Inspections'
 
+    def submit(self, user):
+        # Reference (Final Inspection.before_submit): "Please un check the Rework Check
+        # Box.. If All Rework Completed.." and "All complaints could be
+        # completed". A final inspection is the sign-off that the vehicle is
+        # ready -- signing it off with rework outstanding, or with a complaint
+        # still open, defeats the point of the document.
+        if self.rework:
+            raise ValueError(
+                'Uncheck the Rework checkbox before submitting -- rework is still outstanding.'
+            )
+        open_complaints = self.job_card.complaint_details.exclude(status='completed').count()
+        if open_complaints:
+            raise ValueError(
+                f'All complaints must be completed before submitting ({open_complaints} still open).'
+            )
+        super().submit(user)
+
     def __str__(self):
         return f"FI-{self.pk} | JC-{self.job_card_id}"
 

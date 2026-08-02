@@ -462,3 +462,39 @@ mode, a dealer with no GSTIN, an insurance claim settled with no reference numbe
 to supply the field rather than the gates weakened.
 
 **Validation gates: 20 `FIXED`, 17 `ENFORCED`, 6 `N/A`, 17 `UNMAPPED` (Euler), 69 remaining.**
+
+## Phase 3b/3c — the rules with logic in them (2026-08-02)
+
+| Shape | Reference rule | Django |
+|---|---|---|
+| Format | `Phone number is Invalid` (×4 documents) | one shared `accounts.validators.validate_phone_number` |
+| Conditional | `RC Book Received Yes and RC Book Number Need..` | `RCHandOver.clean()`, `UsedVehicleRCHandOver.clean()` |
+| Exactly-one | `Please Check Only One AMC Type..` | `AMCPackage.clean()` |
+| Exactly-one | `Ins Amount Credit to SS or ..to Customer` | `InsuranceClaim.clean()` |
+| Minimum | `RSA Amount should be greater than 0` | `RSAType.clean()` |
+| Date window | `Date must be within the last ${allowed_days} days` | `JournalEntry.clean()` |
+| Zero rows | `Please Remove Fitting Amount Zero Items` | `VehicleFittings.submit()` |
+| Completion | `All complaints could be completed` / rework | `FinalInspection.submit()` |
+| Empty batch | `Please Give Atleast One Data in ..Child Table` | `SalesFinanceEntry.submit()` |
+
+### Where each rule lives, and why
+
+`clean()` for save-time rules, `submit()` for submit-time ones — matching where the reference puts
+each hook. Submit-time gates raise `ValueError`, because that is what `DocStatusMixin.submit()`
+already raises for a refused transition; callers catch one exception type rather than two.
+
+The `VehicleFittings` gate runs **before** `super().submit()`, so a rejected submit never reaches the
+Phase 2c revenue bridge. There is a test asserting exactly that, because the ordering is the kind of
+thing that silently reverses during a later refactor.
+
+**`LedgerCreationDateMaster` finally has a consumer.** It has carried a comment since Tier 9b saying
+the doctype it gates "hasn't been built in Django yet" — that was wrong twice over: Ledger Creation
+*is* `billing.JournalEntry`, and now `JournalEntry.clean()` enforces the window. `allowed_days = 0`
+means no restriction, since any other reading would retroactively invalidate every voucher ever
+posted.
+
+**One gate was already enforced.** `Ledger Creation.before_submit` ("Please fill in the Approval
+Details.") is `JournalEntry.submit()`, which has refused unapproved and unbalanced entries since
+Tier 9b. Verdicted rather than rewritten.
+
+**Validation gates: 32 `FIXED`, 18 `ENFORCED`, 6 `N/A`, 17 `UNMAPPED`, 56 remaining.**

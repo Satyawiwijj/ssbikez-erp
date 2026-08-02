@@ -1063,6 +1063,13 @@ class SalesFinanceEntry(DocStatusMixin, models.Model):
         difference is which account the receipt lands in, so that is a parameter
         here rather than two code paths.
         """
+        # Reference (Sales Finance Entry.before_save): "Please Give Atleast One
+        # Data in Sales Finance Entry Child Table". An empty batch posts a zero
+        # journal entry and marks nothing -- always a mistake, never an intent.
+        if not self.items.exists():
+            raise ValueError(
+                'Add at least one row to the finance entry before submitting it.'
+            )
         super().submit(user)
         from decimal import Decimal
         total = Decimal(0)

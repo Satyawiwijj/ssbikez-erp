@@ -1820,6 +1820,17 @@ class VehicleFittings(DocStatusMixin, models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     def submit(self, user):
+        # Reference (Vehicle Fittings.validate): "Please Remove Fitting Amount
+        # Zero Items" / "..Quantity Zero Items". A zero-value row is not a free
+        # fitting, it is an unfinished one -- it would bill nothing and move no
+        # stock. Checked BEFORE super().submit() so a rejected submit never
+        # reaches the revenue bridge below.
+        bad = [i for i in self.items.all() if not i.quantity or not i.amount]
+        if bad:
+            raise ValueError(
+                'Remove the zero quantity/amount fitting rows before submitting '
+                f'({len(bad)} such row(s)).'
+            )
         # Reference raises a Sales Invoice for this document on submit
         # (see billing.post_source_revenue). Posted after super() so a
         # rejected submit never recognises revenue.
