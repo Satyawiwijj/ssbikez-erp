@@ -630,6 +630,19 @@ class CounterSaleItem(models.Model):
         self.total = self.amount + cgst_amount + sgst_amount + igst_amount
         super().save(*args, **kwargs)
 
+    class Meta:
+        constraints = [
+            # Reference (Counter Sale.before_submit): "Given Item Code Already
+            # In Above.. So Update Quantity..". Two rows for the same item at
+            # the same rack and bin are not extra stock movement, they are a
+            # double-count waiting to happen. A DB constraint rather than a
+            # client check, so it holds for imports too.
+            models.UniqueConstraint(
+                fields=['sale', 'item', 'rack', 'bin'],
+                name='unique_counter_sale_item_location',
+            ),
+        ]
+
     def __str__(self):
         return f"{self.sale.sale_no} | {self.item.item_code}"
 

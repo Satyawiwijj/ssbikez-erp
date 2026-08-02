@@ -651,6 +651,7 @@ class UsedVehicleFinanceLoan(DocStatusMixin, models.Model):
                     'disbursement_amount': f"Cannot exceed the sale's outstanding balance (₹{self.sale.balance_amount})."
                 })
 
+
     def save(self, *args, **kwargs):
         self.clean()
         super().save(*args, **kwargs)

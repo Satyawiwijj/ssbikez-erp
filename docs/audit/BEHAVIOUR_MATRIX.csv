@@ -106,7 +106,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 07_Used_Vehicle_Sale.md,Used Vehicle Sale,Used Vehicle Sale,mode_of_payment,field-autofill,yes,fetches/derives dependent values,1526,no,1482,,
 07_Used_Vehicle_Sale.md,Used Vehicle Sale,Used Vehicle Sale,amount,field-other,no,"field handler, no obvious rule",652,no,1143,,
 07_Used_Vehicle_Sale.md,Used Vehicle Sales Finance,Used Vehicle Sales Finance,refresh,ui-only,no,link filters,450,no,419,,
-07_Used_Vehicle_Sale.md,Used Vehicle Sales Finance,Used Vehicle Sales Finance,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",33,yes,1049,,
+07_Used_Vehicle_Sale.md,Used Vehicle Sales Finance,Used Vehicle Sales Finance,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",33,yes,1049,ENFORCED,"2026-08-02 Phase 3i: Already enforced -- both caps. used_vehicles/models.py UsedVehicleFinanceLoan.clean() refuses a disbursement above loan_amount AND above the linked sale's balance_amount, and the model already carried disbursement_amount. An attempt to add them a second time was caught by makemigrations reporting ""no changes"": the duplicate field declaration was silently shadowed by the original. Regression tests added for both caps. Test billing/test_gates_phase3i.py."
 07_Used_Vehicle_Sale.md,Used Vehicle Sales Finance,Used Vehicle Sales Finance,before_submit,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",236,no,194,,
 07_Used_Vehicle_Sale.md,Used Vehicle Sales Finance,Used Vehicle Sales Finance,order_form_id,field-other,no,"field handler, no obvious rule",35,no,1059,,
 07_Used_Vehicle_Sale.md,Used Vehicle Sales Finance,Used Vehicle Sales Finance,edit_finance,field-other,no,"field handler, no obvious rule",35,no,993,,
@@ -318,7 +318,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 13_Spares_Purchase.md,Counter Sale,Counter Sale,pay_mode,field-other,no,"field handler, no obvious rule",30,no,2212,,
 13_Spares_Purchase.md,Counter Sale,Counter Sale,before_save,validation-gate,yes,blocks save/submit (frappe.validated=false),223,yes,2806,FIXED,2026-08-01 Phase 2 pass 2: spares.CounterSale.submit() -- zero/negative total_qty blocked. service/test_balance_gates.py
 13_Spares_Purchase.md,Counter Sale,Counter Sale,discount,field-autofill,yes,fetches/derives dependent values,411,no,365,,
-13_Spares_Purchase.md,Counter Sale,Counter Sale,before_submit,validation-gate,yes,"lifecycle hook, effect unclear from script alone",44,yes,6938,,
+13_Spares_Purchase.md,Counter Sale,Counter Sale,before_submit,validation-gate,yes,"lifecycle hook, effect unclear from script alone",44,yes,6938,FIXED,"2026-08-02 Phase 3i: spares/models.py CounterSaleItem gained a UniqueConstraint on (sale, item, rack, bin) -- migration 0026. The reference merges duplicate rows client-side (""Given Item Code Already In Above.. So Update Quantity..""); a DB constraint refuses them outright and also holds for imports. Different rack/bin on the same item is still allowed -- those are genuinely different picks. Test billing/test_gates_phase3i.py."
 13_Spares_Purchase.md,Counter Sale,Counter Sale,type,field-other,no,"field handler, no obvious rule",26,no,502,,
 13_Spares_Purchase.md,Counter Sale,Counter Sale,get_order,field-other,no,"field handler, no obvious rule",41,no,3635,,
 13_Spares_Purchase.md,Counter Sale,Counter Sale,customer,field-autofill,yes,fetches/derives dependent values,388,no,358,,
