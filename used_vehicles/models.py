@@ -1988,6 +1988,31 @@ class UsedVehicleSalesFinanceEntry(DocStatusMixin, models.Model):
                 'Add at least one row to the finance entry before submitting it.'
             )
         super().submit(user)
+        # Reference (used_dis_amount_update / used_disbursment_amount_bank_type_update):
+        # the used-vehicle twin of billing.SalesFinanceEntry.submit (Phase 2d).
+        # Without it a financier could pay out against a used-vehicle sale and
+        # nothing recorded it -- the loan still read as undisbursed and the
+        # money never reached the ledger.
+        from decimal import Decimal
+
+        from billing.models import post_gl_entry
+
+        total = Decimal(0)
+        for item in self.items.select_related('finance_loan'):
+            disbursed = Decimal(item.disbursement_amount or item.amount or 0)
+            total += disbursed
+            UsedVehicleFinanceLoan.objects.filter(pk=item.finance_loan_id).update(
+                disbursement_amount=disbursed,
+            )
+            UsedVehicleSalesFinanceEntryItem.objects.filter(pk=item.pk).update(
+                finance_entry_status='completed',
+            )
+        post_gl_entry(
+            self, 'used_vehicles.UsedVehicleSalesFinanceEntry', 'Bank',
+            'Accounts Receivable', total,
+            f'Auto-posted on submit: used-vehicle finance disbursement {self.pk}',
+            entry_date=self.entry_date, user=user,
+        )
 
     def __str__(self):
         return f"UVSFE-{self.pk}"
@@ -2006,6 +2031,17 @@ class UsedVehicleSalesFinanceEntryItem(models.Model):
         'customers.Customer', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
     )
     amount       = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    # Mirrors billing.SalesFinanceEntryItem (Phase 2d). actual_amount is what
+    # the loan sanctioned, disbursement_amount what the financier actually
+    # released (they differ when DC/PF is deducted at source), dc_amount that
+    # documentation charge.
+    actual_amount        = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    disbursement_amount  = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    dc_amount            = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    finance_entry_status = models.CharField(
+        max_length=20, blank=True,
+        choices=[('pending', 'Pending'), ('completed', 'Completed')], default='pending',
+    )
 
     def __str__(self):
         return f"{self.entry} | {self.finance_loan}"
