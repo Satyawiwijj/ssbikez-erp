@@ -379,3 +379,40 @@ would collide with it and change that vocabulary. Flagged rather than quietly re
 behaviour gap and a field gap were the same gap.
 
 **Submit-side-effects: 19 `ENFORCED`, 13 `FIXED`, 2 `N/A`, 5 `UNMAPPED` (Euler). Zero `GAP`.**
+
+## Phase 3 — the classification itself was wrong (2026-08-02)
+
+The same truncation that corrupted 10 submit verdicts also corrupted the `kind` column, and far more
+widely. A `before_save` whose body was cut before its `frappe.validated = false` looked like a
+lifecycle hook that did nothing, so it was filed as `lifecycle-other` — a low-priority bucket — when
+it is a hard gate that refuses the save.
+
+Re-derived every row's kind from correctly brace-matched bodies. **92 rows became
+`validation-gate`:**
+
+| Was | Rows |
+|---|---|
+| `lifecycle-other` | 61 |
+| `ui-only` | 11 |
+| `warning` | 9 |
+| `field-validation` | 5 |
+| `auto-compute` | 2 |
+| `field-other` | 2 |
+| `field-autofill` | 1 |
+| `ui-hook-with-rule` | 1 |
+
+The audit had been working from "37 validation gates". The real figure is **129** — the gates were
+hiding in the buckets a truncating extractor puts them in.
+
+`on_submit` rows keep `submit-side-effect` even when they also throw: a submit hook can gate *and*
+have effects, and those 39 are already verdicted. Two new columns record the evidence per row:
+`blocks_save` (yes/no/unknown) and `body_chars_v2` (the correctly-matched body length), so this
+claim is checkable without re-running anything.
+
+**Coverage, stated rather than assumed:** 1,183 of 1,234 rows have a recoverable body. The 51 that
+do not are all `refresh` hooks, all already classified `ui-only`, and none are business rules — they
+are second occurrences within a doctype that the object-literal pattern matches once. Marked
+`blocks_save=unknown` rather than silently defaulted to `no`. Of the 129 `refresh` hooks that *were*
+recovered, 12 do block the save and are now gates, so `refresh` is not a safe bucket to dismiss.
+
+**Validation gates: 17 `ENFORCED`, 10 `FIXED`, 5 `N/A`, 5 `UNMAPPED`, 92 unverdicted.**
