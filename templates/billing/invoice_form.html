@@ -43,6 +43,19 @@ Back </a>
 
 {% csrf_token %}
 
+{# Order -> Invoice: show what has already been billed against this order so a
+   second invoice cannot silently double-bill it. Lines below are prefilled
+   from the order's items. #}
+{% if source_order %}
+<div class="alert alert-info d-flex flex-wrap gap-4 align-items-center">
+  <div><strong>From order:</strong> {{ source_order }}</div>
+  <div><strong>Order total:</strong> Rs.{{ source_order.total_amount }}</div>
+  <div><strong>Already invoiced:</strong> Rs.{{ already_invoiced }}</div>
+  <div><strong>Balance to invoice:</strong> Rs.{{ balance_to_invoice }}</div>
+</div>
+{% endif %}
+
+
 {% if form.non_field_errors %}
 <div class="alert alert-danger mb-3">
     <i class="fas fa-exclamation-circle me-2"></i>

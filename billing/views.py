@@ -109,10 +109,41 @@ def invoice_detail(request, pk):
 @require_module_action('finance', 'create')
 def invoice_create(request):
     initial = {}
+    source_order = None
+    items_initial = None
     if request.GET.get('order'):
         initial['sales_order'] = request.GET['order']
+        # Corrections report N5: "while generating an Order to Invoice, the
+        # amounts should be fetched from all the related invoices". Previously
+        # only the order id was carried over -- every line had to be retyped,
+        # with nothing showing what had already been billed, so an order could
+        # silently be invoiced twice.
+        from sales.models import VehicleSalesOrder
+        source_order = VehicleSalesOrder.objects.filter(
+            pk=request.GET['order']).prefetch_related('items', 'invoices').first()
+        if source_order is not None:
+            items_initial = [
+                {'item_code': line.item_name, 'rate': line.amount, 'discount': 0}
+                for line in source_order.items.all()
+            ]
+            initial['discount_amount'] = source_order.discount_amount or 0
+            initial['advance_amount'] = source_order.booking_amount or 0
+
+    # `extra` has to cover the prefilled rows, or the formset silently drops
+    # the ones past its default extra count.
+    formset_cls = InvoiceItemFormSet
+    if items_initial and request.method != 'POST':
+        from billing.forms import InvoiceItemLineForm
+        from billing.models import InvoiceItem
+        from django.forms import inlineformset_factory
+        formset_cls = inlineformset_factory(
+            Invoice, InvoiceItem, form=InvoiceItemLineForm,
+            extra=len(items_initial) + 1, can_delete=True,
+        )
+
     form = InvoiceForm(request.POST or None, initial=initial)
-    items_formset = InvoiceItemFormSet(request.POST or None, prefix='items')
+    items_formset = formset_cls(request.POST or None, prefix='items',
+                                initial=items_initial if request.method != 'POST' else None)
     if request.method == 'POST':
         if form.is_valid() and items_formset.is_valid():
             from django.db import transaction
@@ -125,8 +156,17 @@ def invoice_create(request):
             messages.success(request, 'Invoice created successfully.')
             return redirect('billing:invoice_detail', pk=invoice.pk)
         messages.error(request, 'Please correct the errors below.')
+    already_invoiced = balance_to_invoice = None
+    if source_order is not None:
+        from decimal import Decimal
+        already_invoiced = source_order.total_invoiced_amount
+        balance_to_invoice = (source_order.total_amount or Decimal('0')) - already_invoiced
+
     return render(request, 'billing/invoice_form.html', {
         'form': form, 'title': 'Create Invoice', 'items_formset': items_formset,
+        'source_order': source_order,
+        'already_invoiced': already_invoiced,
+        'balance_to_invoice': balance_to_invoice,
     })
 
 
