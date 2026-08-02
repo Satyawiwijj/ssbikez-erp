@@ -380,6 +380,10 @@ class RTOPayment(DocStatusMixin, models.Model):
         errors = {}
         if not self.pay_type:
             errors['pay_type'] = 'Please select pay type.'
+        # RTO Expenses Creation.before_save adds "Please Select Payment Mode";
+        # both RTO forms are this one model, so both rules live here.
+        if not self.pay_mode_id:
+            errors['pay_mode'] = 'Please select payment mode.'
         if errors:
             raise ValidationError(errors)
 
@@ -464,6 +468,17 @@ class RegpayCreation(DocStatusMixin, models.Model):
         super().submit(user)
         from billing.models import post_source_revenue
         post_source_revenue(self, 'RP-INV', self.total_amount, customer=None)
+
+    def clean(self):
+        # Reference (Regpay Creation.before_save): both payment fields are mandatory
+        from django.core.exceptions import ValidationError
+        errors = {}
+        if not self.pay_type:
+            errors['pay_type'] = 'Please select payment type.'
+        if not self.pay_mode_id:
+            errors['pay_mode'] = 'Please select payment mode.'
+        if errors:
+            raise ValidationError(errors)
 
     def __str__(self):
         return f"REGPAY-{self.pk}"
@@ -618,6 +633,16 @@ class NumberPlateIssue(DocStatusMixin, models.Model):
     bin                 = models.ForeignKey('masters.Bin', on_delete=models.SET_NULL, null=True, blank=True, related_name='number_plate_issues')
     frame_amount        = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
     created_at          = models.DateTimeField(auto_now_add=True)
+
+    def clean(self):
+        # Reference (Number Plate Issue.before_save): "Frame Amount Should be
+        # Greater than Zero". Conditional, not absolute -- it only applies when
+        # the issue is actually frame-backed.
+        from django.core.exceptions import ValidationError
+        if self.is_frame and (not self.frame_amount or self.frame_amount <= 0):
+            raise ValidationError(
+                {'frame_amount': 'Frame amount should be greater than zero.'}
+            )
 
     @property
     def collected_amount(self):

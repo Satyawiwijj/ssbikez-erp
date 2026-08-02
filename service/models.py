@@ -996,6 +996,17 @@ class InspayCreation(DocStatusMixin, models.Model):
         from billing.models import post_source_revenue
         post_source_revenue(self, 'IP-INV', self.total_amount, customer=None)
 
+    def clean(self):
+        # Reference (Inspay Creation.before_save): both payment fields are mandatory
+        from django.core.exceptions import ValidationError
+        errors = {}
+        if not self.pay_type:
+            errors['pay_type'] = 'Please select payment type.'
+        if not self.pay_mode_id:
+            errors['pay_mode'] = 'Please select payment mode.'
+        if errors:
+            raise ValidationError(errors)
+
     def __str__(self):
         return f"INSPAY-{self.pk} | {self.supplier}"
 
@@ -1415,6 +1426,29 @@ class OutworkEntryReturn(DocStatusMixin, models.Model):
     class Meta:
         ordering = ['-created_at']
         verbose_name_plural = 'Outwork Entry Returns'
+
+    def clean(self):
+        # Reference (Outwork Entry Return.before_save): payment type is
+        # mandatory, and "Vendor amount couldn't be less than Outwork Issue
+        # amount" -- paying the vendor less than the work that was sent out
+        # means either this return or the issue is wrong, so the reference
+        # refuses rather than guessing which.
+        #
+        # Only compared when actual_amount is positive: a not-yet-priced return
+        # is a draft, not a violation. That matches the reference's own
+        # `if(frm.doc.actual_amount > 0)` guard.
+        from django.core.exceptions import ValidationError
+        errors = {}
+        if not self.payment_type:
+            errors['payment_type'] = 'Please select payment type.'
+        if self.actual_amount and self.actual_amount > 0 and self.outwork_issue_id:
+            issued = self.outwork_issue.total_amount
+            if issued and self.actual_amount < issued:
+                errors['actual_amount'] = (
+                    f"Vendor amount can't be less than the outwork issue amount ({issued})."
+                )
+        if errors:
+            raise ValidationError(errors)
 
     def __str__(self):
         return f"OWR-{self.pk} | JC-{self.job_card_id}"

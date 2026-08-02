@@ -369,6 +369,15 @@ class ProtectionPlusPackage(DocStatusMixin, models.Model):
             ),
         ]
 
+    def clean(self):
+        # Reference (Warranty.before_save): "Please Select Protection Plus" -- the package has no meaning without its type
+        from django.core.exceptions import ValidationError
+        errors = {}
+        if not self.warranty_type_id:
+            errors['warranty_type'] = 'Please select the protection plus type.'
+        if errors:
+            raise ValidationError(errors)
+
     def __str__(self):
         return f"PP-{self.pk} | {self.customer_vehicle} — {self.warranty_type}"
 

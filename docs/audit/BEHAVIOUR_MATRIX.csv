@@ -463,7 +463,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 18_Sales_Form.md,Vehicle Allotment,Vehicle Allotment,chasis_no,field-autofill,yes,fetches/derives dependent values,750,no,721,,
 18_Sales_Form.md,Vehicle Allotment,Vehicle Allotment,vehicle_name,field-other,no,"field handler, no obvious rule",92,no,61,,
 18_Sales_Form.md,Vehicle Allotment,Vehicle Allotment,product_color,field-autofill,yes,fetches/derives dependent values,379,no,347,,
-18_Sales_Form.md,Vehicle Allotment,Vehicle Allotment,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",29,yes,131,,
+18_Sales_Form.md,Vehicle Allotment,Vehicle Allotment,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",29,yes,131,ENFORCED,"2026-08-02 Phase 3e: ""Chasis number required"" is already enforced: sales.VehicleAllotment.vehicle is a non-null PROTECT FK to VehicleStock, which carries the chassis number. Covered by a regression test so a later loosening fails loudly. Test billing/test_gates_phase3e.py."
 18_Sales_Form.md,Vehicle Allotment,Vehicle Allotment,order_form_id,field-autofill,yes,fetches/derives dependent values,1771,no,1739,,
 18_Sales_Form.md,Vehicle Allotment,Vehicle Allotment,before_submit,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",264,no,230,,
 18_Sales_Form.md,Vehicle Allotment,Vehicle Allotment,on_submit,submit-side-effect,yes,runs work on submit,273,no,243,ENFORCED,2026-08-01 Phase 2 submit-side-effects: reserves the allotted vehicle via stock_status. Matches updateOrderFormAllot.
@@ -526,7 +526,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 18_Sales_Form.md,Inspay Creation,Ins Pay Party,supplier,field-other,no,"field handler, no obvious rule",30,no,627,,
 18_Sales_Form.md,Inspay Creation,Ins Pay Party,before_submit,validation-gate,yes,"lifecycle hook, effect unclear from script alone",37,yes,1416,,
 18_Sales_Form.md,Inspay Creation,Ins Pay Party,on_submit,submit-side-effect,yes,runs work on submit,224,no,184,FIXED,2026-08-01 Phase 2c FIXED: service/models.py InspayCreation.submit -> post_source_revenue('IP-INV'). Test OtherRevenueBridgeTests.test_inspay_creation_posts_revenue_on_submit.
-18_Sales_Form.md,Inspay Creation,Ins Pay Party,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",34,yes,2175,,
+18_Sales_Form.md,Inspay Creation,Ins Pay Party,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",34,yes,2175,FIXED,"2026-08-02 Phase 3e: service/models.py InspayCreation.clean() requires pay_mode. The ""Please Select Payment Type"" half needs no gate -- pay_type carries default=PayType.ADJUSTMENT and can never arrive blank. Test billing/test_gates_phase3e.py."
 18_Sales_Form.md,Inspay Creation,Ins Pay Party,transaction_charges,field-autofill,yes,fetches/derives dependent values,533,no,401,,
 18_Sales_Form.md,Form 20 Creation,Form 20 Creation,refresh,ui-only,no,link filters,773,no,745,,
 18_Sales_Form.md,Form 20 Creation,Form 20 Creation,before_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",402,no,283,,
@@ -541,7 +541,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 18_Sales_Form.md,Regpay Creation,Reg Pay Party,type,field-other,no,"field handler, no obvious rule",27,no,3783,,
 18_Sales_Form.md,Regpay Creation,Reg Pay Party,pay_mode,field-other,no,"field handler, no obvious rule",31,no,2903,,
 18_Sales_Form.md,Regpay Creation,Reg Pay Party,on_submit,submit-side-effect,yes,runs work on submit,240,no,200,FIXED,2026-08-01 Phase 2c FIXED: rto/models.py RegpayCreation.submit -> post_source_revenue('RP-INV'). Test OtherRevenueBridgeTests.test_regpay_creation_posts_revenue_on_submit.
-18_Sales_Form.md,Regpay Creation,Reg Pay Party,before_save,validation-gate,yes,derives/sets field values,451,yes,1181,,
+18_Sales_Form.md,Regpay Creation,Reg Pay Party,before_save,validation-gate,yes,derives/sets field values,451,yes,1181,FIXED,2026-08-02 Phase 3e: rto/models.py RegpayCreation.clean() requires pay_type and pay_mode. Test billing/test_gates_phase3e.py.
 18_Sales_Form.md,Regpay Creation,Reg Pay Party,supplier,field-autofill,yes,fetches/derives dependent values,462,no,430,,
 18_Sales_Form.md,Regpay Creation,Reg Pay Party,regn_area,field-other,no,"field handler, no obvious rule",32,no,3163,,
 18_Sales_Form.md,Regpay Creation,Reg Pay Party,transaction_charges,field-other,no,"field handler, no obvious rule",167,no,694,,
@@ -581,7 +581,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 18_Sales_Form.md,Warranty,Warranty,refresh,ui-only,no,link filters,1023,no,994,,
 18_Sales_Form.md,Warranty,Warranty,order_form_id,field-autofill,yes,fetches/derives dependent values,723,no,689,,
 18_Sales_Form.md,Warranty,Warranty,gst_,field-other,no,"field handler, no obvious rule",31,no,1082,,
-18_Sales_Form.md,Warranty,Warranty,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",32,yes,933,,
+18_Sales_Form.md,Warranty,Warranty,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",32,yes,933,FIXED,2026-08-02 Phase 3e: vas/models.py ProtectionPlusPackage.clean() requires warranty_type. Test billing/test_gates_phase3e.py.
 18_Sales_Form.md,Warranty,Warranty,before_submit,validation-gate,yes,blocks save/submit (frappe.validated=false),657,yes,623,ENFORCED,"2026-08-01 Phase 2 (read against the reference condition, not the hook name): vas.ProtectionPlusPackage.submit() already raises ValueError on zero stock (Tier 7)."
 18_Sales_Form.md,Warranty,Warranty,on_submit,submit-side-effect,yes,runs work on submit,213,no,179,ENFORCED,2026-08-01 Phase 2 submit-side-effects: as AMC -- _create_vas_invoice + stock movement. Matches warranty_sales_invoice.
 18_Sales_Form.md,Number Order Entry Creation,Number Order Entry Creation,refresh,ui-only,no,"link filters, custom buttons",4821,no,4792,,
@@ -604,7 +604,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 18_Sales_Form.md,Number Plate Issue,Number Plate Issue,issue_type,field-other,no,"field handler, no obvious rule",32,no,159,,
 18_Sales_Form.md,Number Plate Issue,Number Plate Issue,is_frame,field-other,no,"field handler, no obvious rule",30,no,267,,
 18_Sales_Form.md,Number Plate Issue,Number Plate Issue,number_receipt_entry,field-other,no,"field handler, no obvious rule",41,no,1714,,
-18_Sales_Form.md,Number Plate Issue,Number Plate Issue,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",32,yes,881,,
+18_Sales_Form.md,Number Plate Issue,Number Plate Issue,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",32,yes,881,FIXED,"2026-08-02 Phase 3e: rto/models.py NumberPlateIssue.clean() requires frame_amount > 0 when is_frame is set -- conditional, not absolute. Test billing/test_gates_phase3e.py."
 18_Sales_Form.md,Number Plate Issue,Number Plate Issue,on_submit,submit-side-effect,yes,runs work on submit,30,no,449,FIXED,2026-08-02 Phase 2d: rto/models.py NumberPlateIssue.submit -> post_journal_entry: Dr Cash / Cr Sales Revenue on fitting charges + frame amount. Test NumberPlateIssueReceiptTests.
 18_Sales_Form.md,Number Plate Issue,Number Plate Issue,order_form_id,validation-gate,yes,"field handler, no obvious rule",83,yes,2990,,
 18_Sales_Form.md,RC Book Creation,RC Book Creation,refresh,ui-only,no,link filters,1063,no,1037,,
@@ -619,7 +619,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 18_Sales_Form.md,RTO Expenses Creation,RTO Expenses Creation,refresh,validation-gate,yes,link filters,1078,yes,13700,DEVIATION,"2026-08-02 Phase 3d DEVIATION: this gate guards the reference's ""Make Payment"" button (docStateCheck + draftPayCheck: the document must be submitted, and no draft Payment Entry may already exist against it). Django has no payment-collection flow for this document at all -- `pending_amount` is a hand-entered form field that nothing derives or decrements, and no Payment row can be linked to it. The gate has nothing to guard because the action does not exist. Recorded as a DEVIATION rather than N/A so the missing capability stays visible; see DEVIATIONS.md ""No payment-collection flow for RTO/Insurance/Registration documents""."
 18_Sales_Form.md,RTO Expenses Creation,RTO Expenses Creation,payment_type,field-other,no,"field handler, no obvious rule",33,no,695,,
 18_Sales_Form.md,RTO Expenses Creation,RTO Expenses Creation,pay_mode,field-other,no,"field handler, no obvious rule",29,no,231,,
-18_Sales_Form.md,RTO Expenses Creation,RTO Expenses Creation,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",32,yes,929,,
+18_Sales_Form.md,RTO Expenses Creation,RTO Expenses Creation,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",32,yes,929,FIXED,2026-08-02 Phase 3e: rto/models.py RTOPayment.clean() extended to require pay_mode (RTO Expenses Creation and RTO Income Creation are both this model). Test billing/test_gates_phase3e.py.
 18_Sales_Form.md,RTO Expenses Creation,RTO Expenses Creation,on_submit,submit-side-effect,yes,runs work on submit,158,no,41,N/A,2026-08-01 Phase 2b CORRECTION (extractor truncated the body at the first `if(frm`): body re-read in full -- genuinely empty (41 chars).
 18_Sales_Form.md,RTO Expenses Creation,RTO Expenses Creation,sales_order,field-autofill,yes,fetches/derives dependent values,1736,no,1692,,
 18_Sales_Form.md,RTO Expenses Creation,RTO Expenses Creation,license_amount,field-autofill,yes,fetches/derives dependent values,534,no,487,,
@@ -636,7 +636,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 22_Exchange.md,Exchange Dealer Payment,Exchange Dealer Payment,refresh,validation-gate,yes,presentation,28,yes,7882,DEVIATION,"2026-08-02 Phase 3d DEVIATION: this gate guards the reference's ""Make Payment"" button (docStateCheck + draftPayCheck: the document must be submitted, and no draft Payment Entry may already exist against it). Django has no payment-collection flow for this document at all -- `pending_amount` is a hand-entered form field that nothing derives or decrements, and no Payment row can be linked to it. The gate has nothing to guard because the action does not exist. Recorded as a DEVIATION rather than N/A so the missing capability stays visible; see DEVIATIONS.md ""No payment-collection flow for RTO/Insurance/Registration documents""."
 22_Exchange.md,Exchange Dealer Payment,Exchange Dealer Payment,dealer_name,field-autofill,yes,fetches/derives dependent values,1422,no,1377,,
 22_Exchange.md,Exchange Dealer Payment,Exchange Dealer Payment,pay_type,field-other,no,"field handler, no obvious rule",30,no,792,,
-22_Exchange.md,Exchange Dealer Payment,Exchange Dealer Payment,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",33,yes,161,,
+22_Exchange.md,Exchange Dealer Payment,Exchange Dealer Payment,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",33,yes,161,FIXED,2026-08-02 Phase 3e: sales/models.py ExchangeDealerPayment.clean() requires payment_mode. Test billing/test_gates_phase3e.py.
 22_Exchange.md,Exchange Dealer Payment,Exchange Dealer Payment,dealer_number,field-other,no,"field handler, no obvious rule",36,no,1902,,
 22_Exchange.md,Dealer RC Hand Over,Dealer RC Hand Over,refresh,ui-only,no,link filters,347,no,316,,
 22_Exchange.md,Dealer RC Hand Over,Dealer RC Hand Over,dealer_name,field-autofill,yes,fetches/derives dependent values,184,no,687,,
@@ -794,7 +794,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 24_Creation.md,Outwork Entry Issue,Outwork Entry Issue,quantity,field-other,no,"field handler, no obvious rule",268,no,2253,,
 24_Creation.md,Outwork Entry Issue,Outwork Entry Issue,amount,field-other,no,"field handler, no obvious rule",269,no,231,,
 24_Creation.md,Outwork Entry Return,Outwork Entry Return,refresh,ui-only,no,link filters,459,no,14616,,
-24_Creation.md,Outwork Entry Return,Outwork Entry Return,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",32,yes,849,,
+24_Creation.md,Outwork Entry Return,Outwork Entry Return,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",32,yes,849,FIXED,"2026-08-02 Phase 3e: service/models.py OutworkEntryReturn.clean() requires payment_type AND refuses an actual_amount below the linked issue's work_details total -- the reference compares against the same rows (work_doc.work_details), which is what OutworkEntryIssue.total_amount sums. Only compared when actual_amount > 0, matching the reference's own guard. Test billing/test_gates_phase3e.py."
 24_Creation.md,Outwork Entry Return,Outwork Entry Return,payment_type,field-other,no,"field handler, no obvious rule",33,no,595,,
 24_Creation.md,Outwork Entry Return,Outwork Entry Return,pay_mode,field-other,no,"field handler, no obvious rule",29,no,231,,
 24_Creation.md,Outwork Entry Return,Outwork Entry Return,before_submit,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",425,no,366,,
@@ -859,7 +859,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 25_Sales_Enquires.md,Sales Feed Back,Sales Feed Back,refresh,ui-only,no,link filters,1733,no,1703,,
 25_Sales_Enquires.md,Sales Feed Back,Sales Feed Back,onload,ui-only,no,presentation,1278,no,2861,,
 25_Sales_Enquires.md,Sales Feed Back,Sales Feed Back,sales_enquiry_id,field-autofill,yes,fetches/derives dependent values,1316,no,1278,,
-25_Sales_Enquires.md,Sales Feed Back,Sales Feed Back,before_save,validation-gate,yes,warns but does not block,557,yes,475,,
+25_Sales_Enquires.md,Sales Feed Back,Sales Feed Back,before_save,validation-gate,yes,warns but does not block,557,yes,475,FIXED,2026-08-02 Phase 3e: sales/models.py SalesFeedbackItem.clean() requires both response and rating on every row. Test billing/test_gates_phase3e.py.
 25_Sales_Enquires.md,Sales Feed Back,Sales Feed Back,responses,field-autofill,yes,fetches/derives dependent values,416,no,376,,
 25_Sales_Enquires.md,Sales Feed Back,Sales Feed Back,ratings,field-autofill,yes,fetches/derives dependent values,836,no,791,,
 25_Sales_Enquires.md,Sales Feed Back,Sales Feed Back,refresh,ui-only,no,presentation,73,no,1703,,
@@ -889,7 +889,7 @@ source_file,doctype,script_target,hook,kind,is_business_rule,signal,body_chars,b
 27_not_in_main_nav.md,Add RSA Stock,Add RSA Stock,purchase_type,field-other,no,"field handler, no obvious rule",34,no,152,,
 27_not_in_main_nav.md,Add RSA Stock,Add RSA Stock,update_stock,field-other,no,"field handler, no obvious rule",30,no,676,,
 27_not_in_main_nav.md,Charges Indirect Income,Charges Indirect Income,refresh,ui-only,no,link filters,201,unknown,,,
-27_not_in_main_nav.md,Charges Indirect Income,Charges Indirect Income,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",57,yes,846,,
+27_not_in_main_nav.md,Charges Indirect Income,Charges Indirect Income,before_save,validation-gate,yes,"lifecycle hook, effect unclear from script alone",57,yes,846,ENFORCED,"2026-08-02 Phase 3e: ""Please Give Order Number"" is already enforced: masters.ChargesIndirectIncome.order_number is a non-null IntegerField. Covered by a regression test. Test billing/test_gates_phase3e.py."
 27_not_in_main_nav.md,Date Master,Date Master,before_save,lifecycle-other,yes,"lifecycle hook, effect unclear from script alone",29,no,135,,
 27_not_in_main_nav.md,Dealer Price Creation,Dealer Price Creation,onload,ui-only,no,presentation,106,no,76,,
 27_not_in_main_nav.md,Dealer Price Creation,Dealer Price Creation,refresh,ui-only,no,presentation,103,no,1170,,

@@ -1115,6 +1115,15 @@ class ExchangeDealerPayment(DocStatusMixin, models.Model):
         else:
             super().save(*args, **kwargs)
 
+    def clean(self):
+        # Reference (Exchange Dealer Payment.before_save): pay type is mandatory
+        from django.core.exceptions import ValidationError
+        errors = {}
+        if not self.payment_mode:
+            errors['payment_mode'] = 'Please select pay type.'
+        if errors:
+            raise ValidationError(errors)
+
     def __str__(self):
         return self.payment_no
 
@@ -1633,6 +1642,20 @@ class SalesFeedbackItem(models.Model):
     feedback_type = models.CharField(max_length=100, blank=True, default='', choices=FEEDBACK_TYPE_CHOICES, verbose_name='Type')
     response      = models.TextField(blank=True, default='', verbose_name='Response')
     rating        = models.IntegerField(null=True, blank=True, choices=[(i, str(i)) for i in range(1, 6)], verbose_name='Rating')
+
+    def clean(self):
+        # Reference (Sales/Service/Delivery Note Feed Back.before_save):
+        # "Please Select Feedback Response" and "Please Enter the Values of
+        # Feedback Ratings". A row with neither is an empty row pretending to
+        # be data -- it inflates response counts without carrying an answer.
+        from django.core.exceptions import ValidationError
+        errors = {}
+        if not self.response:
+            errors['response'] = 'Please give the feedback response.'
+        if not self.rating:
+            errors['rating'] = 'Please enter the feedback rating.'
+        if errors:
+            raise ValidationError(errors)
 
     class Meta:
         ordering = ['id']
