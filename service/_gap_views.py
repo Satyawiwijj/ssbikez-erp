@@ -1,11 +1,17 @@
 """GAP 4/5/9/10/11 views — appended into service.views via import."""
+import logging
 from decimal import Decimal
 import datetime as _dt
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
+from django.db.models import F, Value
+from django.db.models.functions import Coalesce, Greatest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
+
+logger = logging.getLogger(__name__)
 
 from accounts.audit import log_action
 from accounts.permissions import require_module_action
@@ -83,47 +89,83 @@ def jobcard_issue_spare(request, pk):
             messages.error(request, 'No warehouse configured. Add one in Masters.')
             return redirect('service:jobcard_detail', pk=pk)
 
-        sia, _ = SparesIssueAlteration.objects.get_or_create(
-            job_card=jc,
-            defaults={
-                'godown': warehouse,
-                'job_type': 'service',
-                'date': _dt.date.today(),
-                'created_by': request.user,
-            },
-        )
-        item_total = quantity * (item.standard_selling_rate or Decimal('0'))
-        SparesIssueAlterationItem.objects.create(
-            alteration=sia,
-            item=item,
-            quantity=quantity,
-            rack_id=rack_id or None,
-            bin_id=bin_id or None,
-            rate=item.standard_selling_rate or Decimal('0'),
-            total=item_total,
-        )
-        sia.spares_total = (sia.spares_total or Decimal('0')) + item_total
-        sia.total = (sia.total or Decimal('0')) + item_total
-        sia.updated_total = sia.total
-        # This quick-action already decrements StockLedger itself, below --
-        # mark the record submitted (with stock_posted already True) so
-        # ServiceInvoice.calculate_totals() picks it up (it only sums
-        # status='submitted' records), without also letting
-        # on_spares_issue_alteration_status_changed's post_save signal
-        # double-decrement the stock this view just adjusted manually.
-        sia.status = 'submitted'
-        sia.stock_posted = True
-        sia.save(update_fields=['spares_total', 'total', 'updated_total', 'status', 'stock_posted'])
+        # One transaction across all four writes. Without it a failure partway
+        # leaves a spares line recorded and billed with stock never
+        # decremented -- see rules/database/TRANSACTIONS.md and
+        # service/test_issue_spare_atomicity.py.
+        with transaction.atomic():
+            sia, _ = SparesIssueAlteration.objects.get_or_create(
+                job_card=jc,
+                defaults={
+                    'godown': warehouse,
+                    'job_type': 'service',
+                    'date': _dt.date.today(),
+                    'created_by': request.user,
+                },
+            )
+            item_total = quantity * (item.standard_selling_rate or Decimal('0'))
+            # (alteration, item) is unique, so issuing the same part to the same
+            # job card a second time used to raise IntegrityError and 500 --
+            # a normal thing to do (fit two more of the same part) produced a
+            # crash. Accumulate onto the existing line instead, in SQL.
+            line, created = SparesIssueAlterationItem.objects.get_or_create(
+                alteration=sia,
+                item=item,
+                defaults={
+                    'quantity': quantity,
+                    'rack_id': rack_id or None,
+                    'bin_id': bin_id or None,
+                    'rate': item.standard_selling_rate or Decimal('0'),
+                    'total': item_total,
+                },
+            )
+            if not created:
+                # Increment the quantity in SQL so a concurrent issue cannot
+                # lose one, then let the model recompute `total` from it --
+                # SparesIssueAlterationItem.save() applies discount and GST, so
+                # adding a raw quantity*rate figure here would understate it.
+                SparesIssueAlterationItem.objects.filter(pk=line.pk).update(
+                    quantity=Coalesce(F('quantity'), Decimal('0')) + quantity)
+                line.refresh_from_db()
+                line.save()
+            # F() rather than read-modify-write: two users issuing spares to the
+            # same job card at once would otherwise both read the same starting
+            # total and one increment would be lost.
+            # This quick-action already decrements StockLedger itself, below --
+            # mark the record submitted (with stock_posted already True) so
+            # ServiceInvoice.calculate_totals() picks it up (it only sums
+            # status='submitted' records), without also letting
+            # on_spares_issue_alteration_status_changed's post_save signal
+            # double-decrement the stock this view just adjusted manually.
+            SparesIssueAlteration.objects.filter(pk=sia.pk).update(
+                spares_total=Coalesce(F('spares_total'), Decimal('0')) + item_total,
+                total=Coalesce(F('total'), Decimal('0')) + item_total,
+                updated_total=Coalesce(F('total'), Decimal('0')) + item_total,
+                status='submitted',
+                stock_posted=True,
+            )
+            sia.refresh_from_db()
 
-        ledger = StockLedger.objects.filter(
-            item=item, warehouse=warehouse, rack_id=rack_id or None, bin_id=bin_id or None,
-        ).first()
-        if ledger:
-            ledger.quantity = max(Decimal('0'), (ledger.quantity or Decimal('0')) - quantity)
-            ledger.save(update_fields=['quantity'])
+            # Same reasoning for stock, where a lost update is worse: it is the
+            # number the whole application is judged by. Clamping at zero is
+            # kept, but done in SQL via GREATEST rather than in Python.
+            updated = StockLedger.objects.filter(
+                item=item, warehouse=warehouse, rack_id=rack_id or None, bin_id=bin_id or None,
+            ).update(quantity=Greatest(
+                Coalesce(F('quantity'), Decimal('0')) - quantity, Value(Decimal('0'))))
+            if not updated:
+                logger.warning(
+                    'Spares issue %s: no StockLedger row for item=%s warehouse=%s '
+                    'rack=%s bin=%s -- stock not decremented.',
+                    sia.pk, item.pk, warehouse.pk, rack_id, bin_id)
 
         log_action(request, 'Spares Issue', 'create', sia.pk)
-        messages.success(request, 'Spare issued to ' + jc_label + '.')
+        # `jc_label` was referenced here and defined nowhere, so this line
+        # raised NameError on every successful issue -- the writes had already
+        # committed, so the operator saw a 500, retried, and issued the spare
+        # twice. No test posted to this view and the page smoke test only
+        # issues GETs, so nothing caught it.
+        messages.success(request, f'Spare issued to JC-{jc.pk}.')
         return redirect('service:jobcard_detail', pk=jc.pk)
 
     items = SparesItem.objects.filter(is_active=True).order_by('item_name')
@@ -182,18 +224,23 @@ def service_feedback_create(request, jc_pk):
         return redirect('service:service_feedback_detail', pk=jc.feedback.pk)
     form = ServiceFeedbackForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
-        feedback = ServiceFeedback.objects.create(
-            job_card=jc, submitted_by=request.user, remarks=form.cleaned_data.get('remarks', ''),
-        )
-        for question in form.questions:
-            value = form.cleaned_data[f'question_{question.pk}']
-            # bool is a subclass of int in Python -- check bool first, or a
-            # Yes/No answer would get miscategorized as a rating.
-            ServiceFeedbackResponse.objects.create(
-                feedback=feedback, question=question,
-                answer_yes_no=value if isinstance(value, bool) else None,
-                answer_rating=value if isinstance(value, int) and not isinstance(value, bool) else None,
+        # Header plus N answer rows in one transaction -- a failure mid-loop
+        # would otherwise leave a feedback record with only some of its answers,
+        # which reads as a completed survey. See TRANSACTIONS.md.
+        with transaction.atomic():
+            feedback = ServiceFeedback.objects.create(
+                job_card=jc, submitted_by=request.user,
+                remarks=form.cleaned_data.get('remarks', ''),
             )
+            for question in form.questions:
+                value = form.cleaned_data[f'question_{question.pk}']
+                # bool is a subclass of int in Python -- check bool first, or a
+                # Yes/No answer would get miscategorized as a rating.
+                ServiceFeedbackResponse.objects.create(
+                    feedback=feedback, question=question,
+                    answer_yes_no=value if isinstance(value, bool) else None,
+                    answer_rating=value if isinstance(value, int) and not isinstance(value, bool) else None,
+                )
         log_action(request, 'Service Feedback', 'create', feedback.pk)
         messages.success(request, 'Feedback recorded successfully.')
         return redirect('service:jobcard_detail', pk=jc.pk)

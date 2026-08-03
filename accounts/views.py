@@ -446,6 +446,13 @@ def dashboard(request):
 
     return render(request, 'accounts/dashboard.html', {
         'user':                        request.user,
+        # Both of these were computed above and never passed, so the whole
+        # "Your Shortcuts" setup-checklist card on the dashboard -- guarded by
+        # {% if setup_steps %} -- silently never rendered. Django resolves an
+        # unknown template variable to empty rather than raising, so a built
+        # feature stayed invisible with nothing to notice.
+        'setup_steps':                 setup_steps,
+        'setup_incomplete':            setup_incomplete,
         'enquiries_today':             today_enquiries,
         'monthly_revenue':             month_revenue,
         'active_job_cards':            open_job_cards,
