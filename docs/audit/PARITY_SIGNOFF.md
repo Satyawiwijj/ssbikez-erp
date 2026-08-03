@@ -437,12 +437,28 @@ Stated plainly rather than left for the reader to discover:
    enforced against live stock instead of a hand-typed `balance_count`. Revenue and stock now move
    together or not at all. 6 tests in `sales/test_fitting_stock.py`. The connectivity gate's
    stock-blind count went 11 → 8 as a result.
-5. **`billing.InvoiceSparesListItem` is a flagged candidate, not a confirmed defect.** It is a
-   spares list on a vehicle sales invoice with free-text `item_code`/`item_name` and no stock link —
-   the same shape as the fitting gap just closed. It may well be descriptive (spares actually issued
-   during fitting now move stock through `VehicleFittings`), in which case there is nothing to fix.
-   That has not been established either way, so it is recorded here rather than assumed harmless or
-   written up as a deviation it may not be.
+5. ~~`billing.InvoiceSparesListItem` flagged as a possible second instance of the fitting gap~~ —
+   **resolved 2026-08-03, and it is not a stock defect.** Checked against the live server rather
+   than reasoned about:
+
+   - `billing.Invoice` maps to exactly two reference doctypes, `New Vehicle Sales Invoice` (58 rows)
+     and `Generate GST Bill` (16 rows). Their child tables, read live: `items` +
+     `advance_payment_details`, and `items` respectively. **Neither has a spares list.**
+   - The reference's actual `Service Invoice Spares` table hangs off **Used Vehicle Service
+     Invoice**, a different document, and was deliberately left unmapped on 2026-08-01 as an
+     itemized-line boundary — the spares are itemized on the job-card/spares-issue documents and the
+     invoice line re-presents them.
+   - `InvoiceSparesListItem` carries **0 rows in `PARITY_MATRIX.csv`** and is registered in admin and
+     nowhere else: no form, no view, no template. Nothing in the application can create one.
+
+   So it is residue of a mapping error, not a missing stock movement — the same cross-app matcher
+   false positive Tier 9b already recorded for its sibling `billing.InvoiceComplaintDetail`, whose
+   real counterpart is `used_vehicles.UsedVehicleComplaintDetail`. Its two siblings
+   (`InvoiceBillDetail`, `InvoiceComplaintDetail`) are in the identical position.
+
+   **Deleting the three is left as your call, not taken unilaterally.** They are unused and
+   unreachable, but dropping them is a destructive migration against a database that may already
+   hold rows, and that is a decision to make deliberately rather than as audit cleanup.
 6. **The two sales-order fitting tables remain free text** by decision, not omission:
    `sales.VehicleFitting.item_code` and `sales.AdditionalVehicleFitting.item_code` are pre-delivery
    fitting *lists*, not the document that bills and ships. The defect was in `VehicleFittings`.
