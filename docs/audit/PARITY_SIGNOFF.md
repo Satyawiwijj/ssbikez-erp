@@ -299,7 +299,7 @@ definition of done agreed at the start of this work, what is now true and what i
 | 1 | `PARITY_MATRIX.csv` — zero `Missing`, zero blank, every row carries evidence | **Met** | filter the `status` column: 5,580 rows, values are only `Match` / `Fixed` / `Deviation` / `Deliberate-difference` / `N/A`; `evidence` is non-empty on all 5,580 |
 | 2 | `BEHAVIOUR_MATRIX.csv` — zero business-rule hooks without a verdict | **Met** | 1,234 rows, none blank. `UNMAPPED` remains on 138 rows, all of them `Euler *` doctypes — the reference's separate electric-CV product line, out of scope throughout this audit. The one non-Euler `UNMAPPED` was re-checked on 2026-08-03, found to be a wrong verdict, and corrected |
 | 3 | `DEVIATIONS.md` — zero open items | **Met** | count the unchecked-box lines in `docs/audit/DEVIATIONS.md` → `0` |
-| 4 | Full suite green, verified by real exit code | **Met** | `python manage.py test > /tmp/full.log 2>&1; echo $?` → `0`, **705 tests, OK**. Redirected, not piped — piping to `tail` reports the exit code of `tail` and masked a failure earlier in this work |
+| 4 | Full suite green, verified by real exit code | **Met** | `python manage.py test > /tmp/full.log 2>&1; echo $?` → `0`, **708 tests, OK**. Redirected, not piped — piping to `tail` reports the exit code of `tail` and masked a failure earlier in this work |
 | 5 | Sign-off citing evidence per claim | This document | every claim below names a file, a line, a test, or a count you can re-run |
 
 ## Final ledger counts
@@ -412,7 +412,7 @@ rather than lost.
 ```
 python manage.py test > /tmp/full.log 2>&1; echo $?
 0
-Ran 705 tests in 432.738s
+Ran 708 tests in 439.323s
 OK
 ```
 
@@ -424,13 +424,75 @@ OK
 
 Stated plainly rather than left for the reader to discover:
 
-1. **Phase 5 of the plan — live functional comparison against the reference server — has not been
-   run.** Parity here is established by reading both systems and by this repo's own tests, not by
-   putting identical input into both servers and diffing the resulting documents and ledger
-   entries. That is the strongest available evidence and it has not been gathered.
+1. **Phase 5 — live functional comparison — was run on 2026-08-03 and cannot be completed as
+   planned.** The reason is now established rather than assumed, so this item is closed with a
+   finding instead of left as an unknown. See "Phase 5" below.
 2. **The 461-row transitive family carries a family-level verdict.** Every *mandatory* row in it was
    read individually; the optional rows inherit the family's reasoning. If a screen turns out to
    need one of them directly, each is one additive field.
 3. **The 29 dead writes** above.
 4. **The fitting-lines-to-stock gap** is recorded in `DEVIATIONS.md` and unfixed: fittings are
    billed, but no fitting line identifies a stock item, so nothing decrements stock.
+
+## Phase 5 — the live comparison, and why it stops where it does
+
+Run 2026-08-03 against the reference server (`scripts/reference_api.py`, credentials in the
+gitignored `.env`). The server is up and the account authenticates: **429 doctypes visible**, which
+re-confirms the extraction baseline this whole audit rests on.
+
+Then the transactional data was counted:
+
+| Reference doctype | Documents on the server |
+|---|---|
+| New Vehicle Sales Order | **1** |
+| New Vehicle Sales Invoice | 0 |
+| Counter Sale | 0 |
+| Job Card Creation | 0 |
+| Spares Purchase Invoice | 0 |
+
+**The comparison the plan called for cannot be performed.** It required putting identical input into
+both systems and diffing the resulting documents and ledger entries. There are no reference
+transactions to diff against, and access is read-only, so none can be created. This is a property of
+the reference install, not something more effort would overcome — it would need write access to the
+client's server, or a data dump, neither of which is in scope.
+
+That is worth saying plainly: it also explains why every tier of this audit has been structural.
+There was never any transactional output on the reference side to compare numbers against.
+
+### What the one live document did establish
+
+`NEW-VEH-SALE-ORDER-00230`, read verbatim:
+
+| Field | Value |
+|---|---|
+| `vehicle_details[0].quantity` | 1 |
+| `vehicle_details[0].price_lists` | `R15-MATTE BLUE` |
+| `Customer Price R15-MATTE BLUE.total` | **95,000.00** |
+| `number_plate_amount` | 500.00 |
+| `gst_category` | Unregistered |
+| **`total`** | **0.0** |
+| **`total_qty`** | **0** |
+
+A line resolving to a 95,000 vehicle, on an order storing a total of zero. That is not bad data — it
+is the reference's architecture, where totals are assembled by client script in the browser and only
+reach a stored document later in the chain. It is the same root cause behind every "amount
+calculation is not working" item in the client's corrections report, now confirmed against live
+data rather than inferred from reading the scripts.
+
+Django computes these totals server-side. `sales/test_reference_parity_live.py` (3 tests, passing)
+pins the difference down using the live figures above, so this claim can be re-checked rather than
+taken on trust:
+
+- Django derives `total_amount = 95,000.00` from the same single line the reference stores as `0.0`
+- the line amount matches the `Customer Price` total the reference's `price_lists` link points at —
+  same number, reached through a resolved rate instead of a link
+- `number_plate_amount = 500.00` survives the round trip rather than being replaced by Django's
+  own default of 330
+
+### What would be needed to finish Phase 5 properly
+
+Either write access to a reference instance seeded with representative transactions, or an export of
+the client's production data. With either, the flows named in the plan — Sales Order → Delivery →
+Invoice → Payment, and Job Card → Bay → Final Inspection → Service Invoice — could be run on both
+sides and their documents and ledger effects diffed directly. Without either, this is the strongest
+evidence obtainable.
