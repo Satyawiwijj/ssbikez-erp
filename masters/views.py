@@ -61,6 +61,19 @@ def supplier_detail(request, pk):
     return render(request, 'masters/supplier_detail.html', {'supplier': supplier})
 
 
+# Field names the supplier_form.html template writes out by hand. Anything
+# not in this list is rendered by the catch-all loop at the bottom of that
+# template, so adding a field to the model can never again leave it invisible
+# on the form (which is how supplier_group went missing).
+SUPPLIER_FIELDS_RENDERED_EXPLICITLY = [
+    'supplier_name', 'contact_person', 'country', 'supplier_type',
+    'supplier_limit_amount', 'is_transporter', 'is_prepaid_supplier', 'phone',
+    'email', 'gstin', 'gst_category', 'place_of_supply', 'default_currency',
+    'payment_terms', 'tax_id', 'is_active', 'address_line1', 'address_line2',
+    'city', 'state', 'pincode',
+]
+
+
 @login_required
 @require_module_action('masters', 'create')
 def supplier_create(request):
@@ -71,7 +84,10 @@ def supplier_create(request):
         obj.save()
         messages.success(request, 'Supplier created.')
         return redirect('masters:supplier_list')
-    return render(request, 'masters/supplier_form.html', {'form': form, 'title': 'New Supplier'})
+    return render(request, 'masters/supplier_form.html', {
+        'form': form, 'title': 'New Supplier',
+        'rendered_above': SUPPLIER_FIELDS_RENDERED_EXPLICITLY,
+    })
 
 
 @login_required
@@ -83,7 +99,10 @@ def supplier_update(request, pk):
         form.save()
         messages.success(request, 'Supplier updated.')
         return redirect('masters:supplier_detail', pk=pk)
-    return render(request, 'masters/supplier_form.html', {'form': form, 'title': 'Edit Supplier', 'object': obj})
+    return render(request, 'masters/supplier_form.html', {
+        'form': form, 'title': 'Edit Supplier', 'object': obj,
+        'rendered_above': SUPPLIER_FIELDS_RENDERED_EXPLICITLY,
+    })
 
 
 # ── Warehouses ───────────────────────────────────────────────────────────────

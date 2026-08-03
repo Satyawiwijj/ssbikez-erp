@@ -259,6 +259,40 @@ Back </a>
 
         </div>
 
+        {# This template hand-lists its fields, so a field added to the model
+           never appears until someone edits here too -- which is how
+           supplier_group came to be missing despite existing all along, and
+           what the corrections report meant by "important fields are missing".
+           The loop below renders anything not written out above, so the form
+           can no longer silently fall behind the model. #}
+        <div class="card form-card mt-4">
+            <div class="card-header">
+                <i class="fas fa-university me-2"></i>
+                Banking, Tax &amp; Other Details
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    {% for field in form %}
+                        {% if field.name not in rendered_above %}
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold" for="{{ field.id_for_label }}">
+                                {{ field.label }}
+                                {% if field.field.required %}<span class="text-danger">*</span>{% endif %}
+                            </label>
+                            {{ field }}
+                            {% if field.errors %}
+                            <div class="text-danger small mt-1">{{ field.errors.0 }}</div>
+                            {% endif %}
+                            {% if field.help_text %}
+                            <small class="text-muted">{{ field.help_text }}</small>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
     </div>
 
     <div class="col-lg-4">
