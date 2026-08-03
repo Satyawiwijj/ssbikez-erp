@@ -2,9 +2,24 @@ from django.contrib import admin
 
 from .models import (ExchangeVehicle, SalesAppointment, SalesFeedback,
                      SalesEnquiry, VehicleDelivery, VehicleSalesOrder, FittingOutWork, FittingOutWorkItem, ExchangeSales,
-                     VehicleFittings)
+                     VehicleFittings, VehicleFittingsItem)
 
-admin.site.register(VehicleFittings)
+class VehicleFittingsItemInline(admin.TabularInline):
+    """Admin is this document's only entry surface. `item` is the FK that makes
+    a fitting line move stock -- without the inline it could never be set, and
+    the stock movement would be unreachable code."""
+    model = VehicleFittingsItem
+    extra = 1
+    fields = ('item_code', 'item', 'item_name', 'quantity', 'rack', 'bin', 'rate', 'amount', 'uom')
+    readonly_fields = ('amount',)
+
+
+@admin.register(VehicleFittings)
+class VehicleFittingsAdmin(admin.ModelAdmin):
+    list_display = ('__str__', 'date', 'customer', 'warehouse', 'total_amount',
+                    'docstatus', 'stock_posted')
+    list_filter = ('docstatus', 'stock_posted')
+    inlines = [VehicleFittingsItemInline]
 
 
 @admin.register(SalesEnquiry)

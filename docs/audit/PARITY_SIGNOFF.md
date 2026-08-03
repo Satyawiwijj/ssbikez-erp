@@ -299,7 +299,7 @@ definition of done agreed at the start of this work, what is now true and what i
 | 1 | `PARITY_MATRIX.csv` — zero `Missing`, zero blank, every row carries evidence | **Met** | filter the `status` column: 5,580 rows, values are only `Match` / `Fixed` / `Deviation` / `Deliberate-difference` / `N/A`; `evidence` is non-empty on all 5,580 |
 | 2 | `BEHAVIOUR_MATRIX.csv` — zero business-rule hooks without a verdict | **Met** | 1,234 rows, none blank. `UNMAPPED` remains on 138 rows, all of them `Euler *` doctypes — the reference's separate electric-CV product line, out of scope throughout this audit. The one non-Euler `UNMAPPED` was re-checked on 2026-08-03, found to be a wrong verdict, and corrected |
 | 3 | `DEVIATIONS.md` — zero open items | **Met** | count the unchecked-box lines in `docs/audit/DEVIATIONS.md` → `0` |
-| 4 | Full suite green, verified by real exit code | **Met** | `python manage.py test > /tmp/full.log 2>&1; echo $?` → `0`, **708 tests, OK**. Redirected, not piped — piping to `tail` reports the exit code of `tail` and masked a failure earlier in this work |
+| 4 | Full suite green, verified by real exit code | **Met** | `python manage.py test > /tmp/full.log 2>&1; echo $?` → `0`, **714 tests, OK**. Redirected, not piped — piping to `tail` reports the exit code of `tail` and masked a failure earlier in this work |
 | 5 | Sign-off citing evidence per claim | This document | every claim below names a file, a line, a test, or a count you can re-run |
 
 ## Final ledger counts
@@ -412,7 +412,7 @@ rather than lost.
 ```
 python manage.py test > /tmp/full.log 2>&1; echo $?
 0
-Ran 708 tests in 439.323s
+Ran 714 tests in 415.621s
 OK
 ```
 
@@ -431,8 +431,21 @@ Stated plainly rather than left for the reader to discover:
    read individually; the optional rows inherit the family's reasoning. If a screen turns out to
    need one of them directly, each is one additive field.
 3. **The 29 dead writes** above.
-4. **The fitting-lines-to-stock gap** is recorded in `DEVIATIONS.md` and unfixed: fittings are
-   billed, but no fitting line identifies a stock item, so nothing decrements stock.
+4. ~~The fitting-lines-to-stock gap~~ — **closed 2026-08-03**, see `DEVIATIONS.md`.
+   `sales.VehicleFittingsItem` gained a nullable `item` FK to `spares.SparesItem`; submitting now
+   decrements `StockLedger` and cancelling gives it back, and the reference's three stock gates are
+   enforced against live stock instead of a hand-typed `balance_count`. Revenue and stock now move
+   together or not at all. 6 tests in `sales/test_fitting_stock.py`. The connectivity gate's
+   stock-blind count went 11 → 8 as a result.
+5. **`billing.InvoiceSparesListItem` is a flagged candidate, not a confirmed defect.** It is a
+   spares list on a vehicle sales invoice with free-text `item_code`/`item_name` and no stock link —
+   the same shape as the fitting gap just closed. It may well be descriptive (spares actually issued
+   during fitting now move stock through `VehicleFittings`), in which case there is nothing to fix.
+   That has not been established either way, so it is recorded here rather than assumed harmless or
+   written up as a deviation it may not be.
+6. **The two sales-order fitting tables remain free text** by decision, not omission:
+   `sales.VehicleFitting.item_code` and `sales.AdditionalVehicleFitting.item_code` are pre-delivery
+   fitting *lists*, not the document that bills and ships. The defect was in `VehicleFittings`.
 
 ## Phase 5 — the live comparison, and why it stops where it does
 

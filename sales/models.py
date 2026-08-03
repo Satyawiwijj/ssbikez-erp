@@ -1928,7 +1928,39 @@ class VehicleFittings(DocStatusMixin, models.Model):
     total_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     discount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     updated_total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    stock_posted = models.BooleanField(default=False)
+    stock_reversed = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    def check_stock_available(self):
+        """Reference (Vehicle Fittings.before_save): a row cannot exceed its
+        `balance_count`, and rows sharing an item code cannot exceed it
+        combined. `balance_count` there is a column typed on the form; here it
+        is the real StockLedger figure, so the rule is checked against stock
+        that actually exists rather than a number someone entered.
+
+        Lines with no `item` are skipped -- they identify no part, so there is
+        nothing to check them against.
+        """
+        from collections import defaultdict
+        from decimal import Decimal
+
+        from spares.models import _stock_on_hand
+
+        wanted = defaultdict(lambda: Decimal('0'))
+        for line in self.items.all():
+            if line.item_id:
+                wanted[(line.item, line.rack, line.bin)] += Decimal(line.quantity or 0)
+
+        short = []
+        for (item, rack, bin_), qty in wanted.items():
+            on_hand = _stock_on_hand(item, self.warehouse, rack, bin_)
+            if qty > on_hand:
+                short.append(f'{item.item_name} (need {qty}, {on_hand} on hand)')
+        if short:
+            raise ValueError(
+                'Not enough stock to fit: ' + '; '.join(sorted(short)) + '.'
+            )
 
     def submit(self, user):
         # Reference (Vehicle Fittings.validate): "Please Remove Fitting Amount
@@ -1942,6 +1974,9 @@ class VehicleFittings(DocStatusMixin, models.Model):
                 'Remove the zero quantity/amount fitting rows before submitting '
                 f'({len(bad)} such row(s)).'
             )
+        # Stock is checked BEFORE super().submit() for the same reason: a
+        # refused submit must not recognise revenue or move stock.
+        self.check_stock_available()
         # Reference raises a Sales Invoice for this document on submit
         # (see billing.post_source_revenue). Posted after super() so a
         # rejected submit never recognises revenue.
@@ -1957,9 +1992,54 @@ class VehicleFittings(DocStatusMixin, models.Model):
         verbose_name_plural = 'Vehicle Fittings'
 
 
+@receiver(post_save, sender=VehicleFittings)
+def on_vehicle_fittings_stock(sender, instance, **kwargs):
+    """StockLedger movement for Vehicle Fittings -- fittings are physical parts
+    that leave the godown, so submitting decrements stock and cancelling gives
+    it back. Same shape as spares.on_counter_sale_status_changed, including the
+    stock_posted/stock_reversed guards, because this document is saved several
+    times across its lifecycle and each save would otherwise post again.
+
+    Only lines carrying an `item` move: the rest identify no part.
+    """
+    from decimal import Decimal
+
+    from django.db.models import F
+
+    from spares.models import StockLedger
+
+    def _move(sign):
+        for line in instance.items.all():
+            if not line.item_id:
+                continue
+            ledger, _ = StockLedger.objects.get_or_create(
+                item=line.item, warehouse=instance.warehouse, rack=line.rack, bin=line.bin,
+                defaults={'quantity': 0},
+            )
+            StockLedger.objects.filter(pk=ledger.pk).update(
+                quantity=F('quantity') + sign * Decimal(line.quantity or 0))
+
+    if instance.docstatus == VehicleFittings.DocStatus.SUBMITTED and not instance.stock_posted:
+        _move(-1)
+        VehicleFittings.objects.filter(pk=instance.pk).update(stock_posted=True)
+        instance.stock_posted = True
+    elif (instance.docstatus == VehicleFittings.DocStatus.CANCELLED
+            and instance.stock_posted and not instance.stock_reversed):
+        _move(+1)
+        VehicleFittings.objects.filter(pk=instance.pk).update(stock_reversed=True)
+        instance.stock_reversed = True
+
+
 class VehicleFittingsItem(models.Model):
     fitting = models.ForeignKey(VehicleFittings, on_delete=models.CASCADE, related_name='items')
     item_code = models.ForeignKey('customers.BikeModel', on_delete=models.PROTECT, related_name='+', verbose_name='Item Code')
+    # The part actually leaving the godown. `item_code` above points at a
+    # BikeModel -- a vehicle, not a part -- so before this field there was
+    # nothing to look a StockLedger row up by and a fitting could be billed
+    # without moving stock. Nullable and additive: rows created before it exists
+    # keep saving and simply do not move stock, which is what they do today.
+    item = models.ForeignKey('spares.SparesItem', on_delete=models.PROTECT, null=True, blank=True,
+                             related_name='vehicle_fitting_lines', verbose_name='Stock Item')
     item_name = models.CharField(max_length=200)
     quantity = models.IntegerField(default=0)
     rack = models.ForeignKey('masters.Rack', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')

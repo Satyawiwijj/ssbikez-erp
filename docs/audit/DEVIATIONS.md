@@ -853,10 +853,36 @@ for it and nothing checks stock before committing it. That is the mirror of the 
 this audit opened with (stock moved, revenue did not), pointing the other way: revenue moves, stock
 does not.
 
-**Accepted for now, and deliberately not patched around.** A `balance_count` column populated by hand
-would satisfy the rule and mean nothing. Closing it properly means pointing fitting lines at
-`spares.SparesItem`, which is a migration with a data-repair step for existing free-text rows, and
-then the stock movement and the three gates follow. Sized as a feature; the behaviour row points here.
+**Closed 2026-08-03.** Done the way the entry above said it had to be — by pointing fitting lines at
+a real stock item — but **additively**, which removes the data-repair step that made it feel like a
+feature. `sales.VehicleFittingsItem.item` is a nullable FK to `spares.SparesItem` sitting alongside
+the existing columns rather than replacing them. Rows that predate it keep NULL, keep saving, and
+keep not moving stock, which is exactly what they do today; no free-text row has to be guessed at
+during a migration and nothing is retroactively broken.
+
+With a real item on the line, the rest followed:
+
+- **Stock moves.** `on_vehicle_fittings_stock` decrements `StockLedger` on submit and gives it back
+  on cancel, guarded by `stock_posted`/`stock_reversed`. Same shape as
+  `spares.on_counter_sale_status_changed` — deliberately, since this document is saved several times
+  across its lifecycle and would otherwise post again on each save.
+- **The three reference gates are real.** `VehicleFittings.check_stock_available()` refuses a submit
+  when a row exceeds stock on hand, and sums rows sharing an item/rack/bin so two individually-valid
+  rows cannot exceed it together — the reference's third rule. `balance_count` is the live
+  `StockLedger` figure, not a hand-typed column, which is what made the original patch-around
+  pointless.
+- **Checked before `super().submit()`**, so a refused submit never recognises revenue *or* moves
+  stock. That ordering is the whole point: revenue and stock now move together or not at all.
+- **Reachable.** `VehicleFittings` was bare-registered in admin with no item inline, so its lines —
+  and therefore `item` — could never have been set from anywhere. It now has one (`sales/admin.py`).
+
+`sales/test_fitting_stock.py`, 6 tests, covering both directions, the double-post guard, both gates,
+and the legacy NULL row that must keep behaving as before.
+
+Still true and deliberately unchanged: `sales.VehicleFitting.item_code` and
+`sales.AdditionalVehicleFitting.item_code` on the sales order remain free text. Those are
+pre-delivery fitting *lists*, not the document that bills and ships; the mirror-of-Counter-Sale
+defect was in `VehicleFittings`, and that is what is fixed.
 
 ---
 
