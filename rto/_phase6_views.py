@@ -12,7 +12,7 @@ from accounts.audit import log_action
 from accounts.permissions import require_module_action
 
 from .forms import (Form20CreationForm, Form20CreationItemFormSet, NumberOrderEntryCreationForm,
-                    NumberPlateIssueForm, NumberReceiptEntryCreationForm,
+                    NumberPlateIssueForm, NumberReceiptEntryCreationForm, NumberReceiptEntryItemFormSet,
                     RCBookCreationForm, RCBookIssueForm, RCBookIssueItemFormSet,
                     RCHandOverForm, RegisterNumberMasterForm, RegistrationAreaForm,
                     RegistrationNoCreationForm, RegistrationNoCreationItemFormSet,
@@ -450,12 +450,17 @@ def number_receipt_entry_create(request):
     if request.GET.get('order_entry'):
         initial['order_entry'] = request.GET['order_entry']
     form = NumberReceiptEntryCreationForm(request.POST or None, initial=initial)
-    if request.method == 'POST' and form.is_valid():
+    formset = NumberReceiptEntryItemFormSet(request.POST or None, prefix='items')
+    if request.method == 'POST' and form.is_valid() and formset.is_valid():
         obj = form.save()
+        formset.instance = obj
+        formset.save()
         log_action(request, 'Number Receipt Entry Creation', 'create', obj.pk)
         messages.success(request, f'NUMREC-{obj.pk} created.')
         return redirect('rto:number_receipt_entry_detail', pk=obj.pk)
-    return render(request, 'rto/number_receipt_entry_form.html', {'form': form, 'title': 'New Number Receipt Entry'})
+    return render(request, 'rto/number_receipt_entry_form.html', {
+        'form': form, 'formset': formset, 'title': 'New Number Receipt Entry',
+    })
 
 
 @login_required

@@ -5,7 +5,8 @@ from accounts.forms import AccessibleFormMixin
 from django.forms import inlineformset_factory
 
 from .models import (Form20Creation, Form20CreationItem, NumberOrderEntryCreation, NumberPlateIssue,
-                     NumberPlateOrder, NumberReceiptEntryCreation, RCBook, RCBookCreation,
+                     NumberPlateOrder, NumberReceiptEntryCreation, NumberReceiptEntryItem,
+                     RCBook, RCBookCreation,
                      RCBookIssue, RCBookIssueItem, RCHandOver, RegisterNumberMaster,
                      RegistrationArea, RegistrationNoCreation, RegistrationNoCreationItem,
                      RegpayCreation, RegpayCreationItem,
@@ -314,6 +315,26 @@ class NumberReceiptEntryCreationForm(AccessibleFormMixin, forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['total'].required = False
+
+
+class NumberReceiptEntryItemForm(AccessibleFormMixin, forms.ModelForm):
+    class Meta:
+        model  = NumberReceiptEntryItem
+        fields = ('sales_order', 'party_name', 'number_plate', 'rate', 'cgst', 'sgst', 'amount', 'total')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for f in ('party_name', 'number_plate', 'rate', 'cgst', 'sgst', 'amount', 'total'):
+            self.fields[f].required = False
+        # amount is derived from rate + the two tax percentages on save
+        for f in ('amount', 'total'):
+            self.fields[f].widget.attrs['readonly'] = True
+
+
+NumberReceiptEntryItemFormSet = inlineformset_factory(
+    NumberReceiptEntryCreation, NumberReceiptEntryItem,
+    form=NumberReceiptEntryItemForm, extra=1, can_delete=True
+)
 
 
 class NumberPlateIssueForm(AccessibleFormMixin, forms.ModelForm):

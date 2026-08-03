@@ -124,6 +124,25 @@ def scan_usage():
                     for kw in node.keywords:
                         if kw.arg:
                             writes[kw.arg.split('__')[0]].add(path)
+
+    # Templates read too. Without this, every field that is stored and then
+    # only displayed -- address, remarks, is_active, description -- looks dead,
+    # which was most of what this check reported before. A gate that mostly
+    # cries wolf gets ignored, so the read set has to include the HTML.
+    for root, dirs, files in os.walk('.'):
+        dirs[:] = [d for d in dirs if d not in
+                   {'venv', '.git', 'node_modules', 'staticfiles', 'files_extracted'}]
+        for fn in files:
+            if not fn.endswith('.html'):
+                continue
+            path = os.path.join(root, fn)
+            try:
+                src = io.open(path, encoding='utf-8', errors='ignore').read()
+            except OSError:
+                continue
+            for m in re.finditer(r'\.([a-z_][a-z0-9_]*)', src):
+                reads[m.group(1)].add(path)
+
     return reads, writes, gate_reads
 
 
@@ -191,8 +210,29 @@ def main():
     print('=' * 78)
     print('3. MODEL ISLANDS -- nothing in the application does anything with them')
     print('=' * 78)
+    # A model other models inherit from is reached through its subclasses, not
+    # by name. spares.TaxChargeLine looked like an island for exactly that
+    # reason -- PurchaseOrderTax, PurchaseInvoiceTax and SupplierQuoteTax all
+    # extend it and all three have forms. Counting it as a finding would put a
+    # false positive in a gate whose whole value is that its findings are real.
+    base_classes = set()
+    for path in python_files():
+        try:
+            tree = ast.parse(io.open(path, encoding='utf-8').read())
+        except SyntaxError:
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ClassDef):
+                for base in node.bases:
+                    if isinstance(base, ast.Name):
+                        base_classes.add(base.id)
+                    elif isinstance(base, ast.Attribute):
+                        base_classes.add(base.attr)
+
     islands = []
     for model, paths in sorted(mentions.items()):
+        if model in base_classes:
+            continue
         app_paths = {p for p in paths if not NON_APP.search(p)}
         # its own models.py always mentions it
         app_paths = {p for p in app_paths if not p.endswith('models.py')}

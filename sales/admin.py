@@ -1,7 +1,7 @@
 from django.contrib import admin
 
 from .models import (ExchangeVehicle, SalesAppointment, SalesFeedback,
-                     SalesEnquiry, VehicleDelivery, VehicleSalesOrder, FittingOutWork, ExchangeSales,
+                     SalesEnquiry, VehicleDelivery, VehicleSalesOrder, FittingOutWork, FittingOutWorkItem, ExchangeSales,
                      VehicleFittings)
 
 admin.site.register(VehicleFittings)
@@ -52,11 +52,22 @@ class ExchangeVehicleAdmin(admin.ModelAdmin):
     readonly_fields = ('created_at',)
 
 
+class FittingOutWorkItemInline(admin.TabularInline):
+    """Admin is this document's only entry surface. Without the inline the
+    priced line items are unreachable -- the fields would exist and nothing
+    could put a value in them."""
+    model = FittingOutWorkItem
+    extra = 1
+    fields = ('item_code', 'item_name', 'qty', 'uom', 'rate', 'amount')
+    readonly_fields = ('amount',)
+
+
 @admin.register(FittingOutWork)
 class FittingOutWorkAdmin(admin.ModelAdmin):
-    list_display  = ('__str__', 'sales_order', 'outwork_to', 'posting_date', 'expected_in', 'docstatus')
+    list_display  = ('__str__', 'sales_order', 'outwork_to', 'posting_date', 'expected_in', 'docstatus', 'total_amount')
     list_filter   = ('docstatus',)
     readonly_fields = ('created_at',)
+    inlines = [FittingOutWorkItemInline]
 
 
 @admin.register(ExchangeSales)

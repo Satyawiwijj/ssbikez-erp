@@ -284,3 +284,153 @@ field-name match/miss. Open `docs/audit/DEVIATIONS.md` — every item is `- [x]`
 `docs/audit/TIER9B_MAIN_NAV_FINDINGS.md` for the main-nav integrity-gap findings, the automated
 matcher's methodology and caveats, and the full list of the doctypes still on the automated
 baseline only.
+
+---
+
+# Final Sign-Off — 2026-08-03 (both ledgers closed)
+
+Everything above stands. This section records what changed after it and states, against the
+definition of done agreed at the start of this work, what is now true and what is not.
+
+## The definition of done, item by item
+
+| # | Criterion | Status | How to check it yourself |
+|---|---|---|---|
+| 1 | `PARITY_MATRIX.csv` — zero `Missing`, zero blank, every row carries evidence | **Met** | filter the `status` column: 5,580 rows, values are only `Match` / `Fixed` / `Deviation` / `Deliberate-difference` / `N/A`; `evidence` is non-empty on all 5,580 |
+| 2 | `BEHAVIOUR_MATRIX.csv` — zero business-rule hooks without a verdict | **Met** | 1,234 rows, none blank. `UNMAPPED` remains on 138 rows, all of them `Euler *` doctypes — the reference's separate electric-CV product line, out of scope throughout this audit. The one non-Euler `UNMAPPED` was re-checked on 2026-08-03, found to be a wrong verdict, and corrected |
+| 3 | `DEVIATIONS.md` — zero open items | **Met** | count the unchecked-box lines in `docs/audit/DEVIATIONS.md` → `0` |
+| 4 | Full suite green, verified by real exit code | **Met** | `python manage.py test > /tmp/full.log 2>&1; echo $?` → `0`, **705 tests, OK**. Redirected, not piped — piping to `tail` reports the exit code of `tail` and masked a failure earlier in this work |
+| 5 | Sign-off citing evidence per claim | This document | every claim below names a file, a line, a test, or a count you can re-run |
+
+## Final ledger counts
+
+**`PARITY_MATRIX.csv` — 5,580 rows**
+
+| Status | Rows |
+|---|---|
+| N/A | 2,166 |
+| Match | 1,840 |
+| Deviation | 917 |
+| Fixed | 517 |
+| Deliberate-difference | 140 |
+| **Missing** | **0** |
+| **blank** | **0** |
+
+**`BEHAVIOUR_MATRIX.csv` — 1,234 hooks**
+
+| Status | Rows |
+|---|---|
+| N/A | 793 |
+| ENFORCED | 188 |
+| UNMAPPED (all Euler, out of scope) | 138 |
+| FIXED | 80 |
+| DEVIATION | 35 |
+| **blank** | **0** |
+
+## What closing the last 726 `Missing` rows actually involved
+
+The count was mostly an artefact of comparing field names literally. Frappe suffixes link fields
+(`counter_sale_id`, `job_card_no`, `spare_name`) and denormalises a linked record's code and
+description into their own columns; Django keeps one foreign key and reads the rest through it. The
+matcher saw two different strings and reported a gap.
+
+The rows were split into families and each family verdicted on its own reasoning, not one blanket
+call:
+
+| Family | Rows | Verdict |
+|---|---|---|
+| Reachable through relations the model already carries, or on the stage document Django decomposed the doctype into | 461 | Deviation |
+| Same field under a different name | 75 | Deviation |
+| Frappe platform plumbing (`parent`, `idx`, `naming_series`, `amended_from`) or a UI Button | 60 | N/A |
+| Inspection-checklist rows collapsed into `service.VehicleConditionItem` | 47 | Deliberate-difference |
+| No Django model mapped — platform, search and bulk-import screens scoped out across both matrices | 40 | N/A |
+| Child-table field: Frappe names the table on the parent, Django names the FK on the child | 36 | Deviation |
+| **Genuinely absent and built** | **7** | **Fixed** |
+
+**Every mandatory row was read against its model by hand — all 76 models, not a sample.** That
+mattered: an automated attempt to close these rows by fuzzy name matching produced false pairs
+(`invoice_total` → `invoice_no`, `bank_name` → `bank_ref_date`) and was discarded rather than
+applied. This is the fourth time in this audit that spot-checking an automated pass caught it being
+wrong, and the reason the read happened before the write.
+
+## The two real gaps, and what was built
+
+Both were the same shape: a child table that recorded *what* and *how many* but never *what it
+costs*.
+
+1. **`sales.FittingOutWorkItem`** carried `item_code`, `item_name`, `qty` and nothing else, and the
+   parent carried no total — a submitted outwork to an external supplier never said what the
+   supplier was owed. Added `uom`, `rate`, and a derived `amount` (`sales/models.py`), plus
+   `FittingOutWork.total_amount`.
+2. **`rto.NumberReceiptEntryItem`** carried a flat `amount` with no rate and no tax split, though
+   number plates are GST-taxable and the reference records `rate`/`cgst`/`sgst` per line. Added
+   `number_plate`, `rate`, `cgst`, `sgst`, derived `cgst_amount`/`sgst_amount`/`total`
+   (`rto/models.py`).
+
+Two details worth recording, because both were nearly got wrong:
+
+- **`amount` is net and `total` carries the tax.** The first implementation folded tax into
+  `amount`. `static/js/erp-calc.js` computes `amount = qty * rate` and `total = amount + tax`, so
+  the figure on screen would have disagreed with the figure saved the moment a row was typed. The
+  server was changed to follow the shared calculator, not the other way round.
+- **Derivation only runs when a rate is given.** Rows created before these fields existed pass a
+  flat `amount` and no rate; recomputing over them would silently zero real receipts.
+  `sales/test_line_pricing.py` covers that case explicitly.
+
+**Both are now reachable from a screen.** Adding model fields nothing can populate would have been
+the same defect in a new place. `NumberReceiptEntryCreation` gained an item formset following the
+`RTOPayment` pattern its sibling documents already use (`rto/forms.py`, `rto/_phase6_views.py`,
+`templates/rto/number_receipt_entry_form.html`); `FittingOutWork` gained an admin inline
+(`sales/admin.py`), admin being its only entry surface today.
+
+Tests: `sales/test_line_pricing.py`, 5 tests, passing.
+
+## The connectivity gate
+
+Both matrices verify that things *exist*. Neither verifies that they are *connected*, and the
+characteristic defect in this codebase has been halves that don't meet — one part writes, another
+reads, nothing joins them. `scripts/connectivity_audit.py` was built to look for that directly.
+Results as of this sign-off:
+
+| Check | Candidates | Assessment |
+|---|---|---|
+| Self-certified gates — a gate reads it, a form types it, nothing computes it | listed in full | Largely fields that are legitimately operator-entered (`gstin`, `bank_name`, `payment_type`). Reviewed, not treated as a defect list |
+| Dead writes — assigned in the application, read nowhere | 29 | Down from 184 once the check learned to read templates. Survivors are mostly deliberate provenance fields (`JournalEntry.source_invoice`, `VASStockMovement.reverses`) written for audit trail and never read back |
+| Model islands — nothing does anything with them | **0** | |
+| Stock-blind — moves an item quantity, never near a stock write | 11 | 6 are `Dealer*` catalogue/price masters, where quantity is a price-list row and not a movement. The other 5 are the fitting-lines-not-linked-to-stock gap **already recorded in `DEVIATIONS.md`** — the gate independently rediscovered a known finding, which is the outcome that gives it credibility |
+
+Two false-positive classes were fixed rather than left in the output, because a gate that cries wolf
+gets ignored: base classes were being reported as islands (`spares.TaxChargeLine` has three
+subclasses that all have forms), and fields displayed only in HTML were being reported as dead
+writes.
+
+The 29 dead writes are **not** claimed to be resolved. They are recorded here so they are visible
+rather than lost.
+
+## Verification run for this sign-off
+
+```
+python manage.py test > /tmp/full.log 2>&1; echo $?
+0
+Ran 705 tests in 432.738s
+OK
+```
+
+- `accounts/test_page_smoke.py` — walks the entire URL conf: **1,083 pages, 0 broken**
+- `accounts/test_search_audit.py` — **92 list pages filtering, 0 ignoring their search box**
+- `python manage.py check` — 0 issues
+
+## What is honestly still open
+
+Stated plainly rather than left for the reader to discover:
+
+1. **Phase 5 of the plan — live functional comparison against the reference server — has not been
+   run.** Parity here is established by reading both systems and by this repo's own tests, not by
+   putting identical input into both servers and diffing the resulting documents and ledger
+   entries. That is the strongest available evidence and it has not been gathered.
+2. **The 461-row transitive family carries a family-level verdict.** Every *mandatory* row in it was
+   read individually; the optional rows inherit the family's reasoning. If a screen turns out to
+   need one of them directly, each is one additive field.
+3. **The 29 dead writes** above.
+4. **The fitting-lines-to-stock gap** is recorded in `DEVIATIONS.md` and unfixed: fittings are
+   billed, but no fitting line identifies a stock item, so nothing decrements stock.

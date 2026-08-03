@@ -1837,6 +1837,15 @@ class FittingOutWork(DocStatusMixin, models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     amended_from = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
 
+    @property
+    def total_amount(self):
+        """What this outwork is worth, summed from its lines. The reference
+        prices the child rows and shows the total on the parent; nothing here
+        stored a total, so a submitted outwork said nothing about what the
+        supplier was owed."""
+        from decimal import Decimal
+        return sum((i.amount for i in self.items.all()), Decimal('0.00'))
+
     def __str__(self):
         return f"VHL-OUT-WRK-{self.pk} | {self.outwork_to}"
 
@@ -1850,6 +1859,14 @@ class FittingOutWorkItem(models.Model):
     item_code = models.ForeignKey('customers.BikeModel', on_delete=models.PROTECT, related_name='+', verbose_name='Item Code')
     item_name = models.CharField(max_length=200)
     qty = models.DecimalField(max_digits=10, decimal_places=2)
+    uom = models.CharField(max_length=50, blank=True, verbose_name='UOM')
+    rate = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    amount = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+
+    def save(self, *args, **kwargs):
+        from decimal import Decimal
+        self.amount = (self.qty or Decimal('0')) * (self.rate or Decimal('0'))
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.item_name} x{self.qty}"

@@ -681,7 +681,33 @@ class NumberReceiptEntryItem(models.Model):
     receipt_entry = models.ForeignKey(NumberReceiptEntryCreation, on_delete=models.CASCADE, related_name='items')
     sales_order   = models.ForeignKey('sales.VehicleSalesOrder', on_delete=models.PROTECT, related_name='number_receipt_items')
     party_name    = models.CharField(max_length=200, blank=True)
+    number_plate  = models.CharField(max_length=50, blank=True, verbose_name='Number Plate')
+    rate          = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    cgst          = models.DecimalField(max_digits=5, decimal_places=2, default=0, blank=True, verbose_name='CGST %')
+    sgst          = models.DecimalField(max_digits=5, decimal_places=2, default=0, blank=True, verbose_name='SGST %')
+    cgst_amount   = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    sgst_amount   = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     amount        = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    total         = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+
+    def save(self, *args, **kwargs):
+        from decimal import Decimal
+        # `amount` is the net line value and `total` carries the tax, which is
+        # the convention static/js/erp-calc.js computes on screen. Folding tax
+        # into `amount` here would make the live figure disagree with the saved
+        # one the moment the row is entered.
+        #
+        # Only derive when a rate is given: rows created before these fields
+        # existed pass a flat `amount` and no rate, and recomputing over those
+        # would zero real receipts.
+        if self.rate:
+            self.amount = self.rate
+            self.cgst_amount = (self.amount * (self.cgst or Decimal('0')) / Decimal('100')).quantize(Decimal('0.01'))
+            self.sgst_amount = (self.amount * (self.sgst or Decimal('0')) / Decimal('100')).quantize(Decimal('0.01'))
+            self.total = self.amount + self.cgst_amount + self.sgst_amount
+        elif not self.total:
+            self.total = self.amount
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.receipt_entry} | {self.sales_order}"
