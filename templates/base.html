@@ -1163,6 +1163,10 @@ document.addEventListener('DOMContentLoaded', function () {
      static/js/erp-calc.js. Loaded globally so every form that opts in works
      without per-page wiring. -->
 <script src="{% static 'js/erp-calc.js' %}"></script>
+<!-- Long dropdowns become type-ahead searchable. The reference ERP's Link
+     fields work this way; a plain <select> holding a few thousand customers is
+     what the corrections report has been calling "search not working". -->
+<script src="{% static 'js/erp-searchable-select.js' %}"></script>
 {% block extra_js %}{% endblock %}
 </body>
 </html>
