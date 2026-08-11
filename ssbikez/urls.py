@@ -4,8 +4,14 @@ from django.views.generic import RedirectView
 from django.conf import settings
 from django.conf.urls.static import static
 
+from ssbikez import health
+
 urlpatterns = [
     path('', RedirectView.as_view(pattern_name='accounts:login', permanent=False)),
+    # Probed by the hosting platform, so before the auth-protected routes and
+    # deliberately unauthenticated -- a load balancer has no session.
+    path('health/live/', health.live, name='health_live'),
+    path('health/ready/', health.ready, name='health_ready'),
     path('admin/', admin.site.urls),
     path('accounts/', include('accounts.urls', namespace='accounts')),
     path('customers/', include('customers.urls', namespace='customers')),
