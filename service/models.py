@@ -66,15 +66,23 @@ class ServiceEnquiry(models.Model):
         if self.pk:
             old_status = ServiceEnquiry.objects.filter(pk=self.pk).values_list('status', flat=True).first()
         is_change = self.pk and old_status is not None and old_status != self.status
+        from django.db import transaction
+
         from masters.models import ServiceEnquiryStatusMaster
-        self.status_master, _ = ServiceEnquiryStatusMaster.objects.get_or_create(
-            status_name=self.get_status_display()
-        )
-        super().save(*args, **kwargs)
-        if is_change:
-            ServiceEnquiryStatusHistory.objects.create(
-                enquiry=self, old_status=old_status, new_status=self.status,
+        # The status change and the row recording it must land together. Without
+        # the transaction, a failure creating the history row leaves the status
+        # already moved and nothing saying what it moved from -- which is the
+        # exact loss this method exists to prevent. ATOMIC_REQUESTS is not
+        # enabled, so a view calling save() gets no transaction for free.
+        with transaction.atomic():
+            self.status_master, _ = ServiceEnquiryStatusMaster.objects.get_or_create(
+                status_name=self.get_status_display()
             )
+            super().save(*args, **kwargs)
+            if is_change:
+                ServiceEnquiryStatusHistory.objects.create(
+                    enquiry=self, old_status=old_status, new_status=self.status,
+                )
 
 
 class ServiceEnquiryStatusHistory(models.Model):

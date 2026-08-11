@@ -218,15 +218,21 @@ class SalesEnquiry(models.Model):
         if self.pk:
             old_status = SalesEnquiry.objects.filter(pk=self.pk).values_list('status', flat=True).first()
         is_change = self.pk and old_status is not None and old_status != self.status
+        from django.db import transaction
+
         from masters.models import EnquiryStatusMaster
-        self.status_master, _ = EnquiryStatusMaster.objects.get_or_create(
-            status_name=self.get_status_display()
-        )
-        super().save(*args, **kwargs)
-        if is_change:
-            SalesEnquiryStatusHistory.objects.create(
-                enquiry=self, old_status=old_status, new_status=self.status,
+        # Atomic for the same reason as ServiceEnquiry.save(): a failure writing
+        # the history row would otherwise leave the status moved with no record
+        # of what it moved from, defeating the audit trail this exists to keep.
+        with transaction.atomic():
+            self.status_master, _ = EnquiryStatusMaster.objects.get_or_create(
+                status_name=self.get_status_display()
             )
+            super().save(*args, **kwargs)
+            if is_change:
+                SalesEnquiryStatusHistory.objects.create(
+                    enquiry=self, old_status=old_status, new_status=self.status,
+                )
 
     def clean(self):
         from django.core.exceptions import ValidationError
@@ -489,7 +495,7 @@ class VehicleSalesOrder(DocStatusMixin, models.Model):
     temp_area            = models.CharField(max_length=200, blank=True)
 
     booking_amount  = models.DecimalField(max_digits=10, decimal_places=2, default=0)
-    discount_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    discount_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, validators=[MinValueValidator(0)])
     total_amount    = models.DecimalField(max_digits=10, decimal_places=2)
     sales_status    = models.CharField(
         max_length=20,
@@ -500,13 +506,13 @@ class VehicleSalesOrder(DocStatusMixin, models.Model):
 
     # Totals / payment status cluster
     total_qty                             = models.IntegerField(default=0, blank=True)
-    invoice_discount                      = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    invoice_discount                      = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True, validators=[MinValueValidator(0)])
     is_finance_done                       = models.BooleanField(default=False)
     table_charges_total                   = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
-    delivery_discount                     = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    delivery_discount                     = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True, validators=[MinValueValidator(0)])
     finance_amount                        = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
     advance_payment                       = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True, help_text='Rollup of advance_payments lines')
-    additional_discount_amount            = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    additional_discount_amount            = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True, validators=[MinValueValidator(0)])
     payment_reference                     = models.CharField(max_length=200, blank=True)
     number_plate_amount                   = models.DecimalField(max_digits=10, decimal_places=2, default=330, blank=True)
     balance_payment                       = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
