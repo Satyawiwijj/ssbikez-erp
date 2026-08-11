@@ -1,7 +1,7 @@
 import logging
 
 from django.conf import settings
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
 from django.db.models.signals import post_save
 from django.dispatch import receiver
@@ -1448,8 +1448,14 @@ class SalesTarget(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
         related_name='sales_targets'
     )
-    month            = models.IntegerField()
-    year             = models.IntegerField()
+    # Unvalidated, these accepted month=13 or year=1. The record saved, then the
+    # detail page's `created_at__year=self.year` lookup asked Django to build a
+    # date range from year 1 and raised OverflowError -- a saved row whose own
+    # page returned 500 permanently, uncorrectable from the UI.
+    month            = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(12)])
+    year             = models.IntegerField(
+        validators=[MinValueValidator(2000), MaxValueValidator(2100)])
     target_enquiries  = models.IntegerField(default=0)
     target_test_rides = models.IntegerField(default=0)
     target_conversions = models.IntegerField(default=0)

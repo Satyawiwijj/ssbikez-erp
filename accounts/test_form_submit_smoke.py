@@ -157,6 +157,44 @@ class FormSubmitSmokeTest(TestCase):
         StockLedger.objects.create(
             item=item, warehouse=warehouse, quantity=Decimal('50'))
 
+        # Each row below was added because a required dropdown was measured
+        # empty, which blocks that page's success path entirely. `sales_order`
+        # alone gated 8 pages, `job_card` (the used-vehicle one, a different
+        # model from service.JobCard) another 7.
+        from datetime import date
+
+        from masters.models import Rack
+        from rto.models import RegistrationArea
+        from sales.models import Dealer, SalesEnquiry, VehicleSalesOrder
+        from used_vehicles.models import (ManufacturingCompany, UsedVehicleJobCard,
+                                          UsedVehicleModel, UsedVehicleRegisterNo,
+                                          UsedVehicleSale, UsedVehicleSubGroup)
+        from vas.models import AMCType, RSAType, WarrantyType
+
+        VehicleSalesOrder.objects.create(
+            customer=customer, vehicle=stock, total_amount=Decimal('50000'))
+        SalesEnquiry.objects.create()
+        Dealer.objects.create(
+            dealer_name='Smoke Dealer', mobile_number='9876500002',
+            warehouse=warehouse, branch=Branch.objects.first())
+        Rack.objects.create(name='Smoke Rack', warehouse=warehouse)
+        RegistrationArea.objects.create(name='Smoke Area')
+        for model, code in ((AMCType, 'SMK-AMC'), (RSAType, 'SMK-RSA'),
+                            (WarrantyType, 'SMK-WTY')):
+            model.objects.create(code=code, name=f'Smoke {code}')
+
+        used_model = UsedVehicleModel.objects.create(
+            code='SMK-UV',
+            manufacturer=ManufacturingCompany.objects.create(name='Smoke Mfr'),
+            used_vehicle_name='Smoke Used Model',
+            sub_group=UsedVehicleSubGroup.objects.create(name='Smoke Sub Group'))
+        register_no = UsedVehicleRegisterNo.objects.create(
+            registration_no='TN01SMOKE1', used_vehicle=used_model)
+        UsedVehicleJobCard.objects.create(register_no=register_no)
+        UsedVehicleSale.objects.create(
+            customer=customer, vehicle_number=register_no,
+            delivery_date=date(2026, 8, 3), sale_amount=Decimal('40000'))
+
     def test_completed_forms_do_not_crash(self):
         user = User.objects.create_superuser(
             username='formsmoke', email='formsmoke@example.com',
@@ -182,7 +220,17 @@ class FormSubmitSmokeTest(TestCase):
                     continue
             try:
                 page = self.client.get(url)
-            except Exception:
+            except Exception as exc:
+                crashed.append((name, url, f'GET {type(exc).__name__}: {exc}'))
+                continue
+            # A GET that 500s here matters even though test_page_smoke also
+            # walks GETs: that test runs against an empty database, while by
+            # this point the harness has created real rows. Pages that only
+            # break once data exists were invisible until this was counted --
+            # which is how a Sales Target saved with year=1 came to 500 its own
+            # detail page unnoticed.
+            if page.status_code >= 500:
+                crashed.append((name, url, f'GET HTTP {page.status_code}'))
                 continue
             if page.status_code != 200 or not page.content:
                 continue
