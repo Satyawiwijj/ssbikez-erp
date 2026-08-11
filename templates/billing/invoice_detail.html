@@ -42,10 +42,17 @@
     <div class="card-header"><span class="card-title">Invoice Details</span></div>
     <dl class="detail-list">
       <div class="detail-row"><dt>Invoice No</dt><dd style="font-family:monospace; font-weight:600;">{{ invoice.invoice_number }}</dd></div>
+      {# An invoice can be raised directly, with no sales order -- counter sale,
+         fittings, RTO fees. Reversing the order URL with a null pk raised
+         NoReverseMatch and 500'd this page and the payments page. #}
       <div class="detail-row"><dt>Sales Order</dt><dd>
-        <a href="{% url 'sales:order_detail' invoice.sales_order.pk %}">ORD-{{ invoice.sales_order.pk }}</a>
+        {% if invoice.sales_order_id %}
+          <a href="{% url 'sales:order_detail' invoice.sales_order.pk %}">ORD-{{ invoice.sales_order.pk }}</a>
+        {% else %}
+          <span class="text-muted">Raised directly — no sales order</span>
+        {% endif %}
       </dd></div>
-      <div class="detail-row"><dt>Customer</dt><dd style="font-weight:500;">{{ invoice.sales_order.customer.full_name }}</dd></div>
+      <div class="detail-row"><dt>Customer</dt><dd style="font-weight:500;">{{ invoice.effective_customer.full_name|default:"—" }}</dd></div>
       <div class="detail-row"><dt>Invoice Date</dt><dd>{{ invoice.invoice_date|date:"d M Y" }}</dd></div>
     </dl>
   </div>

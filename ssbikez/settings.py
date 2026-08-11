@@ -58,6 +58,27 @@ CSRF_TRUSTED_ORIGINS = os.environ.get(
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 USE_X_FORWARDED_HOST    = True
 
+# Send every plain-HTTP request to HTTPS in production. Safe and reversible:
+# turn it off again and the next request is served over HTTP as before. Off in
+# dev, where there is no certificate. Set SECURE_SSL_REDIRECT=False if the
+# reverse proxy already terminates and redirects, to avoid a redirect loop.
+SECURE_SSL_REDIRECT = (
+    os.environ.get('SECURE_SSL_REDIRECT', 'True' if not DEBUG else 'False') == 'True'
+)
+
+# HSTS tells a browser to refuse plain HTTP for this domain for the given
+# period, and the browser CACHES that instruction -- it cannot be withdrawn by
+# changing the server. If the certificate lapses inside the window the site
+# becomes unreachable, with no server-side remedy. So it is opt-in rather than
+# on by default: set SECURE_HSTS_SECONDS once HTTPS is confirmed stable in
+# production (31536000 is one year). `manage.py check --deploy` will warn until
+# it is set, which is the intended prompt to make that decision deliberately.
+SECURE_HSTS_SECONDS = int(os.environ.get('SECURE_HSTS_SECONDS', '0'))
+SECURE_HSTS_INCLUDE_SUBDOMAINS = (
+    os.environ.get('SECURE_HSTS_INCLUDE_SUBDOMAINS', 'True') == 'True'
+)
+SECURE_HSTS_PRELOAD = os.environ.get('SECURE_HSTS_PRELOAD', 'False') == 'True'
+
 
 # ---------------------------------------------------------------------------
 # Application definition

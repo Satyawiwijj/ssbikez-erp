@@ -128,7 +128,11 @@ def invoice_pdf(request, pk):
     loan     = getattr(order, 'loan', None)
 
     from .models import split_gst
-    cgst_amount, sgst_amount, igst_amount = split_gst(invoice.gst_amount, order.customer)
+    # `order` is None for an invoice raised directly (counter sale, fittings,
+    # RTO fees) -- a case the model supports and provides `effective_customer`
+    # for. Reading order.customer unconditionally crashed both PDF routes.
+    cgst_amount, sgst_amount, igst_amount = split_gst(
+        invoice.gst_amount, invoice.effective_customer)
 
     # Total paid breakdown
     from decimal import Decimal as D

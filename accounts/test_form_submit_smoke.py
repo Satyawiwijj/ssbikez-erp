@@ -161,8 +161,6 @@ class FormSubmitSmokeTest(TestCase):
         # empty, which blocks that page's success path entirely. `sales_order`
         # alone gated 8 pages, `job_card` (the used-vehicle one, a different
         # model from service.JobCard) another 7.
-        from datetime import date
-
         from masters.models import Rack
         from rto.models import RegistrationArea
         from sales.models import Dealer, SalesEnquiry, VehicleSalesOrder
@@ -182,6 +180,62 @@ class FormSubmitSmokeTest(TestCase):
         for model, code in ((AMCType, 'SMK-AMC'), (RSAType, 'SMK-RSA'),
                             (WarrantyType, 'SMK-WTY')):
             model.objects.create(code=code, name=f'Smoke {code}')
+
+        from datetime import date
+
+        # --- chained documents -------------------------------------------
+        # The remaining blocked dropdowns are not empty because their table is
+        # empty in general, but because they offer a PRIOR document in a
+        # workflow: a counter sale before its return, a spares issue before its
+        # return, a purchase order before its receipt. Each chain below creates
+        # that predecessor so the dependent page can actually be filled.
+        from spares.models import CounterSale, SparesIssueAlteration
+        from used_vehicles.models import (UsedVehiclePurchaseOrder,
+                                          UsedVehiclePurchaseOrderItem)
+
+        # sale_no is minted by CounterSale.save(), so it is not passed here.
+        CounterSale.objects.create(
+            customer='Smoke Counter Customer', mobile='9876500003',
+            godown=warehouse, date=date(2026, 8, 1))
+        SparesIssueAlteration.objects.create(
+            job_card=JobCard.objects.first(), godown=warehouse,
+            date=date(2026, 8, 1))
+        uv_purchase_order = UsedVehiclePurchaseOrder.objects.create(
+            supplier=Supplier.objects.first(), required_date=date(2026, 8, 1))
+        UsedVehiclePurchaseOrderItem.objects.create(
+            order=uv_purchase_order, item_code='Smoke UV PO Item',
+            quantity=Decimal('10'))
+
+        from billing.models import Invoice
+        from rto.models import (NumberOrderEntryCreation, NumberReceiptEntryCreation,
+                                RTORegistration)
+        from sales.models import VehicleSalesOrder as _VSO
+        from service.models import OutworkEntryIssue, ServiceBay, ServiceEnquiry
+
+        # VehicleDeliveryForm offers only SUBMITTED orders -- a draft is not a
+        # confirmed sale -- so the draft order above never appeared. docstatus is
+        # set with .update() rather than .submit() so this fixture does not fire
+        # the submit side effects (revenue posting, stock movement) that belong
+        # to the tests which actually assert them.
+        submitted_order = _VSO.objects.create(
+            customer=customer, vehicle=stock, total_amount=Decimal('50000'))
+        _VSO.objects.filter(pk=submitted_order.pk).update(
+            docstatus=_VSO.DocStatus.SUBMITTED)
+
+        ServiceBay.objects.create(bay_name='Smoke Bay')
+        ServiceEnquiry.objects.create(customer_vehicle=vehicle)
+        OutworkEntryIssue.objects.create(
+            job_card=JobCard.objects.first(), vendor_name=Supplier.objects.first())
+        Invoice.objects.create(
+            invoice_number='SMOKE-INV-0001', subtotal=Decimal('1000'),
+            final_amount=Decimal('1180'), invoice_date=date(2026, 8, 1))
+
+        # RTO chain: registration -> number order entry -> number receipt entry
+        RTORegistration.objects.create(sales_order=submitted_order)
+        rto_order_entry = NumberOrderEntryCreation.objects.create(
+            sales_order=submitted_order, agent=Supplier.objects.first())
+        NumberReceiptEntryCreation.objects.create(
+            order_entry=rto_order_entry, agent=Supplier.objects.first())
 
         used_model = UsedVehicleModel.objects.create(
             code='SMK-UV',
