@@ -886,6 +886,39 @@ defect was in `VehicleFittings`, and that is what is fixed.
 
 ---
 
+### Spares batch / lot tracking does not exist (2026-08-12)
+
+**Reference:** `batch` (or `batch_no`) is a `Link` field on five in-scope child tables —
+`Spare Issue Alteration items Table`, `Spares Issue Return Child`, `Stock Count Items`,
+`Stock Transfer Items` and `Used Vehicle Spares Issue Child` — each pointing at a Batch master.
+A part is therefore identifiable not just by item code but by the lot it came from.
+
+**Django:** there is no Batch model anywhere in the application, and no line table carries a batch
+reference. Every `batch` match in the codebase is an unrelated use of the word — a *batch* of fuel
+vouchers, a finance disbursement *batch*, `batch-creates` in a settings docstring.
+
+**What it costs.** Three things a dealership normally wants become impossible rather than merely
+manual:
+
+- **Warranty claims** cannot say which lot a fitted part came from, so a manufacturer disputing a
+  claim cannot be answered from the system.
+- **Recalls** cannot be scoped. If a supplier reports a bad lot, there is no query that returns the
+  customers who received parts from it — only "everyone who ever bought this item code".
+- **Shelf life** is untracked for the stock that has it (oils, lubricants, batteries), so
+  first-expiry-first-out cannot be enforced or reported on.
+
+**Recorded, not built, and not treated as a defect.** Three reasons. All five reference rows are
+`mandatory=no`, so the reference does not force batch entry either and the client's own install may
+not populate it. The client has never raised it, in the corrections report or otherwise. And closing
+it properly is a feature — a Batch master, a foreign key on five line tables with a migration, entry
+UI on each, and the receiving/issuing logic to assign and consume lots — not a field to add.
+
+This is the one capability difference the residue sweep of 2026-08-12 found. It is listed here so it
+is a decision the client makes with the facts, rather than something they discover during a warranty
+dispute.
+
+---
+
 ### Insurance supplier prepaid/postpaid credit limits (2026-08-02)
 
 **Reference:** `Inspay Creation.before_submit` calls `inspay_supplier_credit_balance` and refuses the

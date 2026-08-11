@@ -427,9 +427,22 @@ Stated plainly rather than left for the reader to discover:
 1. **Phase 5 — live functional comparison — was run on 2026-08-03 and cannot be completed as
    planned.** The reason is now established rather than assumed, so this item is closed with a
    finding instead of left as an unknown. See "Phase 5" below.
-2. **The 461-row transitive family carries a family-level verdict.** Every *mandatory* row in it was
-   read individually; the optional rows inherit the family's reasoning. If a screen turns out to
-   need one of them directly, each is one additive field.
+2. **The 461-row transitive family was swept on 2026-08-12, and it holds — with one exception.**
+   Every *mandatory* row in it had already been read individually. The sweep then took the 461,
+   discarded nothing as layout (all carry data), and tested each field's concept against the
+   vocabulary of its mapped Django model. 254 had no vocabulary overlap, which is an **upper
+   bound rather than a finding**: the check deliberately does not follow relations, and following
+   them is exactly what the family verdict claims (`JobCard.chasis_no` is reachable through
+   `customer_vehicle.vehicle`, `ServiceFeedback.customer_name` through `job_card`). Reading the
+   clusters confirmed that shape — denormalised copies of a related record, per-line tax where the
+   document computes tax at header level, and rack/bin on line tables where the location lives on
+   the stock record.
+
+   **The exception is spares batch / lot tracking, which genuinely does not exist here.** The
+   reference carries a `batch` Link on five in-scope child tables; this application has no Batch
+   model at all. It is recorded in `DEVIATIONS.md` with what it costs (warranty-claim provenance,
+   recall scoping, shelf-life rotation) and deliberately not built: all five reference rows are
+   optional, the client has not raised it, and closing it is a feature rather than a field.
 3. **The 29 dead writes** above.
 4. ~~The fitting-lines-to-stock gap~~ — **closed 2026-08-03**, see `DEVIATIONS.md`.
    `sales.VehicleFittingsItem` gained a nullable `item` FK to `spares.SparesItem`; submitting now
