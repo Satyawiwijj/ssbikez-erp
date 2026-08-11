@@ -244,7 +244,13 @@ class FormSubmitSmokeTest(TestCase):
             sub_group=UsedVehicleSubGroup.objects.create(name='Smoke Sub Group'))
         register_no = UsedVehicleRegisterNo.objects.create(
             registration_no='TN01SMOKE1', used_vehicle=used_model)
-        UsedVehicleJobCard.objects.create(register_no=register_no)
+        uv_job_card = UsedVehicleJobCard.objects.create(register_no=register_no)
+        # The last blocked dropdown: an outwork RETURN offers the outwork ISSUE
+        # it closes. Distinct from service.OutworkEntryIssue -- the used-vehicle
+        # workshop has its own chain.
+        from used_vehicles.models import UsedVehicleOutworkEntryIssue
+        UsedVehicleOutworkEntryIssue.objects.create(
+            job_card=uv_job_card, vendor_name=Supplier.objects.first())
         UsedVehicleSale.objects.create(
             customer=customer, vehicle_number=register_no,
             delivery_date=date(2026, 8, 3), sale_amount=Decimal('40000'))
