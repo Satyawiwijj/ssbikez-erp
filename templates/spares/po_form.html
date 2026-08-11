@@ -94,11 +94,11 @@
                     {% if form.customer_order.errors %}<div class="form-error">{{ form.customer_order.errors|join:", " }}</div>{% endif %}
                 </div>
 
-                <div class="form-group">
-                    <label class="form-label" for="{{ form.estimation.id_for_label }}">Estimation</label>
-                    {{ form.estimation }}
-                    {% if form.estimation.errors %}<div class="form-error">{{ form.estimation.errors|join:", " }}</div>{% endif %}
-                </div>
+                {# Estimation removed from this form -- corrections report item 7,
+                   "Purchase Estimation is not required". The field was dropped from
+                   PurchaseOrderForm but this block was left behind, so the label and
+                   an empty control still rendered, which reads as broken rather than
+                   removed. #}
 
             </div>
 
@@ -117,10 +117,7 @@
                     {{ form.get_customer_order }}
                     <span>Get Customer Order</span>
                 </label>
-                <label class="d-flex align-items-center gap-2">
-                    {{ form.get_estimation }}
-                    <span>Get Estimation</span>
-                </label>
+                {# "Get Estimation" removed with the Estimation field above. #}
             </div>
         </div>
     </div>

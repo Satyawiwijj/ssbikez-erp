@@ -246,7 +246,11 @@ class RTOPaymentForm(AccessibleFormMixin, forms.ModelForm):
 
     class Meta:
         model  = RTOPayment
-        fields = ('direction', 'pay_type', 'cash_account', 'bank_name',
+        # `pay_mode` must be here: RTOPayment.clean() raises a validation error
+        # keyed 'pay_mode', and Django turns an error keyed to a field the form
+        # does not declare into ValueError -- a 500 on every submit. Creating an
+        # RTO Payment through the UI was impossible until this was added.
+        fields = ('direction', 'pay_type', 'pay_mode', 'cash_account', 'bank_name',
                   'agent_type', 'agent', 'reference_no', 'reference_date', 'payment_status')
 
     def clean(self):
@@ -275,8 +279,11 @@ RTOPaymentItemFormSet = inlineformset_factory(
 class RegpayCreationForm(AccessibleFormMixin, forms.ModelForm):
     class Meta:
         model  = RegpayCreation
-        fields = ('registration_area', 'supplier', 'transaction_charges',
-                  'pending_amount', 'payment_status')
+        # Same defect as RTOPaymentForm above: RegpayCreation.clean() requires
+        # pay_type and pay_mode, so leaving them off the form made every submit
+        # a 500 rather than a validation message.
+        fields = ('registration_area', 'supplier', 'pay_type', 'pay_mode',
+                  'transaction_charges', 'pending_amount', 'payment_status')
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

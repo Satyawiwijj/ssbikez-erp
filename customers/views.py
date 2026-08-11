@@ -82,8 +82,17 @@ def customer_update(request, pk):
 
 @login_required
 def bike_model_list(request):
+    # The template renders its own search box, but this view never read it, so
+    # typing in it did nothing. `q` was not passed back either, so the box lost
+    # what had been typed on every submit.
+    q = (request.GET.get('q') or '').strip()
     bike_models = BikeModel.objects.all()
-    return render(request, 'customers/bike_model_list.html', {'bike_models': bike_models})
+    if q:
+        bike_models = bike_models.filter(
+            Q(brand__icontains=q) | Q(model_name__icontains=q)
+        )
+    return render(request, 'customers/bike_model_list.html',
+                  {'bike_models': bike_models, 'q': q})
 
 
 @login_required

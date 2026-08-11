@@ -135,7 +135,10 @@ def refund_advance_create(request):
         obj.save()
         messages.success(request, 'Refund/Advance recorded.')
         return redirect('billing:refund_advance_list')
-    return render(request, 'billing/refund_advance_form.html', {'form': form})
+    # The template prints {{ title }} as the page heading; without it the page
+    # rendered with a blank heading.
+    return render(request, 'billing/refund_advance_form.html',
+                  {'form': form, 'title': 'New Refund / Advance'})
 
 
 @login_required
