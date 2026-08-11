@@ -18,8 +18,7 @@ class CustomerVehicle(models.Model):
     )
     registration_no  = models.CharField(max_length=50, blank=True, null=True)
     purchase_date    = models.DateField(blank=True, null=True)
-    insurance_expiry = models.DateField(blank=True, null=True)
-
+    insurance_expiry = models.DateField(blank=True, null=True, db_index=True)
     # GAP 31 — Warranty status tracking
     warranty_start_date = models.DateField(null=True, blank=True)
     warranty_end_date   = models.DateField(null=True, blank=True)

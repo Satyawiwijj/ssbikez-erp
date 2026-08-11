@@ -79,7 +79,7 @@ class Invoice(DocStatusMixin, models.Model):
     gst_category    = models.CharField(max_length=30, blank=True, help_text='Snapshot at issue time')
     discount_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, validators=[MinValueValidator(0)])
     final_amount    = models.DecimalField(max_digits=10, decimal_places=2)
-    invoice_date    = models.DateField()
+    invoice_date    = models.DateField(db_index=True)
     payment_type    = models.CharField(max_length=10, choices=PaymentType.choices, blank=True)
     payment_due_date = models.DateField(null=True, blank=True)
 
@@ -956,6 +956,17 @@ class JournalEntry(DocStatusMixin, models.Model):
     class Meta:
         ordering = ['-entry_date', '-created_at']
         verbose_name_plural = 'Journal Entries'
+        indexes = [
+            # Every posting and every reversal looks an entry up by the document
+            # that produced it, and always by both halves together -- see
+            # post_gl_entry / reverse_gl_entry. This is the fastest-growing
+            # table in the application (one or more rows per financial event,
+            # never deleted), so the lookup is the one worth an index.
+            models.Index(fields=['reference_doctype', 'reference_docname'],
+                         name='je_reference_idx'),
+            # The General Ledger report and every period close scan by date.
+            models.Index(fields=['entry_date'], name='je_entry_date_idx'),
+        ]
 
     @property
     def total_debit(self):

@@ -170,9 +170,9 @@ class VehicleStock(models.Model):
         max_length=20,
         choices=StockStatus.choices,
         default=StockStatus.AVAILABLE
-    )
+    , db_index=True)
     warehouse_location = models.CharField(max_length=100, blank=True, null=True)
-    purchase_date      = models.DateField(blank=True, null=True)
+    purchase_date      = models.DateField(blank=True, null=True, db_index=True)
     created_at         = models.DateTimeField(auto_now_add=True)
 
     class Meta:

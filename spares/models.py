@@ -516,7 +516,7 @@ class CounterSale(models.Model):
     mobile = models.CharField(max_length=20)
     gst_category = models.CharField(max_length=50, blank=True)
     godown = models.ForeignKey(Warehouse, on_delete=models.PROTECT)
-    date = models.DateField()
+    date = models.DateField(db_index=True)
     is_warranty = models.BooleanField(default=False)
     status = models.CharField(max_length=20, choices=STATUS, default='draft')
     total_qty = models.DecimalField(max_digits=10, decimal_places=3, default=0)
