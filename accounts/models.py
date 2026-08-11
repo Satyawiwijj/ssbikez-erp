@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 
@@ -194,9 +195,16 @@ class CompanySettings(models.Model):
     gstin         = models.CharField(max_length=20, blank=True)
     pan_number    = models.CharField(max_length=20, blank=True)
     logo_url      = models.URLField(blank=True)
-    gst_rate      = models.DecimalField(max_digits=5, decimal_places=2, default=18)
-    cgst_rate     = models.DecimalField(max_digits=5, decimal_places=2, default=9)
-    sgst_rate     = models.DecimalField(max_digits=5, decimal_places=2, default=9)
+    # These are read by DIFFERENT parts of the application: billing, service and
+    # used_vehicles use `gst_rate`; spares uses `cgst_rate + sgst_rate`. They
+    # agree out of the box (18 against 9 + 9) and nothing used to keep them that
+    # way, so raising GST by editing only `gst_rate` would tax vehicles and
+    # service at the new rate while spares stayed on the old one. clean() below
+    # enforces the invariant.
+    _RATE = [MinValueValidator(0), MaxValueValidator(100)]
+    gst_rate      = models.DecimalField(max_digits=5, decimal_places=2, default=18, validators=_RATE)
+    cgst_rate     = models.DecimalField(max_digits=5, decimal_places=2, default=9, validators=_RATE)
+    sgst_rate     = models.DecimalField(max_digits=5, decimal_places=2, default=9, validators=_RATE)
     gl_backdating_days = models.PositiveIntegerField(
         default=90,
         verbose_name='GL Backdating Window (days)',
@@ -210,6 +218,24 @@ class CompanySettings(models.Model):
 
     def __str__(self):
         return self.company_name
+
+    def clean(self):
+        # The combined rate and the two halves are read by different modules, so
+        # they must never disagree -- see the field comment above. Rejected here
+        # rather than reconciled silently: only the operator knows whether they
+        # meant 28 = 14 + 14 or something else.
+        from django.core.exceptions import ValidationError
+        combined = (self.cgst_rate or 0) + (self.sgst_rate or 0)
+        if (self.gst_rate or 0) != combined:
+            raise ValidationError({
+                'gst_rate': (
+                    f'GST rate ({self.gst_rate}) must equal CGST + SGST '
+                    f'({self.cgst_rate} + {self.sgst_rate} = {combined}). '
+                    'Spares billing uses CGST + SGST while vehicle and service '
+                    'billing uses this field, so a mismatch would tax them '
+                    'differently.'
+                ),
+            })
 
     @property
     def igst_rate(self):
