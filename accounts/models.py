@@ -91,6 +91,80 @@ class DocStatusMixin(models.Model):
         return new
 
 
+class PaymentCollectionMixin(models.Model):
+    """Lets a non-invoice document have payments collected against it.
+
+    The reference ERP puts a "Make Payment" button on eight documents that are
+    not invoices. Before this, `billing.Payment` could only attach to an
+    Invoice, so those documents carried a `pending_amount` that an operator
+    typed by hand and nothing ever reconciled: collect the money and the figure
+    on screen stayed exactly where it was.
+
+    A document mixing this in gets its outstanding balance DERIVED from what has
+    actually been received, the same way `Invoice.recalculate_balance` works,
+    rather than trusting a typed number.
+
+    Deliberately collections only. Documents where money flows OUT (a supplier
+    being paid) need a running party balance that does not exist yet -- that is
+    the separately recorded accounts-payable gap in DEVIATIONS.md, and posting
+    an outgoing payment as an incoming one would be worse than not posting it.
+
+    Imports are function-local: billing imports accounts, so a module-level
+    import of billing here would be circular.
+    """
+
+    class Meta:
+        abstract = True
+
+    @property
+    def payment_reference(self):
+        """The (doctype, docname) pair identifying this document to a Payment."""
+        return f'{self._meta.app_label}.{self.__class__.__name__}', str(self.pk)
+
+    def payments(self):
+        from billing.models import Payment
+        doctype, docname = self.payment_reference
+        return Payment.objects.filter(
+            reference_doctype=doctype, reference_docname=docname)
+
+    @property
+    def amount_received(self):
+        """Only COMPLETED payments count. A pending one has not been banked, so
+        treating it as received would understate what is still owed."""
+        from decimal import Decimal
+
+        from billing.models import Payment
+        total = self.payments().filter(
+            payment_status=Payment.PaymentStatus.COMPLETED
+        ).aggregate(t=models.Sum('amount'))['t']
+        return total or Decimal('0')
+
+    @property
+    def collectable_total(self):
+        """What this document is worth. Documents disagree on the field name, so
+        the first one present wins -- checked in order of specificity."""
+        from decimal import Decimal
+        for name in ('grand_total', 'total_amount', 'total'):
+            if hasattr(self, name):
+                return getattr(self, name) or Decimal('0')
+        return Decimal('0')
+
+    def recalculate_pending(self, save=True):
+        """Derive `pending_amount` from the total minus what has been received.
+
+        Never returns a negative: over-collection is a data problem to
+        investigate, not a negative balance to display.
+        """
+        from decimal import Decimal
+        pending = (self.collectable_total or Decimal('0')) - self.amount_received
+        if pending < 0:
+            pending = Decimal('0')
+        self.pending_amount = pending
+        if save and self.pk:
+            type(self).objects.filter(pk=self.pk).update(pending_amount=pending)
+        return pending
+
+
 class Branch(models.Model):
     branch_name  = models.CharField(max_length=100)
     abbreviation = models.CharField(max_length=10, blank=True,

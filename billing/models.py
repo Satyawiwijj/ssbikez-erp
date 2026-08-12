@@ -390,11 +390,29 @@ class Payment(models.Model):
         COMPLETED = 'completed', 'Completed'
         FAILED    = 'failed',    'Failed'
 
+    # Nullable since 2026-08-12. The reference puts a "Make Payment" button on
+    # eight documents that are not invoices -- Used Vehicle Delivery, Used
+    # Vehicle Invoice, New Vehicle Delivery Note, Inspay Creation, Regpay
+    # Creation, Number Receipt Entry Creation, RTO Expenses Creation and
+    # Exchange Dealer Payment. While this FK was mandatory nothing could attach
+    # to them, so their `pending_amount` was typed by hand and never reconciled.
+    # See BEHAVIOUR_MATRIX.csv: nine blocking deviations, one cause.
     invoice               = models.ForeignKey(
         Invoice,
         on_delete=models.PROTECT,
-        related_name='payments'
+        related_name='payments',
+        null=True, blank=True,
     )
+    # The document this payment was collected against, when it is not an
+    # Invoice. Same (doctype, docname) idiom JournalEntry already uses for
+    # exactly this purpose, rather than eight nullable foreign keys or Django's
+    # ContentType framework -- the codebase avoids both.
+    reference_doctype     = models.CharField(
+        max_length=100, blank=True, db_index=True,
+        help_text='e.g. "rto.NumberReceiptEntryCreation" when this payment is '
+                  'collected against a document rather than an invoice.',
+    )
+    reference_docname     = models.CharField(max_length=50, blank=True, db_index=True)
     payment_number        = models.CharField(max_length=30, unique=True, blank=True, editable=False)
     branch                = models.ForeignKey('accounts.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     pay_mode              = models.ForeignKey(
@@ -430,11 +448,35 @@ class Payment(models.Model):
         errors = {}
         if not self.pay_mode:
             errors['pay_mode'] = 'Please select pay mode.'
+        # A payment must be attached to exactly one thing. Both would make the
+        # money count twice -- once against the invoice and once against the
+        # document; neither leaves it reconciling nothing.
+        has_doc = bool(self.reference_doctype and self.reference_docname)
+        if self.invoice_id and has_doc:
+            errors['invoice'] = (
+                'A payment belongs either to an invoice or to a document, not both.'
+            )
+        elif not self.invoice_id and not has_doc:
+            errors['invoice'] = (
+                'Attach this payment to an invoice, or to a document via '
+                'reference_doctype and reference_docname.'
+            )
         if errors:
             raise ValidationError(errors)
 
+    @property
+    def attached_to(self):
+        """What this payment settles, for display -- an invoice number or the
+        document reference."""
+        if self.invoice_id:
+            return self.invoice.invoice_number
+        if self.reference_doctype:
+            return f'{self.reference_doctype}#{self.reference_docname}'
+        return 'unattached'
+
     def __str__(self):
-        return f"{self.payment_number or f'PAY-{self.pk}'} | {self.invoice.invoice_number} — {self.payment_method} Rs.{self.amount}"
+        return (f"{self.payment_number or f'PAY-{self.pk}'} | {self.attached_to} "
+                f"— {self.payment_method} Rs.{self.amount}")
 
     def save(self, *args, **kwargs):
         # Same is_new-then-super().save()-then-post-effects shape as
@@ -508,7 +550,7 @@ class Payment(models.Model):
         receivable, _ = Account.objects.get_or_create(name='Accounts Receivable')
         entry = JournalEntry.objects.create(
             entry_date=entry_date,
-            description=f'Auto-posted on payment: {self.invoice.invoice_number}',
+            description=f'Auto-posted on payment: {self.attached_to}',
             reference=self.transaction_reference or f'PAY-{self.pk}',
             reference_doctype='billing.Payment',
             reference_docname=str(self.pk),

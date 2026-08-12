@@ -6,7 +6,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
 from django.db.models import Sum
 
-from accounts.models import DocStatusMixin
+from accounts.models import DocStatusMixin, PaymentCollectionMixin
 from accounts.validators import validate_phone_number
 
 logger = logging.getLogger(__name__)
@@ -1076,7 +1076,7 @@ class InsuranceClaim(DocStatusMixin, models.Model):
 # absent, built from scratch. See docs/audit/DEVIATIONS.md.
 # ---------------------------------------------------------------------------
 
-class InspayCreation(DocStatusMixin, models.Model):
+class InspayCreation(DocStatusMixin, PaymentCollectionMixin, models.Model):
     # Revenue bridge (behaviour parity): the reference raises a Sales Invoice
     # for this document on submit. See billing.post_source_revenue.
     invoice = models.ForeignKey(

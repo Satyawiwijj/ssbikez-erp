@@ -6,7 +6,7 @@ from django.db import models, transaction
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
-from accounts.models import DocStatusMixin
+from accounts.models import DocStatusMixin, PaymentCollectionMixin
 from accounts.validators import validate_phone_number
 
 logger = logging.getLogger(__name__)
@@ -624,7 +624,7 @@ class VehicleSalesOrder(DocStatusMixin, models.Model):
 # VehicleDelivery
 # ---------------------------------------------------------------------------
 
-class VehicleDelivery(DocStatusMixin, models.Model):
+class VehicleDelivery(DocStatusMixin, PaymentCollectionMixin, models.Model):
     class PaymentStatus(models.TextChoices):
         UNPAID    = 'unpaid',    'Unpaid'
         COMPLETED = 'completed', 'Completed'
@@ -1112,7 +1112,7 @@ def on_exchange_vehicle_dealer_submitted(sender, instance, **kwargs):
             row.registration_number.save(update_fields=['stock_status'])
 
 
-class ExchangeDealerPayment(DocStatusMixin, models.Model):
+class ExchangeDealerPayment(DocStatusMixin, PaymentCollectionMixin, models.Model):
     """Reference: 'Exchange Dealer Payment' -- paying the dealer for an already-transferred
     batch. No stock side effect of its own -- the vehicle already left stock on
     ExchangeVehicleDealer submit; this is purely a payment record."""

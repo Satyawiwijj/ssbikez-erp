@@ -4,7 +4,7 @@ from django.db import models
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
-from accounts.models import DocStatusMixin
+from accounts.models import DocStatusMixin, PaymentCollectionMixin
 
 
 class RTORegistration(models.Model):
@@ -417,7 +417,7 @@ class RTOPaymentItem(models.Model):
         verbose_name_plural = 'RTO Payment Items'
 
 
-class RegpayCreation(DocStatusMixin, models.Model):
+class RegpayCreation(DocStatusMixin, PaymentCollectionMixin, models.Model):
     # Revenue bridge (behaviour parity): the reference raises a Sales Invoice
     # for this document on submit. See billing.post_source_revenue.
     invoice = models.ForeignKey(
@@ -534,7 +534,7 @@ class NumberOrderEntryCreation(DocStatusMixin, models.Model):
         verbose_name_plural = 'Number Order Entry Creations'
 
 
-class NumberReceiptEntryCreation(DocStatusMixin, models.Model):
+class NumberReceiptEntryCreation(DocStatusMixin, PaymentCollectionMixin, models.Model):
     class PaymentType(models.TextChoices):
         CASH = 'cash', 'Cash'
 
