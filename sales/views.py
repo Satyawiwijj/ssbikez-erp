@@ -727,7 +727,9 @@ def order_amend(request, pk):
             fitting.pk = None
             fitting.sales_order = new_order
             fitting.save()
-        for fitting in order.additional_fittings.all():
+        # Withdrawn fittings are not carried into the amended order. They are
+        # history on the original, not part of what is being re-quoted.
+        for fitting in order.additional_fittings.filter(disabled=False):
             fitting.pk = None
             fitting.sales_order = new_order
             fitting.save()

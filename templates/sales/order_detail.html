@@ -354,13 +354,20 @@
                 <table class="table mb-0">
                     <thead><tr><th>Item Code</th><th>Item</th><th>Qty</th><th>Rate</th><th>Total</th></tr></thead>
                     <tbody>
+                        {# A withdrawn fitting is disabled, not deleted, so it stays
+                           visible as history -- struck through and labelled, rather
+                           than vanishing as if it had never been quoted. #}
                         {% for fit in order.additional_fittings.all %}
-                        <tr>
+                        <tr{% if fit.disabled %} style="opacity:.55;"{% endif %}>
                             <td>{{ fit.item_code|default:"—" }}</td>
-                            <td style="font-weight:500;">{{ fit.item_name }}</td>
+                            <td style="font-weight:500;">
+                                {% if fit.disabled %}<s>{{ fit.item_name }}</s>
+                                <span class="text-muted" style="font-size:11px;">— withdrawn</span>
+                                {% else %}{{ fit.item_name }}{% endif %}
+                            </td>
                             <td>{{ fit.quantity }}</td>
                             <td>&#x20B9; {{ fit.rate }}</td>
-                            <td>&#x20B9; {{ fit.total }}</td>
+                            <td>{% if fit.disabled %}<span class="text-muted">—</span>{% else %}&#x20B9; {{ fit.total }}{% endif %}</td>
                         </tr>
                         {% endfor %}
                     </tbody>

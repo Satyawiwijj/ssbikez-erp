@@ -498,9 +498,39 @@ class AdditionalVehicleFittingLineForm(AccessibleFormMixin, forms.ModelForm):
         }
 
 
+class BaseAdditionalVehicleFittingFormSet(forms.BaseInlineFormSet):
+    """Removing a fitting disables it instead of deleting it.
+
+    Reference: `New Vehicle Sales Order.before_additional_vehicle_fittings_remove`
+    refuses the deletion outright and sets `disabled = 1`. A fitting that was
+    quoted to a customer and then withdrawn stays on the record, so the history
+    survives -- deleting the row left no way to see that it had ever been
+    offered.
+
+    An already-disabled row that is "removed" again is left alone rather than
+    deleted, so the escape hatch of ticking the box twice cannot destroy the
+    history either.
+    """
+
+    def save_existing(self, form, instance, commit=True):
+        if self.can_delete and self._should_delete_form(form):
+            instance.disabled = True
+            if commit:
+                instance.save()
+            return instance
+        return super().save_existing(form, instance, commit=commit)
+
+    def delete_existing(self, obj, commit=True):
+        obj.disabled = True
+        if commit:
+            obj.save(update_fields=['disabled'])
+
+
 AdditionalVehicleFittingFormSet = inlineformset_factory(
     VehicleSalesOrder, AdditionalVehicleFitting,
-    form=AdditionalVehicleFittingLineForm, extra=1, can_delete=True
+    form=AdditionalVehicleFittingLineForm,
+    formset=BaseAdditionalVehicleFittingFormSet,
+    extra=1, can_delete=True
 )
 
 

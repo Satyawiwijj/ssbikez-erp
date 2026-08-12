@@ -1341,7 +1341,21 @@ class AdditionalVehicleFitting(models.Model):
     quantity    = models.DecimalField(max_digits=10, decimal_places=2, default=1, blank=True, verbose_name='QTY')
     rate        = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
     total       = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+    # Reference (New Vehicle Sales Order.before_additional_vehicle_fittings_remove):
+    # removing a fitting REFUSES the deletion and sets disabled=1 instead, so a
+    # fitting that was quoted to a customer and then dropped stays on the record.
+    # Deleting the row destroyed that history -- there was no way to see that a
+    # fitting had been offered and withdrawn, or to answer a customer asking why
+    # it is not on their invoice.
+    disabled    = models.BooleanField(
+        default=False,
+        help_text='A fitting that was quoted and then withdrawn. Kept for history '
+                  'rather than deleted, and excluded from totals.',
+    )
     created_at  = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['disabled', 'id']
 
     class Meta:
         ordering = ['-created_at']
