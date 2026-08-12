@@ -22,8 +22,19 @@ jobs:
         with:
           python-version: '3.12'
 
+      # Both files. `manage.py test` walks the whole tree, not just
+      # INSTALLED_APPS, so it collects the 25 tests in e2e/ -- verified with
+      # DiscoverRunner.build_suite([]), which returns 753 tests of which 25 are
+      # e2e.*. Installing only requirements.txt therefore does not skip them, it
+      # makes the run fail on `import playwright` at collection time.
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: pip install -r requirements.txt -r requirements-e2e.txt
+
+      # --with-deps also installs the OS libraries Chromium needs on a bare
+      # Ubuntu runner. Without it Chromium launches locally but fails in CI on
+      # missing shared libraries.
+      - name: Install Playwright browser
+        run: python -m playwright install --with-deps chromium
 
       # A NameError on a POST path that no test exercised sat in
       # service/_gap_views.py undetected: `jc_label` was referenced and never
