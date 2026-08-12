@@ -188,6 +188,70 @@ class PaymentCollectionMixin(models.Model):
         return pending
 
 
+class SupplierPaymentMixin(models.Model):
+    """The payables mirror of `PaymentCollectionMixin`.
+
+    Some documents record money the dealership OWES rather than money it is
+    owed -- RTO Expenses Creation pays an agent, with no purchase invoice behind
+    it. Those carry the same hand-typed `pending_amount` problem, and the same
+    fix: derive it from what has actually been disbursed.
+
+    Kept separate from the collection mixin rather than merged, because the two
+    directions must never be added together. A document that both received and
+    paid money has two balances, and netting them would hide both.
+    """
+
+    payment_total_field = None
+    payment_balance_field = 'pending_amount'
+
+    class Meta:
+        abstract = True
+
+    @property
+    def payment_reference(self):
+        return f'{self._meta.app_label}.{self.__class__.__name__}', str(self.pk)
+
+    def allocations(self):
+        from billing.models import SupplierPaymentAllocation
+        doctype, docname = self.payment_reference
+        return SupplierPaymentAllocation.objects.filter(
+            reference_doctype=doctype, reference_docname=docname)
+
+    @property
+    def amount_disbursed(self):
+        """Only allocations on a SUBMITTED supplier payment count. A draft
+        payment has not left the bank."""
+        from decimal import Decimal
+
+        from billing.models import SupplierPayment
+        total = self.allocations().filter(
+            payment__docstatus=SupplierPayment.DocStatus.SUBMITTED
+        ).aggregate(t=models.Sum('allocated_amount'))['t']
+        return total or Decimal('0')
+
+    @property
+    def payable_total(self):
+        from decimal import Decimal
+        if self.payment_total_field:
+            return getattr(self, self.payment_total_field) or Decimal('0')
+        for name in ('grand_total', 'total_amount', 'total'):
+            if hasattr(self, name):
+                return getattr(self, name) or Decimal('0')
+        return Decimal('0')
+
+    def recalculate_payable(self, save=True):
+        """Derive the outstanding payable from the total less what has been paid."""
+        from decimal import Decimal
+        pending = (self.payable_total or Decimal('0')) - self.amount_disbursed
+        if pending < 0:
+            pending = Decimal('0')
+        field = self.payment_balance_field
+        setattr(self, field, pending)
+        if save and self.pk:
+            type(self).objects.filter(pk=self.pk).update(**{field: pending})
+        return pending
+
+
 class Branch(models.Model):
     branch_name  = models.CharField(max_length=100)
     abbreviation = models.CharField(max_length=10, blank=True,

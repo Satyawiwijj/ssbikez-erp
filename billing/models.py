@@ -807,7 +807,12 @@ class SupplierPayment(DocStatusMixin, models.Model):
         with transaction.atomic():
             super().submit(user)
             self.post_journal_entry()
-            for allocation in self.allocations.select_related('purchase_invoice'):
+            # Only invoice-settling allocations mark an invoice paid. An
+            # allocation against a document (RTO Expenses Creation and the like)
+            # has no invoice to mark, and this loop assumed one always existed --
+            # it raised AttributeError on None the moment the FK became nullable.
+            for allocation in self.allocations.select_related(
+                    'purchase_invoice').filter(purchase_invoice__isnull=False):
                 invoice = allocation.purchase_invoice
                 total_allocated = invoice.supplier_payment_allocations.aggregate(
                     t=models.Sum('allocated_amount')
@@ -860,7 +865,18 @@ class SupplierPaymentAllocation(models.Model):
     purchase_invoice FK instead -- stronger typing, same capability. The
     snapshot/selection fields below are the reference's real ones."""
     payment          = models.ForeignKey(SupplierPayment, on_delete=models.CASCADE, related_name='allocations')
-    purchase_invoice = models.ForeignKey('spares.PurchaseInvoice', on_delete=models.PROTECT, related_name='supplier_payment_allocations')
+    # Nullable since 2026-08-13. The reference settles ANY purchase-side
+    # document through its Dynamic Link, not only a Purchase Invoice -- RTO
+    # Expenses Creation is the case that forced this, being money paid to an
+    # agent with no purchase invoice behind it. The concrete FK stays for the
+    # invoice case (stronger typing where the type is known); the generic pair
+    # below carries everything else, matching how Payment attaches on the
+    # collection side.
+    purchase_invoice = models.ForeignKey('spares.PurchaseInvoice', on_delete=models.PROTECT,
+                                         related_name='supplier_payment_allocations',
+                                         null=True, blank=True)
+    reference_doctype = models.CharField(max_length=100, blank=True, db_index=True)
+    reference_docname = models.CharField(max_length=50, blank=True, db_index=True)
     invoice_no       = models.CharField(max_length=100, blank=True)
     invoice_date     = models.DateField(null=True, blank=True)
     total_amount     = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
@@ -868,8 +884,29 @@ class SupplierPaymentAllocation(models.Model):
     is_selected      = models.BooleanField(default=True, verbose_name='Select')
     allocated_amount = models.DecimalField(max_digits=12, decimal_places=2)
 
+    def clean(self):
+        # Settle exactly one thing. Both would allocate the same money twice;
+        # neither would leave it settling nothing. Same rule as Payment.
+        from django.core.exceptions import ValidationError
+        has_ref = bool(self.reference_doctype and self.reference_docname)
+        if self.purchase_invoice_id and has_ref:
+            raise ValidationError(
+                'An allocation settles a purchase invoice or a document, not both.')
+        if not self.purchase_invoice_id and not has_ref:
+            raise ValidationError(
+                'Attach this allocation to a purchase invoice, or to a document '
+                'via reference_doctype and reference_docname.')
+
+    @property
+    def settles(self):
+        if self.purchase_invoice_id:
+            return str(self.purchase_invoice)
+        if self.reference_doctype:
+            return f'{self.reference_doctype}#{self.reference_docname}'
+        return 'unattached'
+
     def __str__(self):
-        return f"{self.payment} | {self.purchase_invoice} — Rs.{self.allocated_amount}"
+        return f"{self.payment} | {self.settles} — Rs.{self.allocated_amount}"
 
     class Meta:
         verbose_name_plural = 'Supplier Payment Allocations'

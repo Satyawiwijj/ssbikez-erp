@@ -4,7 +4,8 @@ from django.db import models
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
-from accounts.models import DocStatusMixin, PaymentCollectionMixin
+from accounts.models import (DocStatusMixin, PaymentCollectionMixin,
+                             SupplierPaymentMixin)
 
 
 class RTORegistration(models.Model):
@@ -334,7 +335,12 @@ def on_registration_no_submitted(sender, instance, **kwargs):
 # Creation' (near-identical shape, differing only by money-flow direction).
 # ---------------------------------------------------------------------------
 
-class RTOPayment(DocStatusMixin, models.Model):
+class RTOPayment(DocStatusMixin, SupplierPaymentMixin, models.Model):
+    # RTO Expenses Creation pays an agent -- money OUT, so the payables mixin
+    # rather than the collection one. Netting the two directions together would
+    # hide both balances. `pending_amount` is derived from submitted supplier
+    # payments allocated to this document instead of being typed.
+    payment_total_field = 'total_amount'
     """Reference: 'RTO Income Creation' + 'RTO Expenses Creation' -- both are
     header-plus-multi-row-party BATCH documents (one payment run can cover
     several vehicles at once), confirmed live against the reference server's
