@@ -4,7 +4,7 @@ from django.db import models, transaction
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
-from accounts.models import DocStatusMixin
+from accounts.models import DocStatusMixin, PaymentCollectionMixin
 
 
 # ---------------------------------------------------------------------------
@@ -413,7 +413,17 @@ class UsedVehiclePurchaseItem(models.Model):
 # Sale
 # ---------------------------------------------------------------------------
 
-class UsedVehicleSale(DocStatusMixin, models.Model):
+class UsedVehicleSale(DocStatusMixin, PaymentCollectionMixin, models.Model):
+    # The submit gate refuses while balance_amount is non-zero. Until this, that
+    # field was TYPED by the operator and computed by nothing, so the gate
+    # checked a self-declared number -- see DEVIATIONS.md.
+    #
+    # `sale_amount`, NOT `total`: total defaults to 0 and nothing populates it,
+    # so deriving from it would make every sale look fully paid and silently
+    # OPEN the very gate this is meant to make real.
+    payment_total_field = 'sale_amount'
+    payment_advance_field = 'advance_payment'
+    payment_balance_field = 'balance_amount'
     class FinanceClosing(models.TextChoices):
         YES = 'yes', 'Yes'
         NO  = 'no',  'No'
@@ -675,7 +685,16 @@ class UsedVehicleFinanceLoan(DocStatusMixin, models.Model):
 # Delivery
 # ---------------------------------------------------------------------------
 
-class UsedVehicleDelivery(DocStatusMixin, models.Model):
+class UsedVehicleDelivery(DocStatusMixin, PaymentCollectionMixin, models.Model):
+    # The submit gate on this document refuses while balance_amount is
+    # non-zero. That field was TYPED and computed by nothing, so the gate
+    # checked a self-declared number -- see DEVIATIONS.md. Derived now.
+    # It must be balance_amount, NOT pending_amount: pointing the derivation at
+    # a different field would leave the gate reading the typed one and look
+    # fixed while changing nothing.
+    payment_total_field = 'total_amount'
+    payment_advance_field = 'advance_payment'
+    payment_balance_field = 'balance_amount'
     class PaymentStatus(models.TextChoices):
         UNPAID    = 'unpaid',    'Unpaid'
         COMPLETED = 'completed', 'Completed'
@@ -775,7 +794,12 @@ class UsedVehicleDeliveryAdvancePayment(models.Model):
 # Invoice
 # ---------------------------------------------------------------------------
 
-class UsedVehicleInvoice(DocStatusMixin, models.Model):
+class UsedVehicleInvoice(DocStatusMixin, PaymentCollectionMixin, models.Model):
+    # Same self-declared balance as UsedVehicleSale; final_amount is this
+    # document's total.
+    payment_total_field = 'final_amount'
+    payment_advance_field = 'advance_payment'
+    payment_balance_field = 'balance_amount'
     class PaymentType(models.TextChoices):
         CASH = 'cash', 'Cash'
         BANK = 'bank', 'Bank'

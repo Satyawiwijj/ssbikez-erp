@@ -113,6 +113,14 @@ class PaymentCollectionMixin(models.Model):
     import of billing here would be circular.
     """
 
+    # Documents disagree on what their money fields are called. Naming them
+    # explicitly beats guessing: `UsedVehicleSale` has BOTH `total` and
+    # `sale_amount`, and picking the wrong one would derive a plausible,
+    # wrong balance.
+    payment_total_field = None      # None -> fall back to the search below
+    payment_advance_field = None    # subtracted when set
+    payment_balance_field = 'pending_amount'
+
     class Meta:
         abstract = True
 
@@ -141,27 +149,42 @@ class PaymentCollectionMixin(models.Model):
 
     @property
     def collectable_total(self):
-        """What this document is worth. Documents disagree on the field name, so
-        the first one present wins -- checked in order of specificity."""
+        """What this document is worth."""
         from decimal import Decimal
+        if self.payment_total_field:
+            return getattr(self, self.payment_total_field) or Decimal('0')
         for name in ('grand_total', 'total_amount', 'total'):
             if hasattr(self, name):
                 return getattr(self, name) or Decimal('0')
         return Decimal('0')
 
-    def recalculate_pending(self, save=True):
-        """Derive `pending_amount` from the total minus what has been received.
+    @property
+    def advance_already_paid(self):
+        """An advance taken before this document existed. Counted as received,
+        or the balance would ask the customer for it twice."""
+        from decimal import Decimal
+        if not self.payment_advance_field:
+            return Decimal('0')
+        return getattr(self, self.payment_advance_field) or Decimal('0')
 
-        Never returns a negative: over-collection is a data problem to
-        investigate, not a negative balance to display.
+    def recalculate_pending(self, save=True):
+        """Derive the outstanding balance from the total, less any advance, less
+        what has actually been received.
+
+        Mirrors `billing.Invoice.recalculate_balance`, which is the version of
+        this that was already correct. Never returns a negative: over-collection
+        is a data problem to investigate, not a negative balance to display.
         """
         from decimal import Decimal
-        pending = (self.collectable_total or Decimal('0')) - self.amount_received
+        pending = ((self.collectable_total or Decimal('0'))
+                   - self.advance_already_paid
+                   - self.amount_received)
         if pending < 0:
             pending = Decimal('0')
-        self.pending_amount = pending
+        field = self.payment_balance_field
+        setattr(self, field, pending)
         if save and self.pk:
-            type(self).objects.filter(pk=self.pk).update(pending_amount=pending)
+            type(self).objects.filter(pk=self.pk).update(**{field: pending})
         return pending
 
 

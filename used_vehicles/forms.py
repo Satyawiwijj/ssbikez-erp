@@ -148,6 +148,17 @@ class UsedVehicleSaleForm(AccessibleFormMixin, forms.ModelForm):
                   'advance_payment', 'balance_amount', 'sale_status')
         widgets = {'delivery_date': forms.DateInput(attrs={'type': 'date'})}
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # `balance_amount` is now DERIVED by PaymentCollectionMixin from the
+        # sale amount, less any advance, less completed payments. It stays
+        # visible but is no longer typed: the submit gate reads it, and while an
+        # operator could enter it the gate was checking a self-declared number.
+        self.fields['balance_amount'].disabled = True
+        self.fields['balance_amount'].required = False
+        self.fields['balance_amount'].help_text = (
+            'Calculated from the sale amount, less advance, less payments received.')
+
     def clean(self):
         # Reference client-script (07_Used_Vehicle_Sale.md): "Sale amount could't be
         # less than Vehicle Value" -- ported here as a real server-side check.
@@ -278,6 +289,14 @@ class UsedVehicleInvoiceForm(AccessibleFormMixin, forms.ModelForm):
         # billing.InvoiceForm from Phase 1 (don't require them before we compute them).
         self.fields['gst_amount'].required = False
         self.fields['final_amount'].required = False
+        # Derived by PaymentCollectionMixin from final_amount, less advance,
+        # less completed payments -- shown but no longer typed, for the same
+        # reason as UsedVehicleSaleForm above.
+        if 'balance_amount' in self.fields:
+            self.fields['balance_amount'].disabled = True
+            self.fields['balance_amount'].required = False
+            self.fields['balance_amount'].help_text = (
+                'Calculated from the invoice total, less advance, less payments received.')
 
     def clean(self):
         from decimal import Decimal
