@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} — Billing{% endblock %}
+{% block page_title %}Collect Payment{% endblock %}
+{% block topbar_actions %}
+<button form="collect-payment-form" class="btn btn-sm btn-primary"><i class="fas fa-save me-1"></i>Collect</button>
+<a href="{% url back_url_name document.pk %}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i>Back</a>
+{% endblock %}
+{% block content %}
+<nav class="breadcrumb-bar">
+    <a href="{% url 'accounts:dashboard' %}">Home</a><span class="bc-sep">/</span>
+    <a href="{% url back_url_name document.pk %}">{{ document }}</a><span class="bc-sep">/</span>
+    <span class="bc-current">Collect Payment</span>
+</nav>
+
+<div class="card" style="margin-bottom:20px;">
+    <div class="card-header"><span class="card-title"><i class="fas fa-file-invoice me-2"></i>{{ document }}</span></div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="text-muted" style="font-size:12px;">Document Total</div>
+                <div style="font-size:20px;font-weight:600;">₹{{ total|floatformat:2 }}</div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-muted" style="font-size:12px;">Already Received</div>
+                <div style="font-size:20px;font-weight:600;color:#1E7B34;">₹{{ received|floatformat:2 }}</div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-muted" style="font-size:12px;">Outstanding</div>
+                <div style="font-size:20px;font-weight:600;color:#B26B00;">₹{{ outstanding|floatformat:2 }}</div>
+            </div>
+        </div>
+        <p class="text-muted" style="font-size:12px;margin-top:12px;margin-bottom:0;">
+            Outstanding is calculated from completed payments against this document — it is not typed in.
+        </p>
+    </div>
+</div>
+
+<form method="post" id="collect-payment-form" novalidate>
+{% csrf_token %}
+{% if form.non_field_errors %}<div class="alert alert-danger mb-3">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+<div class="card form-card">
+    <div class="card-header"><i class="fas fa-rupee-sign me-2"></i>Payment Received</div>
+    <div class="card-body">
+        <div class="row g-3">
+            {% for field in form %}
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">{{ field.label }}{% if field.field.required %}<span class="text-danger">*</span>{% endif %}</label>
+                {{ field }}
+                {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors.0 }}</div>{% endif %}
+                {% if field.help_text %}<small class="text-muted">{{ field.help_text }}</small>{% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+</form>
+{% endblock %}

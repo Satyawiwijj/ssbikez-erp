@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import pdf_views, views
+from . import payment_collection_views, pdf_views, views
 
 app_name = 'billing'
 
@@ -71,6 +71,12 @@ urlpatterns = [
     path('supplier-payments/<int:pk>/', views.supplier_payment_detail, name='supplier_payment_detail'),
     path('supplier-payments/<int:pk>/submit/', views.supplier_payment_submit, name='supplier_payment_submit'),
     path('supplier-payments/<int:pk>/cancel/', views.supplier_payment_cancel, name='supplier_payment_cancel'),
+
+    # Collect a payment against a document that is not an invoice -- the
+    # reference's "Make Payment" button. One route serves every supported
+    # document; the doctype is whitelisted in the view.
+    path('collect-payment/<str:doctype>/<int:pk>/',
+         payment_collection_views.collect_payment, name='collect_payment'),
 
     # GAP 27 — Payment Receipt PDF
     path('payment/<int:pk>/receipt/', pdf_views.payment_receipt_pdf, name='payment_receipt_pdf'),

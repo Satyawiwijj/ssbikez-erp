@@ -452,17 +452,25 @@ class Payment(models.Model):
         # money count twice -- once against the invoice and once against the
         # document; neither leaves it reconciling nothing.
         has_doc = bool(self.reference_doctype and self.reference_docname)
+        # Raised as a NON-FIELD error on purpose. Keying it to 'invoice' made
+        # Django blow up with "has no field named 'invoice'" on any form that
+        # does not declare that field -- which the collect-payment form does
+        # not, because the view sets the attachment rather than the operator.
+        # That is the same defect found and fixed in RTOPaymentForm earlier in
+        # this audit; a rule about the record as a whole belongs on the record,
+        # not on one of its fields.
+        attachment_error = None
         if self.invoice_id and has_doc:
-            errors['invoice'] = (
-                'A payment belongs either to an invoice or to a document, not both.'
-            )
+            attachment_error = (
+                'A payment belongs either to an invoice or to a document, not both.')
         elif not self.invoice_id and not has_doc:
-            errors['invoice'] = (
+            attachment_error = (
                 'Attach this payment to an invoice, or to a document via '
-                'reference_doctype and reference_docname.'
-            )
+                'reference_doctype and reference_docname.')
         if errors:
             raise ValidationError(errors)
+        if attachment_error:
+            raise ValidationError(attachment_error)
 
     @property
     def attached_to(self):

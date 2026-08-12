@@ -7,6 +7,9 @@
 {% elif obj.docstatus == 1 %}
 <form method="post" action="{% url 'rto:number_receipt_entry_cancel' obj.pk %}" style="display:inline;">{% csrf_token %}<button class="btn btn-outline-danger btn-sm" type="submit" onclick="return confirm('Cancel?');">Cancel</button></form>
 {% endif %}
+{% if obj.docstatus == 1 %}
+<a href="{% url 'billing:collect_payment' 'rto.NumberReceiptEntryCreation' obj.pk %}" class="btn btn-success btn-sm"><i class="fas fa-rupee-sign me-1"></i>Collect Payment</a>
+{% endif %}
 <a href="{% url 'rto:number_plate_issue_create' %}?receipt_entry={{ obj.pk }}" class="btn btn-secondary btn-sm">+ Number Plate Issue</a>
 <a href="{% url 'rto:dashboard' %}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left me-1"></i>Back</a>
 {% endblock %}

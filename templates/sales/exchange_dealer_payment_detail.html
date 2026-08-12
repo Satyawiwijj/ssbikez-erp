@@ -10,6 +10,9 @@
 {% elif obj.docstatus == 2 %}
 <form method="post" action="{% url 'sales:exchange_dealer_payment_amend' obj.pk %}" style="display:inline;">{% csrf_token %}<button class="btn btn-sm btn-primary"><i class="fas fa-copy me-1"></i>Amend</button></form>
 {% endif %}
+{% if obj.docstatus == 1 %}
+<a href="{% url 'billing:collect_payment' 'sales.ExchangeDealerPayment' obj.pk %}" class="btn btn-success btn-sm"><i class="fas fa-rupee-sign me-1"></i>Collect Payment</a>
+{% endif %}
 <a href="{% url 'sales:exchange_dealer_payment_list' %}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i>Back</a>
 {% endblock %}
 

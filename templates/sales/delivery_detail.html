@@ -22,6 +22,10 @@
 </form>
 {% endif %}
 
+{% if delivery.docstatus == 1 %}
+<a href="{% url 'billing:collect_payment' 'sales.VehicleDelivery' delivery.pk %}" class="btn btn-sm btn-success"><i class="fas fa-rupee-sign me-1"></i>Collect Payment</a>
+{% endif %}
+
 <a href="{% url 'sales:order_detail' delivery.sales_order.pk %}"
 class="btn btn-sm btn-outline-secondary">
 <i class="fas fa-arrow-left me-1"></i>

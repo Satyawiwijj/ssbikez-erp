@@ -126,7 +126,12 @@ class PaymentAttachmentRulesTests(TestCase):
                     payment_method=Payment.Method.CASH)
         with self.assertRaises(ValidationError) as ctx:
             p.full_clean()
-        self.assertIn('invoice', ctx.exception.message_dict)
+        # Deliberately a NON-FIELD error. Keying it to 'invoice' made Django
+        # raise "has no field named 'invoice'" on any form that does not declare
+        # that field -- which the collect-payment form does not, since the view
+        # sets the attachment rather than the operator. A rule about the record
+        # as a whole belongs on the record.
+        self.assertIn('__all__', ctx.exception.message_dict)
 
     def test_a_payment_attached_to_both_is_rejected(self):
         """Otherwise the money counts twice -- once against the invoice and
