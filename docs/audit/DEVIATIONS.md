@@ -909,6 +909,42 @@ defect was in `VehicleFittings`, and that is what is fixed.
 
 ---
 
+### The used-vehicle balance gate checks a number the operator types (2026-08-12)
+
+**Found while extending the payment-collection flow, not by the parity walk** — this has no
+reference counterpart, because the reference derives the figure.
+
+`used_vehicles.UsedVehicleSale.balance_amount` and
+`used_vehicles.UsedVehicleInvoice.balance_amount` are:
+
+- **typed by the operator** — both appear in editable form field lists
+  (`used_vehicles/forms.py:148` and `:228`),
+- **read by two submit gates** that refuse the submit while the balance is non-zero
+  (`used_vehicles/models.py:727` and `:833`, "Please pay the balance amount before submitting"),
+- **read by a finance disbursement check** (`used_vehicles/models.py:649`, refusing a disbursement
+  larger than the outstanding balance),
+- **and computed by nothing.** Verified by grepping every assignment across the app: outside the
+  field declarations there is not one.
+
+**What that means in practice.** The gate is theatre. An operator types `0` into the balance box
+and submits, whatever has actually been received. Nothing cross-checks it against payments, and the
+finance disbursement limit rests on the same self-declared number. `billing.Invoice` does this
+correctly for comparison — `recalculate_balance()` derives `balance_payment` from
+`final_amount − advance_amount − completed payments`.
+
+**Not fixed here, deliberately, because the fix changes behaviour on live documents.** Deriving the
+balance would mean an operator who types `0` today can no longer submit until payments actually
+cover the sale. That is the *correct* behaviour and the whole point of the gate, but it is a real
+workflow change on documents the client is presumably already using, and it belongs to them to
+schedule rather than to arrive unannounced in a patch. `allow_permission` already exists on both
+models as the documented override, so the change has a designed escape hatch when it is made.
+
+The machinery is ready: `accounts.PaymentCollectionMixin` already derives a balance from completed
+payments and is in use on four documents. Pointing it at `balance_amount` with `advance_payment`
+subtracted is a small change plus making the field read-only in the two forms.
+
+---
+
 ### Spares batch / lot tracking does not exist (2026-08-12)
 
 **Reference:** `batch` (or `batch_no`) is a `Link` field on five in-scope child tables —
