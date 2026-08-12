@@ -42,6 +42,11 @@ SUPPORTED = {
     'sales.ExchangeDealerPayment':       'sales:exchange_dealer_payment_detail',
     'rto.RegpayCreation':                'rto:regpay_creation_detail',
     'rto.NumberReceiptEntryCreation':    'rto:number_receipt_entry_detail',
+    # Added once their balance became derived rather than typed -- until then
+    # the outstanding figure a collection screen showed would have been whatever
+    # an operator last entered.
+    'used_vehicles.UsedVehicleDelivery': 'used_vehicles:delivery_detail',
+    'used_vehicles.UsedVehicleInvoice':  'used_vehicles:invoice_detail',
 }
 
 

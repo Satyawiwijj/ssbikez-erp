@@ -8,6 +8,9 @@
 {% elif obj.docstatus == 1 %}
 <form method="post" action="{% url 'used_vehicles:delivery_cancel' obj.pk %}" style="display:inline;">{% csrf_token %}<button class="btn btn-sm btn-outline-danger"><i class="fas fa-ban me-1"></i>Cancel</button></form>
 {% endif %}
+{% if obj.docstatus == 1 %}
+<a href="{% url 'billing:collect_payment' 'used_vehicles.UsedVehicleDelivery' obj.pk %}" class="btn btn-sm btn-success"><i class="fas fa-rupee-sign me-1"></i>Collect Payment</a>
+{% endif %}
 <a href="{% url 'used_vehicles:sale_detail' pk=obj.sale_id %}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i>Back to Sale</a>
 {% endblock %}
 
