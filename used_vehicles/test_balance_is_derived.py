@@ -81,6 +81,12 @@ class UsedVehicleSaleBalanceTests(TestCase):
         sale = self._sale('100000')
         sale.recalculate_pending()
         sale.refresh_from_db()
+        # The ledger-account gate is a separate check on this same submit; give
+        # it what it needs so this test measures only the balance behaviour.
+        from masters.models import Account
+        Account.objects.create(
+            name='Debtors - UVB', account_type=Account.AccountType.ASSET,
+            customer=self.customer)
         sale.submit(self.user)          # must not raise
         self.assertEqual(sale.docstatus, UsedVehicleSale.DocStatus.SUBMITTED)
 

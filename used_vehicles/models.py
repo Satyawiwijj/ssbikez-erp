@@ -478,6 +478,45 @@ class UsedVehicleSale(DocStatusMixin, PaymentCollectionMixin, models.Model):
     def __str__(self):
         return f"{self.sale_number} | {self.customer} — {self.vehicle_number}"
 
+    def check_ledger_accounts_exist(self):
+        """Reference (Used Vehicle Sale.before_submit): refuse the submit unless
+        the Chart of Accounts can actually record this sale.
+
+        Two messages in the reference, reproduced:
+          "Please Create Customer Account in Account Doctype"
+          "Please Create Paid To Account Against Given Mode Of Payment"
+
+        The point is that a sale which cannot be posted should not be submitted.
+        Without a ledger head for the customer there is nowhere to carry what
+        they owe, and without one for the mode tendered there is nowhere to
+        record the money arriving.
+
+        Accounts are NOT auto-created here. The reference makes an operator set
+        them up deliberately and refuses until they have; quietly inventing one
+        would turn a real control into a formality.
+        """
+        from masters.models import Account
+
+        missing = []
+        if not Account.for_customer(self.customer):
+            missing.append(
+                f'a ledger account for customer "{self.customer}" '
+                '(create it under Masters > Accounts and set its Customer)')
+
+        # The modes actually tendered against this sale, rather than a field on
+        # the document -- a sale can be settled by several.
+        modes = {p.pay_mode for p in self.payments() if p.pay_mode_id}
+        for mode in sorted(modes, key=str):
+            if not Account.for_mode_of_payment(mode):
+                missing.append(
+                    f'a paid-to account for mode of payment "{mode}" '
+                    '(create it under Masters > Accounts and set its Mode of Payment)')
+
+        if missing:
+            raise ValueError(
+                'Cannot submit this sale until the Chart of Accounts can record '
+                'it. Missing: ' + '; '.join(missing) + '.')
+
     def submit(self, user):
         # Phase-11 stock-safety guard: the same physical vehicle must never be
         # claimed by two different submitted Sales. A Sale can only be submitted
@@ -485,6 +524,7 @@ class UsedVehicleSale(DocStatusMixin, PaymentCollectionMixin, models.Model):
         # the vehicle (distinct from fully Sold, which only happens at Delivery
         # submit -- see on_used_vehicle_delivered below), matching the existing
         # convention of a stock guard raised as ValueError (vas.AMCPackage.submit()).
+        self.check_ledger_accounts_exist()
         with transaction.atomic():
             reg = UsedVehicleRegisterNo.objects.select_for_update().get(pk=self.vehicle_number_id)
             if reg.stock_status != UsedVehicleRegisterNo.StockStatus.AVAILABLE:

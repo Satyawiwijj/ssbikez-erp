@@ -122,6 +122,14 @@ class SaleOwnershipTests(TestCase):
         sub_group = UsedVehicleSubGroup.objects.create(name='150cc')
         used_model = UsedVehicleModel.objects.create(code='UVM-2', manufacturer=manufacturer, used_vehicle_name='Yamaha FZ (Used)', sub_group=sub_group)
         register_no = UsedVehicleRegisterNo.objects.create(registration_no='UV-SALE-001', used_vehicle=used_model)
+        # A sale cannot be submitted until the Chart of Accounts can record it
+        # (Used Vehicle Sale.before_submit -- "Please Create Customer Account").
+        # Precondition added rather than the gate weakened, the same way the
+        # job-card stage-order tests were fixed when that check became real.
+        from masters.models import Account
+        Account.objects.create(
+            name='Debtors - UV Sale Customer',
+            account_type=Account.AccountType.ASSET, customer=customer)
         self.sale = UsedVehicleSale.objects.create(
             customer=customer, sales_executive=self.owner, vehicle_number=register_no,
             delivery_date='2026-08-05', sale_amount=Decimal('60000'),

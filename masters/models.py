@@ -197,7 +197,63 @@ class Account(models.Model):
     name         = models.CharField(max_length=200, unique=True)
     account_type = models.CharField(max_length=20, choices=AccountType.choices, blank=True)
     is_active    = models.BooleanField(default=True)
+
+    # --- party and payment-mode linkage ---------------------------------
+    # The reference refuses to submit a Used Vehicle Sale with "Please Create
+    # Customer Account in Account Doctype" / "Please Create Paid To Account
+    # Against Given Mode Of Payment". Both checks need an account to be
+    # identifiable as belonging to a party or to a tendered payment mode, which
+    # a name alone cannot express: two customers called R. Kumar would collide,
+    # and "Cash" as a name says nothing about which mode tenders into it.
+    #
+    # Nullable throughout: the great majority of accounts are ordinary ledger
+    # heads (Sales Revenue, Accounts Receivable) belonging to no party at all,
+    # and every one of the 54 existing call sites keeps working untouched.
+    customer     = models.ForeignKey(
+        'customers.Customer', on_delete=models.PROTECT, null=True, blank=True,
+        related_name='ledger_accounts',
+        help_text='Set when this account is a specific customer\'s ledger head.')
+    supplier     = models.ForeignKey(
+        'masters.Supplier', on_delete=models.PROTECT, null=True, blank=True,
+        related_name='ledger_accounts',
+        help_text='Set when this account is a specific supplier\'s ledger head.')
+    mode_of_payment = models.ForeignKey(
+        'masters.ModeOfPayment', on_delete=models.PROTECT, null=True, blank=True,
+        related_name='accounts',
+        help_text='The account money tendered by this mode is paid into.')
+
     created_at   = models.DateTimeField(auto_now_add=True)
+
+    def clean(self):
+        # An account is a ledger head for at most one thing. Belonging to a
+        # customer AND a supplier would make "what does this party owe"
+        # unanswerable, which is the entire purpose of a party account.
+        from django.core.exceptions import ValidationError
+        if self.customer_id and self.supplier_id:
+            raise ValidationError(
+                'An account belongs to a customer or a supplier, not both.')
+
+    @classmethod
+    def for_customer(cls, customer):
+        """The ledger head for this customer, or None. Not auto-created: the
+        reference makes an operator create it deliberately and refuses the
+        submit until they have, so inventing one here would defeat the check."""
+        if customer is None:
+            return None
+        return cls.objects.filter(customer=customer, is_active=True).first()
+
+    @classmethod
+    def for_supplier(cls, supplier):
+        if supplier is None:
+            return None
+        return cls.objects.filter(supplier=supplier, is_active=True).first()
+
+    @classmethod
+    def for_mode_of_payment(cls, mode):
+        """The account a given payment mode tenders into."""
+        if mode is None:
+            return None
+        return cls.objects.filter(mode_of_payment=mode, is_active=True).first()
 
     def __str__(self):
         return self.name
