@@ -767,10 +767,33 @@ missing capability disappear into a column of green. What is actually absent is 
 that an RTO agent, insurer or registration office was paid against a specific document. Phase 2c
 gave these documents their *revenue* posting on submit; their *collection* side is still unbuilt.
 
-**Accepted for now, deliberately scoped.** Building it means a payment model that can point at any of
-these documents (a generic relation, or per-document FKs), a derived `pending_amount`, and the
-submitted-plus-no-draft sequence gate. That is a feature, not a parity fix, and it should be sized as
-one. The eight behaviour rows stay `DEVIATION` pointing here, so closing the feature closes them too.
+**Built 2026-08-12 — partially. Three of the eight documents now have the flow; five do not, each
+for a stated reason.**
+
+The mechanism is what this entry predicted, minus the generic relation: `billing.Payment.invoice`
+became nullable and the model gained `reference_doctype` / `reference_docname`, the same
+`(doctype, docname)` idiom `JournalEntry` already uses. That was chosen over Django's ContentType
+framework and over eight nullable foreign keys, neither of which this codebase uses anywhere.
+`accounts.PaymentCollectionMixin` derives `pending_amount` from **completed** payments — a pending
+one has not been banked, so counting it would understate what is owed — and clamps at zero rather
+than showing a negative balance. `billing.payment_collection_views.collect_payment` enforces both
+halves of the reference sequence, `docStateCheck` then `draftPayCheck`. GL posting reuses the
+existing idempotent path. Migration `billing.0040`.
+
+| Document | State | Why |
+|---|---|---|
+| RegPay Creation | **Built** | |
+| Number Receipt Entry Creation | **Built** | |
+| Exchange Dealer Payment | **Built** | |
+| Vehicle Delivery | **Built** (screen wired) | |
+| RTO Expenses Creation | Not built | Money flows **out**. The collection flow would post an outgoing payment as an incoming one — worse than not posting it. Needs the running party balance in the accounts-payable entry below |
+| Inspay Creation | Not built | Carries the mixin and works at model level, but has **no views and no URLs anywhere** — no detail page to collect against. Wiring it would mean inventing a screen for a document nobody can reach |
+| Used Vehicle Delivery | Not built | No `pending_amount` field for the balance to derive into |
+| Used Vehicle Invoice | Not built | No `pending_amount`; carries its own `final_amount` / `invoice_paid_amount` / `balance_amount` mechanism instead |
+
+Four of the eight behaviour rows are now `FIXED`; the rest stay `DEVIATION` carrying the specific
+reason above rather than a shared one. Adding a `pending_amount` to the two Used Vehicle documents
+is additive work that would close two more; the remaining two need decisions, not code.
 
 ---
 
