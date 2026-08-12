@@ -123,12 +123,28 @@ it protects against.
 
 | Gate | Protects against | Current |
 |---|---|---|
-| `accounts/test_page_smoke.py` | A page that fails to load | 1,083 pages, 0 broken |
+| `accounts/test_page_smoke.py` | A page that fails to load | 1,085 pages, 0 broken |
 | `accounts/test_form_submit_smoke.py` | A form that crashes when actually submitted | 387 forms, 0 crashes |
-| `accounts/test_post_smoke.py` | A write path that crashes on an empty body | 1,084 paths |
-| `accounts/test_template_vars.py` | A view computing a value it never passes to the template | 511 pages, 0 findings |
+| `accounts/test_post_smoke.py` | A write path that crashes on an empty body | 1,086 paths |
+| `accounts/test_template_vars.py` | A view computing a value it never passes to the template | 513 pages, 0 findings |
 | `accounts/test_search_audit.py` | A search box the view never reads | 17 filtering, 0 ignoring |
+| `e2e/` (Playwright) | A flow that breaks in a real browser | 25 tests |
 | CI: `pyflakes` | An undefined name on a path no test exercises | 0 |
+
+**`python manage.py test` runs all of these, including the browser suite.** Django's test
+discovery walks the whole source tree rather than only `INSTALLED_APPS`, so `e2e/` is collected
+without being named — 753 tests, of which 25 are `e2e.*`. Confirm it for yourself with
+`DiscoverRunner.build_suite([])` rather than trusting this paragraph.
+
+That has one consequence worth knowing before you touch CI or a container image: the browser
+tests are **not optional**. Running the suite without `requirements-e2e.txt` and a Chromium
+binary installed does not skip them — it fails at collection time on `import playwright`. Install
+both:
+
+```bash
+pip install -r requirements.txt -r requirements-e2e.txt
+python -m playwright install --with-deps chromium
+```
 
 **Two things to know about the form-submission gate**, because it is the most valuable and the
 easiest to weaken:
