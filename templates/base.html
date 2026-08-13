@@ -795,6 +795,17 @@ setInterval(loadNotificationCount, 60000);
   <a href="{% url 'masters:vehicle_fitting_spares_list' %}" class="sidebar-link" data-href="/masters/vehicle-fitting-spares/"><i class="nav-icon fas fa-cogs"></i> Vehicle Fitting Spares</a>
   {% endif %}
 
+  {% can_see_module 'finance' 'Accounts' 'Managing Director' as show_fuel %}
+  {% if show_fuel %}
+  <div class="sidebar-section">Fuel</div>
+  <a href="{% url 'accounts:fuel_slip_list' %}" class="sidebar-link" data-href="/accounts/fuel-slips/"><i class="nav-icon fas fa-receipt"></i> Fuel Slips</a>
+  <a href="{% url 'accounts:fuel_voucher_list' %}" class="sidebar-link" data-href="/accounts/fuel-vouchers/"><i class="nav-icon fas fa-ticket-alt"></i> Fuel Vouchers</a>
+  <a href="{% url 'accounts:fuel_supplier_payment_list' %}" class="sidebar-link" data-href="/accounts/fuel-supplier-payments/"><i class="nav-icon fas fa-hand-holding-usd"></i> Fuel Supplier Payments</a>
+  <a href="{% url 'accounts:fuel_expense_list' %}" class="sidebar-link" data-href="/accounts/fuel-expenses/"><i class="nav-icon fas fa-gas-pump"></i> Fuel Expenses</a>
+  <a href="{% url 'masters:fuel_purpose_list' %}" class="sidebar-link" data-href="/masters/fuel-purposes/"><i class="nav-icon fas fa-list"></i> Fuel Purposes</a>
+  <a href="{% url 'masters:bunk_list' %}" class="sidebar-link" data-href="/masters/fuel-bunks/"><i class="nav-icon fas fa-charging-station"></i> Fuel Bunks</a>
+  {% endif %}
+
   {% can_see_module 'reports' 'Accounts' 'Managing Director' as show_reports %}
   {% if show_reports %}
   <div class="sidebar-section">Reports</div>

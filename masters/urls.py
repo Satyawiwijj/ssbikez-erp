@@ -60,4 +60,12 @@ urlpatterns = [
     path('vehicle-fitting-spares/create/', views.vehicle_fitting_spares_create, name='vehicle_fitting_spares_create'),
     path('vehicle-fitting-spares/<int:pk>/', views.vehicle_fitting_spares_detail, name='vehicle_fitting_spares_detail'),
     path('vehicle-fitting-spares/<int:pk>/edit/', views.vehicle_fitting_spares_update, name='vehicle_fitting_spares_update'),
+
+    # Fuel masters (feed accounts.FuelSlip)
+    path('fuel-purposes/', views.fuel_purpose_list, name='fuel_purpose_list'),
+    path('fuel-purposes/create/', views.fuel_purpose_create, name='fuel_purpose_create'),
+    path('fuel-purposes/<int:pk>/edit/', views.fuel_purpose_update, name='fuel_purpose_update'),
+    path('fuel-bunks/', views.bunk_list, name='bunk_list'),
+    path('fuel-bunks/create/', views.bunk_create, name='bunk_create'),
+    path('fuel-bunks/<int:pk>/edit/', views.bunk_update, name='bunk_update'),
 ]

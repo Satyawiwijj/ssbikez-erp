@@ -1,0 +1,95 @@
+module,doctype,verdict,evidence
+Sales Transaction Processing,Sales Form,SCREEN,sales:enquiry_list/create/detail/update; templates/sales/enquiry_*.html
+Sales Transaction Processing,Add New Customer,SCREEN,customers:customer_create/list/update; templates/customers/
+Sales Transaction Processing,New Vehicle Sales Order,SCREEN,sales:order_list/create/detail/submit/cancel/amend (sales/urls.py:29-35)
+Sales Transaction Processing,Sales Finance,MODEL,"billing.SalesFinanceEntry exists; 0 URLs, 0 templates, 0 view refs"
+Sales Transaction Processing,Exchange Vehicle Details,SCREEN,"sales:exchange_list, sales:exchange_vehicle_dealer_*"
+Sales Transaction Processing,Vehicle Allotment,SCREEN,sales:allotment_create; templates/sales/allotment_form.html
+Sales Transaction Processing,Vehicle Fittings,SCREEN,sales:fitting_create/delete; sales.AdditionalVehicleFitting
+Sales Transaction Processing,New Vehicle Delivery Note,SCREEN,sales:delivery_list/create/submit/cancel/amend
+Sales Transaction Processing,Sales Finance Entry,MODEL,"billing.SalesFinanceEntry(+Item); 0 URLs, 0 templates"
+Sales Transaction Processing,Exchange RC Customer Hand Over,SCREEN,"rto:rc_hand_over_*, sales:dealer_rc_handover_*"
+Sales Transaction Processing,New Vehicle Sales Invoice,SCREEN,"billing:invoice_* (37 URLs incl. pdf, md_approve)"
+Sales Transaction Processing,Inspay Creation,MODEL,"service.InspayCreation(+Item); 0 URLs, 0 templates -- open deviation"
+Sales Transaction Processing,Form 20 Creation,SCREEN,"rto:form20_creation_*, rto:form20_print"
+Sales Transaction Processing,Regpay Creation,SCREEN,rto:regpay_creation_create/detail/submit/cancel
+Sales Transaction Processing,RTO Income Creation,SCREEN,rto:rto_income_create; templates/rto/rto_income_form.html
+Sales Transaction Processing,Registration No Creation,SCREEN,"rto:registration_*, rto:registration_no_creation_*"
+Sales Transaction Processing,RSA,SCREEN,vas:rsa_* (15 URLs)
+Sales Transaction Processing,AMC,SCREEN,vas:amc_* (9 URLs)
+Sales Transaction Processing,Protection Plus,SCREEN,vas:pp_create/list/detail/submit/cancel/amend
+Sales Transaction Processing,Number Order Entry Creation,SCREEN,rto:number_order_entry_create/detail/submit/cancel
+Sales Transaction Processing,Number Receipt Entry Creation,SCREEN,rto:number_receipt_entry_create/detail/submit/cancel
+Sales Transaction Processing,Number Plate Issue,SCREEN,rto:number_plate_issue_* (single-party; reference is multi-party)
+Sales Transaction Processing,RC Book Creation,SCREEN,rto:rc_book_creation_*
+Sales Transaction Processing,RC Book Issue,SCREEN,"rto:rc_book_issue_*, used_vehicles:rc_book_issue_*"
+Sales Transaction Processing,RTO Expenses Creation,SCREEN,rto:rto_payment_create/detail/submit/cancel
+Sales Transaction Processing,Payment Reconciliation,SCREEN,billing:payment_reconciliation
+Fuel Expense Management,Fuel Purpose List,MODEL,masters.FuelFillPurpose; admin.py only
+Fuel Expense Management,Fuel Slip Lists,MODEL,accounts.FuelSlip (DocStatusMixin); admin.py only
+Fuel Expense Management,Fuel Voucher Lists,MODEL,accounts.FuelVoucherMaster (DocStatusMixin); admin.py only
+Fuel Expense Management,Fuel Supplier Payment,MODEL,accounts.FuelSupplierPayment (DocStatusMixin); admin.py only
+Inventory Management,Item,SCREEN,spares:item_list/create/detail/update/delete
+Inventory Management,Item Group,SCREEN,masters:category_list/create/update
+Inventory Management,Brand,ABSENT,"no model, no URL, no template"
+Inventory Management,Warehouse,SCREEN,masters:warehouse_list/create/update
+Inventory Management,Stock Entry,SCREEN,"customers:vehicle_stock_*, spares:stock_count_*, spares:stock_transfer_*"
+Inventory Management,Serial No,ABSENT,"no model, no URL, no template"
+Inventory Management,Batch,ABSENT,"no model, no URL, no template"
+Inventory Management,Stock Ledger,MODEL,spares.StockLedger read only by accounts/context_processors.py:38; no screen
+Inventory Management,Stock Balance,SCREEN,spares:stock_report; templates/spares/stock_report.html
+Inventory Management,Bin,SCREEN,masters:bin_list/create/update
+Inventory Management,Price List,SCREEN,"masters:customer_price_*, masters:dealer_price_list_*"
+Inventory Management,Item Price,SCREEN,"masters:customer_price_*, spares:mrp_revision_*"
+Inventory Management,UOM,ABSENT,"no model, no URL, no template"
+Spares Procurement,Spares Category,SCREEN,masters:category_*; templates/spares/category_*.html
+Spares Procurement,Spares Bulk Insert,SCREEN,spares:bulk_insert; templates/spares/bulk_insert.html
+Spares Procurement,Add New Spares,SCREEN,spares:item_create
+Spares Procurement,Request Supplier Quote,SCREEN,spares:request_supplier_quote_* (5 URLs)
+Spares Procurement,Supplier Quote,SCREEN,"spares:quote_list; spares.SupplierQuote(+Item,+Tax)"
+Spares Procurement,Counter Sale,SCREEN,spares:counter_sale_* (5 URLs)
+Spares Procurement,Counter Sale Return,SCREEN,spares:counter_return_* (4 URLs)
+Spares Procurement,Spares Purchase Order,SCREEN,"spares:order_list; spares.PurchaseOrder(+Item,+Tax)"
+Spares Procurement,Spares Purchase Invoice,SCREEN,spares:invoice_list/create/detail/submit/cancel/amend (spares/urls.py:32-38)
+Spares Procurement,Spares MRP Prices,SCREEN,spares:mrp_revision_* (5 URLs)
+Spares Procurement,Rack List,SCREEN,masters:rack_list/create/update
+Spares Procurement,Bin List,SCREEN,masters:bin_list/create/update
+Spares Procurement,Service Spares Issue Return,SCREEN,spares:service_spares_issue_return_* (5 URLs)
+Sales & Returns,Sales Invoice Return,ABSENT,no credit-note/return model or screen; counter_return is a different doctype
+Reporting,Vehicle Stock Room,ABSENT,no such report
+Reporting,Vehicle Stock Report,SCREEN,"customers:vehicle_stock_list, customers:stock_aging"
+Reporting,Customer Price List Report,SCREEN,"masters:customer_price_list (master screen, not a report view)"
+Reporting,Dealer Price List Report,SCREEN,masters:dealer_price_list_list
+Reporting,ATOZ - Sales,ABSENT,no such report
+Reporting,Protection Plus Purchase Report,ABSENT,vas:pp_list exists; no purchase report
+Reporting,AMC Purchase Report,ABSENT,vas:amc_list exists; no purchase report
+Reporting,Spares Stock Report,SCREEN,spares:stock_report
+Reporting,Reports,SCREEN,accounts:sales_report/service_report/spares_report/gst_report
+Reporting,Number Plate Issue Report,ABSENT,rto:plate_list exists; no report view
+Reporting,RTO Income Creation Report,ABSENT,rto:rto_income_create exists; no report view
+Reporting,Dealer Stock Report,ABSENT,no such report
+Service Lead Generation & Management,Service Enquiry Bulk Import,SCREEN,service:enquiry_bulk_import; templates/service/bulk_import.html
+Service Lead Generation & Management,Service Enquiry,SCREEN,service:enquiry_list/detail; service.ServiceEnquiry
+Service Lead Generation & Management,Service Appointment Booking,SCREEN,service:appointment_list; sales:appointment_* (13 URLs)
+Service Lead Generation & Management,Service Feed Back,SCREEN,service:service_feedback_create/detail; service.ServiceFeedback
+Master Settings,Customer,SCREEN,customers:customer_* (14 URLs)
+Master Settings,Item,SCREEN,spares:item_*
+Master Settings,Supplier,SCREEN,masters:supplier_*; billing:supplier_payment_*
+Master Settings,Item Group,SCREEN,masters:category_*
+Master Settings,Brand,ABSENT,"no model, no URL, no template"
+Master Settings,Warehouse,SCREEN,masters:warehouse_*
+Master Settings,Price List,SCREEN,"masters:customer_price_*, masters:dealer_price_list_*"
+Master Settings,UOM,ABSENT,"no model, no URL, no template"
+Master Settings,Company,SCREEN,accounts:company_settings; accounts.CompanySettings
+Master Settings,Branch,SCREEN,accounts:branch_list/create/update
+Master Settings,Employee,SCREEN,accounts:user_list/create/update (User doubles as employee)
+Master Settings,Tax Template,MODEL,GST rates on accounts.CompanySettings; no reusable tax-template doctype
+Floor Supervisor Module,Warranty Claim,SCREEN,service:warranty_claim_* (5 URLs)
+Floor Supervisor Module,Insurance Estimation Master,SCREEN,service:insurance_estimation_* (4 URLs)
+Floor Supervisor Module,Insurance Claim,SCREEN,service:insurance_claim_* (4 URLs)
+Floor Supervisor Module,Service Invoice Discount Percentage,SCREEN,service:discount_master_list/create/update
+Floor Supervisor Module,Spares Purchase Estimation Master,SCREEN,spares:estimation_list/create/detail/cancel
+Floor Supervisor Module,Vehicle Service Master,SCREEN,service:vehicle_service_master_* (4 URLs)
+Floor Supervisor Module,Revisit List,SCREEN,service:revisit_create; service.JobCardRevisit
+Floor Supervisor Module,Service Enquiry Datas Create,SCREEN,service:enquiry_list/create
+Floor Supervisor Module,New Vehicle Labour Work,SCREEN,"service:labor_charge_*, service:labor_alteration_*"

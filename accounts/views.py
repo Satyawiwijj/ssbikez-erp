@@ -1182,3 +1182,6 @@ def gst_report(request):
         'company': _CS.get_instance(),
     }
     return render(request, 'accounts/gst_report.html', context)
+
+
+from accounts.fuel_views import *  # noqa: E402,F401,F403

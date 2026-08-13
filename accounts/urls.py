@@ -86,4 +86,25 @@ urlpatterns = [
 
     # FEATURE 6 — GST Report
     path('gst-report/',          views.gst_report,         name='gst_report'),
+
+    # Fuel Slip -> Fuel Voucher Master -> Fuel Supplier Payment
+    path('fuel-slips/', views.fuel_slip_list, name='fuel_slip_list'),
+    path('fuel-slips/create/', views.fuel_slip_create, name='fuel_slip_create'),
+    path('fuel-slips/<int:pk>/', views.fuel_slip_detail, name='fuel_slip_detail'),
+    path('fuel-slips/<int:pk>/edit/', views.fuel_slip_update, name='fuel_slip_update'),
+    path('fuel-slips/<int:pk>/submit/', views.fuel_slip_submit, name='fuel_slip_submit'),
+    path('fuel-slips/<int:pk>/cancel/', views.fuel_slip_cancel, name='fuel_slip_cancel'),
+
+    path('fuel-vouchers/', views.fuel_voucher_list, name='fuel_voucher_list'),
+    path('fuel-vouchers/create/', views.fuel_voucher_create, name='fuel_voucher_create'),
+    path('fuel-vouchers/<int:pk>/', views.fuel_voucher_detail, name='fuel_voucher_detail'),
+    path('fuel-vouchers/<int:pk>/edit/', views.fuel_voucher_update, name='fuel_voucher_update'),
+    path('fuel-vouchers/<int:pk>/submit/', views.fuel_voucher_submit, name='fuel_voucher_submit'),
+    path('fuel-vouchers/<int:pk>/cancel/', views.fuel_voucher_cancel, name='fuel_voucher_cancel'),
+
+    path('fuel-supplier-payments/', views.fuel_supplier_payment_list, name='fuel_supplier_payment_list'),
+    path('fuel-supplier-payments/create/', views.fuel_supplier_payment_create, name='fuel_supplier_payment_create'),
+    path('fuel-supplier-payments/<int:pk>/', views.fuel_supplier_payment_detail, name='fuel_supplier_payment_detail'),
+    path('fuel-supplier-payments/<int:pk>/submit/', views.fuel_supplier_payment_submit, name='fuel_supplier_payment_submit'),
+    path('fuel-supplier-payments/<int:pk>/cancel/', views.fuel_supplier_payment_cancel, name='fuel_supplier_payment_cancel'),
 ]

@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Fuel Supplier Payments — SSBikez ERP{% endblock %}
+{% block page_title %}Fuel Supplier Payments{% endblock %}
+{% block topbar_actions %}
+<a href="{% url 'accounts:fuel_supplier_payment_create' %}" class="btn btn-sm btn-primary"><i class="fas fa-plus me-1"></i>New</a>
+{% endblock %}
+{% block content %}
+<nav class="breadcrumb-bar">
+    <a href="{% url 'accounts:dashboard' %}">Home</a><span class="bc-sep">/</span>
+    <span class="bc-current">Fuel Supplier Payments</span>
+</nav>
+<div class="card">
+    <div class="table-wrapper">
+        <table class="table">
+            <thead><tr><th>#</th><th>Date</th><th>Supplier</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+            {% for payment in payments %}
+                <tr>
+                    <td>FSP-{{ payment.pk }}</td><td>{{ payment.payment_date|default_if_none:"—" }}</td><td>{{ payment.supplier }}</td><td>{{ payment.total_amount }}</td>
+                    <td><span class="badge bg-secondary">{{ payment.get_docstatus_display }}</span></td>
+                    <td><a href="{% url 'accounts:fuel_supplier_payment_detail' payment.pk %}" class="btn btn-sm btn-outline-primary">View</a></td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-4">Nothing here yet.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

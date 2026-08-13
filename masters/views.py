@@ -7,12 +7,14 @@ from accounts.permissions import require_module_action
 from .models import (
     SparesCategory, Supplier, Warehouse, Rack, Bin, OrderFormSettings, OrderFormSeries,
     ModelAndPrice, CustomerPrice, DealerPriceList, VehicleFittingSpares,
+    BunkName, FuelFillPurpose,
 )
 from .forms import (
     SparesCategoryForm, SupplierForm, WarehouseForm, RackForm, BinForm, OrderFormSettingsForm,
     ModelAndPriceForm, CustomerPriceForm, CustomerPriceItemFormSet,
     DealerPriceListForm, DealerPriceItemFormSet,
     VehicleFittingSparesForm, VehicleFittingSpareItemFormSet,
+    BunkNameForm, FuelFillPurposeForm,
 )
 
 
@@ -461,3 +463,72 @@ def vehicle_fitting_spares_update(request, pk):
         messages.success(request, f'Fitting Spares for {obj.vehicle} updated.')
         return redirect('masters:vehicle_fitting_spares_detail', pk=pk)
     return render(request, 'masters/vehicle_fitting_spares_form.html', {'form': form, 'formset': formset, 'title': 'Edit Vehicle Fitting Spares', 'object': obj})
+
+
+# ── Fuel masters ─────────────────────────────────────────────────────────────
+#
+# Both feed accounts.FuelSlip. Neither had a screen, so the Fuel chain could
+# not be started without Django admin. See accounts/test_fuel_screens.py.
+
+@login_required
+@require_module_action('masters', 'view')
+def fuel_purpose_list(request):
+    purposes = FuelFillPurpose.objects.all()
+    return render(request, 'masters/fuel_purpose_list.html', {'purposes': purposes})
+
+
+@login_required
+@require_module_action('masters', 'create')
+def fuel_purpose_create(request):
+    form = FuelFillPurposeForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, 'Fuel purpose created.')
+        return redirect('masters:fuel_purpose_list')
+    return render(request, 'masters/fuel_purpose_form.html',
+                  {'form': form, 'title': 'New Fuel Purpose'})
+
+
+@login_required
+@require_module_action('masters', 'edit')
+def fuel_purpose_update(request, pk):
+    obj = get_object_or_404(FuelFillPurpose, pk=pk)
+    form = FuelFillPurposeForm(request.POST or None, instance=obj)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, 'Fuel purpose updated.')
+        return redirect('masters:fuel_purpose_list')
+    return render(request, 'masters/fuel_purpose_form.html',
+                  {'form': form, 'title': 'Edit Fuel Purpose', 'object': obj})
+
+
+@login_required
+@require_module_action('masters', 'view')
+def bunk_list(request):
+    bunks = BunkName.objects.all()
+    return render(request, 'masters/bunk_list.html', {'bunks': bunks})
+
+
+@login_required
+@require_module_action('masters', 'create')
+def bunk_create(request):
+    form = BunkNameForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, 'Fuel bunk created.')
+        return redirect('masters:bunk_list')
+    return render(request, 'masters/bunk_form.html',
+                  {'form': form, 'title': 'New Fuel Bunk'})
+
+
+@login_required
+@require_module_action('masters', 'edit')
+def bunk_update(request, pk):
+    obj = get_object_or_404(BunkName, pk=pk)
+    form = BunkNameForm(request.POST or None, instance=obj)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, 'Fuel bunk updated.')
+        return redirect('masters:bunk_list')
+    return render(request, 'masters/bunk_form.html',
+                  {'form': form, 'title': 'Edit Fuel Bunk', 'object': obj})

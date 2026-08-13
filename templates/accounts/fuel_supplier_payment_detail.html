@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block title %}Fuel Supplier Payment — SSBikez ERP{% endblock %}
+{% block page_title %}Fuel Supplier Payment{% endblock %}
+{% block topbar_actions %}
+{% if payment.is_draft %}
+<form method="post" action="{% url 'accounts:fuel_supplier_payment_submit' payment.pk %}" class="d-inline">{% csrf_token %}
+    <button class="btn btn-sm btn-success"><i class="fas fa-check me-1"></i>Submit</button>
+</form>
+{% endif %}
+{% if payment.is_submitted %}
+<form method="post" action="{% url 'accounts:fuel_supplier_payment_cancel' payment.pk %}" class="d-inline">{% csrf_token %}
+    <button class="btn btn-sm btn-outline-danger"><i class="fas fa-ban me-1"></i>Cancel</button>
+</form>
+{% endif %}
+<a href="{% url 'accounts:fuel_supplier_payment_list' %}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i>Back</a>
+{% endblock %}
+{% block content %}
+<nav class="breadcrumb-bar">
+    <a href="{% url 'accounts:dashboard' %}">Home</a><span class="bc-sep">/</span>
+    <a href="{% url 'accounts:fuel_supplier_payment_list' %}">Fuel Supplier Payments</a><span class="bc-sep">/</span>
+    <span class="bc-current">{{ payment }}</span>
+</nav>
+<div class="card">
+    <div class="card-header">
+        <span class="card-title">{{ payment }}</span>
+        <span class="badge bg-secondary">{{ payment.get_docstatus_display }}</span>
+    </div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Date</dt><dd class="col-sm-9">{{ payment.payment_date|default_if_none:"—" }}</dd>
+            <dt class="col-sm-3">Supplier</dt><dd class="col-sm-9">{{ payment.supplier|default_if_none:"—" }}</dd>
+            <dt class="col-sm-3">Payment Type</dt><dd class="col-sm-9">{{ payment.get_payment_type_display|default_if_none:"—" }}</dd>
+            <dt class="col-sm-3">Pay Mode</dt><dd class="col-sm-9">{{ payment.pay_mode|default_if_none:"—" }}</dd>
+            <dt class="col-sm-3">From Account</dt><dd class="col-sm-9">{{ payment.from_account|default_if_none:"—" }}</dd>
+            <dt class="col-sm-3">To Account</dt><dd class="col-sm-9">{{ payment.to_account|default_if_none:"—" }}</dd>
+            <dt class="col-sm-3">Bank</dt><dd class="col-sm-9">{{ payment.bank_name|default_if_none:"—" }}</dd>
+            <dt class="col-sm-3">Bank Ref No</dt><dd class="col-sm-9">{{ payment.bank_ref_no|default_if_none:"—" }}</dd>
+            <dt class="col-sm-3">Bank Ref Date</dt><dd class="col-sm-9">{{ payment.bank_ref_date|default_if_none:"—" }}</dd>
+            <dt class="col-sm-3">Total Amount</dt><dd class="col-sm-9">{{ payment.total_amount|default_if_none:"—" }}</dd>
+        </dl>
+    </div>
+</div>
+
+<div class="card" style="margin-top:20px;">
+    <div class="card-header"><span class="card-title">Voucher Details</span></div>
+    <div class="table-wrapper">
+        <table class="table">
+            <thead><tr><th>Voucher</th><th>Purpose</th><th>Bunk</th><th>Fuel Type</th><th>Litre</th></tr></thead>
+            <tbody>
+            {% for d in payment.voucher_details.all %}
+                <tr><td>{{ d.voucher }}</td><td>{{ d.purpose }}</td><td>{{ d.bunk_name }}</td><td>{{ d.fuel_type }}</td><td>{{ d.litre }}</td></tr>
+            {% empty %}
+                <tr><td colspan="5" class="text-center text-muted py-3">No voucher details.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<div class="card" style="margin-top:20px;">
+    <div class="card-header"><span class="card-title">Voucher Items</span></div>
+    <div class="table-wrapper">
+        <table class="table">
+            <thead><tr><th>Date</th><th>Voucher</th><th>Amount</th></tr></thead>
+            <tbody>
+            {% for i in payment.voucher_items.all %}
+                <tr><td>{{ i.item_date|default_if_none:"—" }}</td><td>{{ i.voucher }}</td><td>{{ i.amount }}</td></tr>
+            {% empty %}
+                <tr><td colspan="3" class="text-center text-muted py-3">No voucher items.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}

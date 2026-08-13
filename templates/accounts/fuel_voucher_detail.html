@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Fuel Voucher — SSBikez ERP{% endblock %}
+{% block page_title %}Fuel Voucher{% endblock %}
+{% block topbar_actions %}
+{% if voucher.is_draft %}
+<form method="post" action="{% url 'accounts:fuel_voucher_submit' voucher.pk %}" class="d-inline">{% csrf_token %}
+    <button class="btn btn-sm btn-success"><i class="fas fa-check me-1"></i>Submit</button>
+</form>
+{% endif %}
+{% if voucher.is_submitted %}
+<form method="post" action="{% url 'accounts:fuel_voucher_cancel' voucher.pk %}" class="d-inline">{% csrf_token %}
+    <button class="btn btn-sm btn-outline-danger"><i class="fas fa-ban me-1"></i>Cancel</button>
+</form>
+{% endif %}
+<a href="{% url 'accounts:fuel_voucher_list' %}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i>Back</a>
+{% endblock %}
+{% block content %}
+<nav class="breadcrumb-bar">
+    <a href="{% url 'accounts:dashboard' %}">Home</a><span class="bc-sep">/</span>
+    <a href="{% url 'accounts:fuel_voucher_list' %}">Fuel Vouchers</a><span class="bc-sep">/</span>
+    <span class="bc-current">{{ voucher }}</span>
+</nav>
+<div class="card">
+    <div class="card-header">
+        <span class="card-title">{{ voucher }}</span>
+        <span class="badge bg-secondary">{{ voucher.get_docstatus_display }}</span>
+    </div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">SS Voucher No</dt><dd class="col-sm-9">{{ voucher.ss_voucher_no|default_if_none:"—" }}</dd>
+            <dt class="col-sm-3">Bunk</dt><dd class="col-sm-9">{{ voucher.bunk_name|default_if_none:"—" }}</dd>
+            <dt class="col-sm-3">Credit Voucher</dt><dd class="col-sm-9">{{ voucher.credit_voucher|default_if_none:"—" }}</dd>
+            <dt class="col-sm-3">Purpose</dt><dd class="col-sm-9">{{ voucher.purpose|default_if_none:"—" }}</dd>
+            <dt class="col-sm-3">Litre</dt><dd class="col-sm-9">{{ voucher.litre|default_if_none:"—" }}</dd>
+            <dt class="col-sm-3">Bunk Receipt No</dt><dd class="col-sm-9">{{ voucher.bunk_receipt_number|default_if_none:"—" }}</dd>
+            <dt class="col-sm-3">Fuel Type</dt><dd class="col-sm-9">{{ voucher.fuel_type|default_if_none:"—" }}</dd>
+            <dt class="col-sm-3">Amount</dt><dd class="col-sm-9">{{ voucher.amount|default_if_none:"—" }}</dd>
+            <dt class="col-sm-3">Pending Amount</dt><dd class="col-sm-9">{{ voucher.pending_amount|default_if_none:"—" }}</dd>
+        </dl>
+    </div>
+</div>
+
+{% endblock %}

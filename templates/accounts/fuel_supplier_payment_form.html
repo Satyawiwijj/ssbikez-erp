@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} — SSBikez ERP{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block topbar_actions %}
+<button form="fsp-form" class="btn btn-sm btn-primary"><i class="fas fa-save me-1"></i>Save</button>
+<a href="{% url 'accounts:fuel_supplier_payment_list' %}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i>Back</a>
+{% endblock %}
+{% block content %}
+<nav class="breadcrumb-bar">
+    <a href="{% url 'accounts:dashboard' %}">Home</a><span class="bc-sep">/</span>
+    <a href="{% url 'accounts:fuel_supplier_payment_list' %}">Fuel Supplier Payments</a><span class="bc-sep">/</span>
+    <span class="bc-current">{{ title }}</span>
+</nav>
+<form method="post" id="fsp-form" novalidate>
+{% csrf_token %}
+{{ details.management_form }}
+{{ items.management_form }}
+{% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+<div class="card form-card">
+    <div class="card-header"><i class="fas fa-gas-pump me-2"></i>{{ title }}</div>
+    <div class="card-body">
+        <div class="row g-3">
+            {% for field in form %}
+            <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="text-danger">*</span>{% endif %}</label>
+                {{ field }}
+                {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors.0 }}</div>{% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="card" style="margin-top:20px;">
+    <div class="card-header">
+        <span class="card-title">Voucher Details</span>
+        <button type="button" class="btn btn-sm btn-primary add-row" data-prefix="details" data-body="details-body"><i class="fas fa-plus me-1"></i>Add Row</button>
+    </div>
+    <div class="table-wrapper">
+        <table class="table">
+            <thead><tr><th>Voucher</th><th>Purpose</th><th>Bunk</th><th>Fuel Type</th><th>Litre</th><th>Action</th></tr></thead>
+            <tbody id="details-body">
+                {% for f in details %}
+                <tr class="formset-row">
+                    <td>{{ f.voucher }}{{ f.id }}</td><td>{{ f.purpose }}</td><td>{{ f.bunk_name }}</td>
+                    <td>{{ f.fuel_type }}</td><td>{{ f.litre }}</td>
+                    <td>{% if f.instance.pk %}{{ f.DELETE }}{% endif %}<button type="button" class="btn btn-sm btn-outline-danger remove-row" aria-label="Remove row"><i class="fas fa-trash"></i></button></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card" style="margin-top:20px;">
+    <div class="card-header">
+        <span class="card-title">Voucher Items</span>
+        <button type="button" class="btn btn-sm btn-primary add-row" data-prefix="items" data-body="items-body"><i class="fas fa-plus me-1"></i>Add Row</button>
+    </div>
+    <div class="table-wrapper">
+        <table class="table">
+            <thead><tr><th>Date</th><th>Voucher</th><th>Amount</th><th>Action</th></tr></thead>
+            <tbody id="items-body">
+                {% for f in items %}
+                <tr class="formset-row">
+                    <td>{{ f.item_date }}{{ f.id }}</td><td>{{ f.voucher }}</td><td>{{ f.amount }}</td>
+                    <td>{% if f.instance.pk %}{{ f.DELETE }}{% endif %}<button type="button" class="btn btn-sm btn-outline-danger remove-row" aria-label="Remove row"><i class="fas fa-trash"></i></button></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+    function bindRemove(row) {
+        var btn = row.querySelector('.remove-row');
+        if (!btn) return;
+        btn.addEventListener('click', function() {
+            var del = row.querySelector('[id$="-DELETE"]');
+            if (del) { del.checked = true; row.style.display = 'none'; } else { row.remove(); }
+        });
+    }
+    document.querySelectorAll('.formset-row').forEach(bindRemove);
+    document.querySelectorAll('.add-row').forEach(function(addBtn) {
+        var prefix = addBtn.dataset.prefix;
+        var tbody = document.getElementById(addBtn.dataset.body);
+        var totalForms = document.querySelector('[name="' + prefix + '-TOTAL_FORMS"]');
+        var firstRow = tbody.querySelector('.formset-row');
+        if (!firstRow || !totalForms) return;
+        addBtn.addEventListener('click', function() {
+            var n = parseInt(totalForms.value, 10);
+            var row = firstRow.cloneNode(true);
+            row.innerHTML = row.innerHTML.replace(new RegExp(prefix + '-\\d+', 'g'), prefix + '-' + n);
+            row.querySelectorAll('input, select, textarea').forEach(function(el) {
+                if (el.type === 'checkbox') { el.checked = false; }
+                else if (el.type !== 'hidden') { el.value = ''; }
+                else if (el.name && el.name.indexOf('-id') !== -1) { el.value = ''; }
+            });
+            tbody.appendChild(row);
+            totalForms.value = n + 1;
+            bindRemove(row);
+        });
+    });
+})();
+</script>
+{% endblock %}

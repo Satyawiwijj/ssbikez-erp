@@ -4,7 +4,7 @@ from django.forms import inlineformset_factory
 from .models import (
     SparesCategory, Supplier, Warehouse, Rack, Bin, OrderFormSettings,
     ModelAndPrice, CustomerPrice, CustomerPriceItem, DealerPriceList, DealerPriceItem,
-    VehicleFittingSpares, VehicleFittingSpareItem,
+    VehicleFittingSpares, VehicleFittingSpareItem, BunkName, FuelFillPurpose,
 )
 
 
@@ -226,3 +226,28 @@ class VehicleFittingSpareItemForm(AccessibleFormMixin, forms.ModelForm):
 VehicleFittingSpareItemFormSet = inlineformset_factory(
     VehicleFittingSpares, VehicleFittingSpareItem, form=VehicleFittingSpareItemForm, extra=1, can_delete=True
 )
+
+
+# ---------------------------------------------------------------------------
+# Fuel masters
+#
+# FuelFillPurpose and BunkName are both required by accounts.FuelSlip, which
+# had no screen at all -- so neither master could be populated except through
+# Django admin. See accounts/test_fuel_screens.py.
+# ---------------------------------------------------------------------------
+
+class FuelFillPurposeForm(AccessibleFormMixin, forms.ModelForm):
+    class Meta:
+        model = FuelFillPurpose
+        fields = ['purpose_name', 'is_active']
+        widgets = {'purpose_name': forms.TextInput(attrs={'class': 'form-control'})}
+
+
+class BunkNameForm(AccessibleFormMixin, forms.ModelForm):
+    class Meta:
+        model = BunkName
+        fields = ['name', 'mobile_number', 'is_active']
+        widgets = {
+            'name': forms.TextInput(attrs={'class': 'form-control'}),
+            'mobile_number': forms.TextInput(attrs={'class': 'form-control'}),
+        }

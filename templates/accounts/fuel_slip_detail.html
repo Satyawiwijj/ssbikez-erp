@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Fuel Slip — SSBikez ERP{% endblock %}
+{% block page_title %}Fuel Slip{% endblock %}
+{% block topbar_actions %}
+{% if slip.is_draft %}
+<form method="post" action="{% url 'accounts:fuel_slip_submit' slip.pk %}" class="d-inline">{% csrf_token %}
+    <button class="btn btn-sm btn-success"><i class="fas fa-check me-1"></i>Submit</button>
+</form>
+{% endif %}
+{% if slip.is_submitted %}
+<form method="post" action="{% url 'accounts:fuel_slip_cancel' slip.pk %}" class="d-inline">{% csrf_token %}
+    <button class="btn btn-sm btn-outline-danger"><i class="fas fa-ban me-1"></i>Cancel</button>
+</form>
+{% endif %}
+<a href="{% url 'accounts:fuel_slip_list' %}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i>Back</a>
+{% endblock %}
+{% block content %}
+<nav class="breadcrumb-bar">
+    <a href="{% url 'accounts:dashboard' %}">Home</a><span class="bc-sep">/</span>
+    <a href="{% url 'accounts:fuel_slip_list' %}">Fuel Slips</a><span class="bc-sep">/</span>
+    <span class="bc-current">{{ slip }}</span>
+</nav>
+<div class="card">
+    <div class="card-header">
+        <span class="card-title">{{ slip }}</span>
+        <span class="badge bg-secondary">{{ slip.get_docstatus_display }}</span>
+    </div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Date</dt><dd class="col-sm-9">{{ slip.slip_date|default_if_none:"—" }}</dd>
+            <dt class="col-sm-3">Fuel Type</dt><dd class="col-sm-9">{{ slip.get_fuel_type_display|default_if_none:"—" }}</dd>
+            <dt class="col-sm-3">Purpose</dt><dd class="col-sm-9">{{ slip.purpose|default_if_none:"—" }}</dd>
+            <dt class="col-sm-3">Order Form</dt><dd class="col-sm-9">{{ slip.order_form|default_if_none:"—" }}</dd>
+            <dt class="col-sm-3">Chasis No</dt><dd class="col-sm-9">{{ slip.chasis_no|default_if_none:"—" }}</dd>
+            <dt class="col-sm-3">Type</dt><dd class="col-sm-9">{{ slip.get_slip_type_display|default_if_none:"—" }}</dd>
+            <dt class="col-sm-3">Fuel Unit</dt><dd class="col-sm-9">{{ slip.get_fuel_unit_display|default_if_none:"—" }}</dd>
+            <dt class="col-sm-3">Bunk</dt><dd class="col-sm-9">{{ slip.bunk_name|default_if_none:"—" }}</dd>
+            <dt class="col-sm-3">Litre</dt><dd class="col-sm-9">{{ slip.litre|default_if_none:"—" }}</dd>
+            <dt class="col-sm-3">Amount</dt><dd class="col-sm-9">{{ slip.amount|default_if_none:"—" }}</dd>
+        </dl>
+    </div>
+</div>
+
+{% endblock %}
