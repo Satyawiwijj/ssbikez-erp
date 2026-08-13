@@ -114,6 +114,36 @@ class SerialNoTests(TestCase):
         self.assertIn(self.item, offered)
         self.assertNotIn(plain, offered)
 
+    def test_the_tracking_flags_can_actually_be_set_from_the_item_screen(self):
+        """The flags gate which items this whole feature offers, and they were
+        added to the model and the form but never rendered on the item template
+        -- so nothing could be flagged, the Serial No and Batch screens offered
+        an empty list, and the feature was unusable while every test passed.
+
+        Caught by accounts/test_form_field_completeness.py. Pinned here as well
+        because the sweep proves the input exists, and this proves it works.
+        """
+        from spares.forms import SparesItemForm
+        self.assertIn('has_serial_no', SparesItemForm().fields)
+        r = self.client.get(reverse('spares:item_create'))
+        self.assertContains(r, 'name="has_serial_no"')
+        self.assertContains(r, 'name="has_batch_no"')
+
+        self.client.post(reverse('spares:item_create'), {
+            'item_name': 'Tracked Part', 'uom': 'Nos', 'has_serial_no': 'on',
+            'has_batch_no': 'on', 'opening_stock': '0', 'valuation_rate': '0',
+            'standard_selling_rate': '0', 'mrp': '0', 'max_discount': '0',
+            'sgst': '9', 'cgst': '9', 'reorder_level': '0', 'reorder_qty': '0',
+            'warranty_period_days': '0', 'helmet_rate': '0',
+        })
+        created = SparesItem.objects.filter(item_name='Tracked Part').first()
+        self.assertIsNotNone(created, 'the item form rejected a valid submission')
+        self.assertTrue(created.has_serial_no)
+        self.assertTrue(created.has_batch_no)
+        # The point of the flag: the Serial No screen must now offer this item.
+        from spares.forms import SerialNoForm
+        self.assertIn(created, list(SerialNoForm().fields['item'].queryset))
+
 
 class BatchTests(TestCase):
     def setUp(self):

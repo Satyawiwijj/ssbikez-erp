@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load form_tags %}
 
 {% block title %}{{ title }} — SSBikez ERP{% endblock %}
 {% block page_title %}{{ title }}{% endblock %}
@@ -26,6 +27,7 @@
 
 <form method="post" id="apt-form" novalidate>
     {% csrf_token %}
+{% form_body form %}
 
     {% if form.non_field_errors %}
     <div class="alert alert-danger mb-3">
@@ -129,5 +131,6 @@
         </div>
 
     </div>
+{% endform_body %}
 </form>
 {% endblock %}

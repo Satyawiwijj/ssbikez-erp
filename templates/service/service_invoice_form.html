@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load form_tags %}
 {% block title %}{% if invoice %}Edit Service Invoice{% else %}Create Service Invoice{% endif %} — SSBikez ERP{% endblock %}
 {% block page_title %}{% if invoice %}Edit Service Invoice{% else %}Create Service Invoice{% endif %}{% endblock %}
 
@@ -72,6 +73,7 @@
     </div>
 <form method="post" novalidate style="padding:20px;">
     {% csrf_token %}
+{% form_body form %}
     {% if not invoice and job_card %}
     <input type="hidden" name="job_card" value="{{ job_card.pk }}">
     {% endif %}
@@ -122,6 +124,7 @@
             </a>
         {% endif %}
     </div>
+{% endform_body %}
 </form>
 </div>
 

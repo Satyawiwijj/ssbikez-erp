@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load form_tags %}
 
 {% block title %}{{ title }} — SSBikez ERP{% endblock %}
 {% block page_title %}{{ title }}{% endblock %}
@@ -39,6 +40,7 @@
       novalidate>
 
     {% csrf_token %}
+{% form_body form %}
     {{ formset.management_form }}
     {{ deleted_formset.management_form }}
 
@@ -220,6 +222,8 @@
                                 <th>Discount %</th>
                                 <th>Last Return Qty</th>
                                 <th>Tax Rate</th>
+                                <th>SGST</th>
+                                <th>CGST</th>
                                 <th>Ref Qty</th>
                                 <th>Stock Balance</th>
                                 <th>Returned</th>
@@ -263,6 +267,11 @@
 
                                 <td>{{ f.last_return_quantity }}</td>
                                 <td>{{ f.tax_rate }}</td>
+                                {# The split halves of tax_rate. Declared on the form and saved
+                                   by it, but absent from this table until 2026-08-14, so the
+                                   operator could not correct a line's GST split. #}
+                                <td>{{ f.sgst }}</td>
+                                <td>{{ f.cgst }}</td>
                                 <td>{{ f.ref_quantity }}</td>
                                 <td>{{ f.stock_balance }}</td>
                                 <td>{{ f.is_returned }}</td>
@@ -412,6 +421,7 @@
 
     </div>
 
+{% endform_body %}
 </form>
 
 {% endblock %}

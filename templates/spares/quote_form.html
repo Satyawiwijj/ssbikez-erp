@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load form_tags %}
 
 {% block title %}{{ title }} — SSBikez ERP{% endblock %}
 {% block page_title %}{{ title }}{% endblock %}
@@ -24,6 +25,7 @@
       novalidate>
 
     {% csrf_token %}
+{% form_body form %}
     {{ formset.management_form }}
 
     {% if form.errors or formset.errors %}
@@ -399,6 +401,7 @@
 
     </div>
 
+{% endform_body %}
 </form>
 
 {% endblock %}
