@@ -102,4 +102,7 @@ urlpatterns = [
     path('rc-book-issue/<int:pk>/',        views.rc_book_issue_detail, name='rc_book_issue_detail'),
     path('rc-book-issue/<int:pk>/submit/', views.rc_book_issue_submit, name='rc_book_issue_submit'),
     path('rc-book-issue/<int:pk>/cancel/', views.rc_book_issue_cancel, name='rc_book_issue_cancel'),
+
+    # Register for a doctype that had only a child form
+    path('income/', views.rto_income_list, name='rto_income_list'),
 ]

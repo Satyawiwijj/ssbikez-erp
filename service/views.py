@@ -1353,3 +1353,10 @@ def labor_alteration_submit(request, pk):
 @require_module_action('service', 'edit')
 def labor_alteration_cancel(request, pk):
     return _stage_cancel(request, LaborChargesAlteration, pk, 'labor_alteration')
+
+
+# Inspay Creation screens (see service/_inspay_views.py)
+from service._inspay_views import *  # noqa: E402,F401,F403
+
+
+from service.register_views import *  # noqa: E402,F401,F403

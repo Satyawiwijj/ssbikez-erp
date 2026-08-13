@@ -1185,3 +1185,4 @@ def gst_report(request):
 
 
 from accounts.fuel_views import *  # noqa: E402,F401,F403
+from accounts.report_views import *  # noqa: E402,F401,F403

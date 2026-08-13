@@ -5,6 +5,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 
 from ssbikez import health
+from ssbikez.doctype_index import doctype_index
 
 urlpatterns = [
     path('', RedirectView.as_view(pattern_name='accounts:login', permanent=False)),
@@ -12,6 +13,9 @@ urlpatterns = [
     # deliberately unauthenticated -- a load balancer has no session.
     path('health/live/', health.live, name='health_live'),
     path('health/ready/', health.ready, name='health_ready'),
+    # Reference doctype names -> our screens. Lives here rather than in an app
+    # because it spans every one of them.
+    path('doctype-index/', doctype_index, name='doctype_index'),
     path('admin/', admin.site.urls),
     path('accounts/', include('accounts.urls', namespace='accounts')),
     path('customers/', include('customers.urls', namespace='customers')),

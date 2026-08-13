@@ -265,8 +265,6 @@ class FinanceLoanForm(AccessibleFormMixin, forms.ModelForm):
 # GAP 18, 25 forms
 # ===========================================================================
 
-from django.forms import inlineformset_factory
-
 from .models import JournalEntry, JournalEntryLine, RefundAdvance
 
 
@@ -410,3 +408,102 @@ class PaymentAllocationForm(AccessibleFormMixin, forms.ModelForm):
     class Meta:
         model = PaymentAllocation
         fields = ('invoice', 'allocated_amount')
+
+
+# ---------------------------------------------------------------------------
+# Sales Invoice Return (credit note) and Sales Finance Entry
+#
+# Both models carried complete business logic and neither had a way in. See
+# billing/test_sales_invoice_return.py and billing/test_sales_finance_screens.py.
+# ---------------------------------------------------------------------------
+
+from accounts.forms import RemapUnknownFieldErrorsMixin  # noqa: E402
+
+from .models import (SalesFinanceEntry, SalesFinanceEntryItem,  # noqa: E402
+                     SalesInvoiceReturn, SalesInvoiceReturnItem)
+
+
+def _bootstrap(form):
+    for field in form.fields.values():
+        widget = field.widget
+        if isinstance(widget, forms.CheckboxInput):
+            widget.attrs.setdefault('class', 'form-check-input')
+        elif isinstance(widget, forms.Select):
+            widget.attrs.setdefault('class', 'form-select')
+        else:
+            widget.attrs.setdefault('class', 'form-control')
+
+
+class SalesInvoiceReturnForm(RemapUnknownFieldErrorsMixin, AccessibleFormMixin,
+                             forms.ModelForm):
+    class Meta:
+        model = SalesInvoiceReturn
+        fields = ['invoice', 'return_date', 'reason']
+        widgets = {
+            'return_date': forms.DateInput(attrs={'type': 'date'}),
+            'reason': forms.Textarea(attrs={'rows': 2}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _bootstrap(self)
+        # Only a submitted invoice has recognised revenue to credit back. The
+        # model enforces this too; narrowing the queryset means the operator is
+        # never offered a choice that will be refused.
+        self.fields['invoice'].queryset = Invoice.objects.filter(
+            docstatus=Invoice.DocStatus.SUBMITTED).order_by('-invoice_date')
+
+
+class SalesInvoiceReturnItemForm(AccessibleFormMixin, forms.ModelForm):
+    class Meta:
+        model = SalesInvoiceReturnItem
+        fields = ['invoice_item', 'item_code', 'quantity', 'rate']
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _bootstrap(self)
+
+
+# min_num/validate_min so the SCREEN refuses a return with no lines, rather than
+# accepting a draft that submit() will later reject. A credit note crediting
+# nothing is never what anyone meant, and finding that out at submit time means
+# the operator has already filled in a header for nothing.
+# extra=0 because min_num already supplies the first row.
+SalesInvoiceReturnItemFormSet = inlineformset_factory(
+    SalesInvoiceReturn, SalesInvoiceReturnItem,
+    form=SalesInvoiceReturnItemForm, extra=0, min_num=1, validate_min=True,
+    can_delete=True,
+)
+
+
+class SalesFinanceEntryForm(RemapUnknownFieldErrorsMixin, AccessibleFormMixin,
+                            forms.ModelForm):
+    class Meta:
+        model = SalesFinanceEntry
+        fields = ['entry_date', 'finance', 'bank_name', 'payment_type',
+                  'reference_no', 'reference_date', 'payment_status']
+        widgets = {
+            'entry_date': forms.DateInput(attrs={'type': 'date'}),
+            'reference_date': forms.DateInput(attrs={'type': 'date'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _bootstrap(self)
+
+
+class SalesFinanceEntryItemForm(AccessibleFormMixin, forms.ModelForm):
+    class Meta:
+        model = SalesFinanceEntryItem
+        fields = ['finance_loan', 'order_form', 'customer', 'finance_name',
+                  'amount', 'actual_amount', 'disbursement_amount', 'dc_amount']
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _bootstrap(self)
+
+
+SalesFinanceEntryItemFormSet = inlineformset_factory(
+    SalesFinanceEntry, SalesFinanceEntryItem,
+    form=SalesFinanceEntryItemForm, extra=1, can_delete=True,
+)

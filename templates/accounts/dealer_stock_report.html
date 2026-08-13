@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+{% block title %}Dealer Stock Report — SSBikez ERP{% endblock %}
+{% block page_title %}Dealer Stock Report{% endblock %}
+{% block topbar_actions %}
+<button onclick="window.print()" class="btn btn-sm btn-outline-primary">
+  <i class="fas fa-print me-1"></i>Print
+</button>
+{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb-bar">
+  <a href="{% url 'accounts:dashboard' %}">Home</a><span class="bc-sep">/</span>
+  <span class="bc-current">Dealer Stock Report</span>
+</nav>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Dealer Stock Report</h1>
+    <p class="page-subtitle">
+      Used vehicles handed over to wholesale dealers on submitted Exchange Vehicle Dealer transfers
+    </p>
+  </div>
+</div>
+
+<form method="get" class="search-bar">
+  <input type="date" name="from_date" value="{{ from_date }}" aria-label="Transfer from date">
+  <input type="date" name="to_date" value="{{ to_date }}" aria-label="Transfer to date">
+  <input type="text" name="q" value="{{ q }}" placeholder="Dealer, transfer no, registration or vehicle code">
+  <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+  <a href="{% url 'accounts:dealer_stock_report' %}" class="btn btn-outline-secondary btn-sm">Clear</a>
+</form>
+
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="stat-icon stat-icon-blue"><i class="fas fa-store"></i></div>
+    <div>
+      <div class="stat-value">{{ total_dealers }}</div>
+      <div class="stat-label">Dealers Holding Stock</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon stat-icon-purple"><i class="fas fa-motorcycle"></i></div>
+    <div>
+      <div class="stat-value">{{ total_vehicles }}</div>
+      <div class="stat-label">Vehicles Held</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon stat-icon-green"><i class="fas fa-rupee-sign"></i></div>
+    <div>
+      <div class="stat-value">₹{{ total_amount|floatformat:0 }}</div>
+      <div class="stat-label">Transfer Value</div>
+    </div>
+  </div>
+</div>
+
+{% for entry in dealers %}
+<div class="card" style="margin-bottom:16px;">
+  <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
+    <span class="card-title"><i class="fas fa-store me-2"></i>{{ entry.dealer.dealer_name }}</span>
+    <span class="badge badge-blue">{{ entry.count }} vehicle{{ entry.count|pluralize }} · ₹{{ entry.amount|floatformat:2 }}</span>
+  </div>
+  <div class="table-wrapper">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Transfer No</th><th>Date</th><th>Vehicle</th><th>Registration No</th>
+          <th>Engine No</th><th>Colour</th><th>Vehicle Code</th>
+          <th>To Warehouse</th><th>Valuation</th><th>Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in entry.rows %}
+        <tr>
+          <td style="font-weight:500;">{{ row.transfer.transfer_no }}</td>
+          <td>{{ row.transfer.date|date:"d M Y" }}</td>
+          <td>{{ row.vehicle_name|default:"—" }}</td>
+          <td>{{ row.registration_number.registration_no|default:"—" }}</td>
+          <td>{{ row.engine_number|default:"—" }}</td>
+          <td>{{ row.color|default:"—" }}</td>
+          <td>{{ row.vehicle_code }}</td>
+          <td>{{ row.transfer.to_warehouse }}</td>
+          <td>₹{{ row.vehicle_value|floatformat:2 }}</td>
+          <td>₹{{ row.vehicle_amount|floatformat:2 }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th colspan="8" style="text-align:right;">Total for {{ entry.dealer.dealer_name }}</th>
+          <th>₹{{ entry.value|floatformat:2 }}</th>
+          <th>₹{{ entry.amount|floatformat:2 }}</th>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+{% empty %}
+<div class="card">
+  <div class="empty-state">
+    <i class="fas fa-store"></i>
+    <p>No vehicles held by any dealer for this filter.</p>
+  </div>
+</div>
+{% endfor %}
+
+{% if dealers %}
+<div class="card">
+  <div class="card-header"><span class="card-title"><i class="fas fa-calculator me-2"></i>Summary</span></div>
+  <div class="table-wrapper">
+    <table class="table">
+      <thead><tr><th>Dealer</th><th>Area</th><th>Vehicles</th><th>Valuation</th><th>Amount</th></tr></thead>
+      <tbody>
+        {% for entry in dealers %}
+        <tr>
+          <td>{{ entry.dealer.dealer_name }}</td>
+          <td>{{ entry.dealer.branch }}</td>
+          <td>{{ entry.count }}</td>
+          <td>₹{{ entry.value|floatformat:2 }}</td>
+          <td>₹{{ entry.amount|floatformat:2 }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th colspan="2">Grand Total</th>
+          <th>{{ total_vehicles }}</th>
+          <th>₹{{ total_value|floatformat:2 }}</th>
+          <th>₹{{ total_amount|floatformat:2 }}</th>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<style>@media print { .sidebar, .topbar, .search-bar, .page-header-actions { display:none !important; } }</style>
+{% endblock %}

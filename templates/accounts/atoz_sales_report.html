@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% block title %}ATOZ - Sales — SSBikez ERP{% endblock %}
+{% block page_title %}ATOZ - Sales{% endblock %}
+{% block topbar_actions %}
+<button onclick="window.print()" class="btn btn-sm btn-outline-primary">
+  <i class="fas fa-print me-1"></i>Print
+</button>
+{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb-bar">
+  <a href="{% url 'accounts:dashboard' %}">Home</a><span class="bc-sep">/</span>
+  <span class="bc-current">ATOZ - Sales</span>
+</nav>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">ATOZ - Sales</h1>
+    <p class="page-subtitle">
+      Every new-vehicle sale line for the period — customer, vehicle, order value and invoice
+    </p>
+  </div>
+</div>
+
+<form method="get" class="search-bar">
+  <input type="date" name="from_date" value="{{ from_date }}" aria-label="Order from date">
+  <input type="date" name="to_date" value="{{ to_date }}" aria-label="Order to date">
+  <select name="status" class="form-select" style="max-width:200px;" aria-label="Sales status">
+    <option value="">All statuses</option>
+    {% for value, label in statuses %}
+      <option value="{{ value }}" {% if value == selected_status %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <input type="text" name="q" value="{{ q }}" placeholder="Order no, customer, chassis or invoice no">
+  <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+  <a href="{% url 'accounts:atoz_sales_report' %}" class="btn btn-outline-secondary btn-sm">Clear</a>
+</form>
+
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="stat-icon stat-icon-blue"><i class="fas fa-list-ol"></i></div>
+    <div>
+      <div class="stat-value">{{ total_lines }}</div>
+      <div class="stat-label">Sale Lines</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon stat-icon-green"><i class="fas fa-rupee-sign"></i></div>
+    <div>
+      <div class="stat-value">₹{{ total_order_amount|floatformat:0 }}</div>
+      <div class="stat-label">Order Value</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon stat-icon-purple"><i class="fas fa-file-invoice"></i></div>
+    <div>
+      <div class="stat-value">₹{{ total_invoiced_amount|floatformat:0 }}</div>
+      <div class="stat-label">Invoiced</div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><span class="card-title"><i class="fas fa-receipt me-2"></i>Sales Register</span></div>
+  {% if lines %}
+  <div class="table-wrapper">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Order No</th><th>Order Date</th><th>Customer</th><th>Phone</th>
+          <th>Vehicle</th><th>Chassis No</th><th>Branch</th><th>Executive</th>
+          <th>Status</th><th>Discount</th><th>Order Amount</th>
+          <th>Invoice No</th><th>Invoice Date</th><th>Invoice Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for line in lines %}
+        <tr>
+          <td style="font-weight:500;">{{ line.order.order_number }}</td>
+          <td>{{ line.order.order_date|date:"d M Y" }}</td>
+          <td>{{ line.order.customer.full_name }}</td>
+          <td>{{ line.order.phone_number|default:line.order.customer.phone }}</td>
+          <td>{% if line.order.vehicle %}{{ line.order.vehicle.bike_model }}{% elif line.order.is_spares_only %}Spares only{% else %}—{% endif %}</td>
+          <td>{% if line.order.vehicle %}{{ line.order.vehicle.chassis_no|default:"—" }}{% else %}—{% endif %}</td>
+          <td>{{ line.order.branch|default:"—" }}</td>
+          <td>{{ line.order.sales_executive|default:"—" }}</td>
+          <td><span class="badge bg-secondary">{{ line.order.get_sales_status_display }}</span></td>
+          <td>₹{{ line.order.discount_amount|floatformat:2 }}</td>
+          <td>₹{{ line.order.total_amount|floatformat:2 }}</td>
+          <td>{% if line.invoice %}{{ line.invoice.invoice_number }}{% else %}Not invoiced{% endif %}</td>
+          <td>{% if line.invoice %}{{ line.invoice.invoice_date|date:"d M Y" }}{% else %}—{% endif %}</td>
+          <td>{% if line.invoice %}₹{{ line.invoice.final_amount|floatformat:2 }}{% else %}—{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th colspan="9" style="text-align:right;">Total — {{ total_lines }} line{{ total_lines|pluralize }}</th>
+          <th>₹{{ total_discount|floatformat:2 }}</th>
+          <th>₹{{ total_order_amount|floatformat:2 }}</th>
+          <th colspan="2"></th>
+          <th>₹{{ total_invoiced_amount|floatformat:2 }}</th>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i class="fas fa-receipt"></i>
+    <p>No sales in this period.</p>
+  </div>
+  {% endif %}
+</div>
+
+<style>@media print { .sidebar, .topbar, .search-bar, .page-header-actions { display:none !important; } }</style>
+{% endblock %}

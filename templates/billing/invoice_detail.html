@@ -29,6 +29,9 @@
       {% endif %}
       <form method="post" action="{% url 'billing:invoice_submit' invoice.pk %}" style="display:inline;">{% csrf_token %}<button class="btn btn-primary" type="submit">Submit</button></form>
     {% elif invoice.docstatus == 1 %}
+      {# Only a submitted invoice has revenue to credit back, so the return is
+         offered here and nowhere else. #}
+      <a href="{% url 'billing:sales_return_create' %}?invoice={{ invoice.pk }}" class="btn btn-outline-primary">Return</a>
       <form method="post" action="{% url 'billing:invoice_cancel' invoice.pk %}" style="display:inline;">{% csrf_token %}<button class="btn btn-outline-danger" type="submit" onclick="return confirm('Cancel this invoice?');">Cancel</button></form>
     {% elif invoice.docstatus == 2 %}
       <form method="post" action="{% url 'billing:invoice_amend' invoice.pk %}" style="display:inline;">{% csrf_token %}<button class="btn btn-primary" type="submit">Amend (New Draft)</button></form>

@@ -128,4 +128,9 @@ urlpatterns = [
     path('dealer-rc-handover/<int:pk>/submit/',       views.dealer_rc_handover_submit,          name='dealer_rc_handover_submit'),
     path('dealer-rc-handover/<int:pk>/cancel/',       views.dealer_rc_handover_cancel,          name='dealer_rc_handover_cancel'),
     path('dealer-rc-handover/<int:pk>/amend/',        views.dealer_rc_handover_amend,           name='dealer_rc_handover_amend'),
+
+    # Registers for doctypes that previously had only a child form
+    # (see sales/test_standalone_lists.py)
+    path('allotments/', views.allotment_list, name='allotment_list'),
+    path('fittings/', views.fitting_list, name='fitting_list'),
 ]

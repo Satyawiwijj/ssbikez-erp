@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}Vehicle Fittings — SSBikez ERP{% endblock %}
+{% block page_title %}Vehicle Fittings{% endblock %}
+{% block content %}
+<nav class="breadcrumb-bar">
+    <a href="{% url 'accounts:dashboard' %}">Home</a><span class="bc-sep">/</span>
+    <span class="bc-current">Vehicle Fittings</span>
+</nav>
+<form method="get" class="mb-3">
+    <div class="input-group" style="max-width:420px;">
+        <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search item or customer" aria-label="Search fittings">
+        <button class="btn btn-outline-secondary"><i class="fas fa-search"></i></button>
+    </div>
+</form>
+<div class="card">
+    <div class="table-wrapper">
+        <table class="table">
+            <thead><tr><th>Item</th><th>Sales Order</th><th>Customer</th><th class="text-end">Qty</th><th class="text-end">Rate</th><th class="text-end">Total</th><th>Action</th></tr></thead>
+            <tbody>
+            {% for f in fittings %}
+                <tr {% if f.disabled %}class="text-muted"{% endif %}>
+                    <td>
+                        {{ f.item_name }}
+                        {% if f.disabled %}<span class="badge bg-secondary ms-1">Withdrawn</span>{% endif %}
+                    </td>
+                    <td>{{ f.sales_order }}</td>
+                    <td>{{ f.sales_order.customer|default:"—" }}</td>
+                    <td class="text-end">{{ f.quantity }}</td>
+                    <td class="text-end">{{ f.rate }}</td>
+                    <td class="text-end">{{ f.total }}</td>
+                    <td><a href="{% url 'sales:order_detail' f.sales_order_id %}" class="btn btn-sm btn-outline-primary">Open Order</a></td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="7" class="text-center text-muted py-4">No fittings recorded yet.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+{% block title %}Vehicle Stock Room — SSBikez ERP{% endblock %}
+{% block page_title %}Vehicle Stock Room{% endblock %}
+{% block topbar_actions %}
+<button onclick="window.print()" class="btn btn-sm btn-outline-primary">
+  <i class="fas fa-print me-1"></i>Print
+</button>
+{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb-bar">
+  <a href="{% url 'accounts:dashboard' %}">Home</a><span class="bc-sep">/</span>
+  <span class="bc-current">Vehicle Stock Room</span>
+</nav>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Vehicle Stock Room</h1>
+    <p class="page-subtitle">Vehicles physically on the floor, grouped by the room they are standing in</p>
+  </div>
+</div>
+
+<form method="get" class="search-bar">
+  <input type="date" name="from_date" value="{{ from_date }}" aria-label="Intake from date">
+  <input type="date" name="to_date" value="{{ to_date }}" aria-label="Intake to date">
+  <select name="status" class="form-select" style="max-width:260px;" aria-label="Stock status">
+    {% for value, label in statuses %}
+      <option value="{{ value }}" {% if value == selected_status %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <input type="text" name="q" value="{{ q }}" placeholder="Room, chassis, engine, model or branch">
+  <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+  <a href="{% url 'accounts:vehicle_stock_room_report' %}" class="btn btn-outline-secondary btn-sm">Clear</a>
+</form>
+
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="stat-icon stat-icon-blue"><i class="fas fa-motorcycle"></i></div>
+    <div>
+      <div class="stat-value">{{ total_vehicles }}</div>
+      <div class="stat-label">Vehicles in Stock</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon stat-icon-purple"><i class="fas fa-warehouse"></i></div>
+    <div>
+      <div class="stat-value">{{ total_rooms }}</div>
+      <div class="stat-label">Rooms Occupied</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon stat-icon-green"><i class="fas fa-rupee-sign"></i></div>
+    <div>
+      <div class="stat-value">₹{{ total_value|floatformat:0 }}</div>
+      <div class="stat-label">Ex-showroom Value</div>
+    </div>
+  </div>
+</div>
+
+{% for room in rooms %}
+<div class="card" style="margin-bottom:16px;">
+  <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
+    <span class="card-title"><i class="fas fa-door-open me-2"></i>{{ room.name }}</span>
+    <span class="badge badge-blue">{{ room.count }} vehicle{{ room.count|pluralize }}</span>
+  </div>
+  <div class="table-wrapper">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Model</th><th>Colour</th><th>Sub Group</th><th>Chassis No</th>
+          <th>Engine No</th><th>Branch</th><th>Status</th><th>Intake Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in room.rows %}
+        <tr>
+          <td style="font-weight:500;">{{ row.bike_model }}</td>
+          <td>{{ row.color|default:"—" }}</td>
+          <td>{{ row.sub_group|default:"—" }}</td>
+          <td>{{ row.chassis_no|default:"—" }}</td>
+          <td>{{ row.engine_no|default:"—" }}</td>
+          <td>{{ row.branch|default:"—" }}</td>
+          <td><span class="badge bg-secondary">{{ row.get_stock_status_display }}</span></td>
+          <td>{{ row.intake_date|date:"d M Y" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th colspan="7" style="text-align:right;">Total in {{ room.name }}</th>
+          <th>{{ room.count }}</th>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+{% empty %}
+<div class="card">
+  <div class="empty-state">
+    <i class="fas fa-warehouse"></i>
+    <p>No vehicles in stock for this filter.</p>
+  </div>
+</div>
+{% endfor %}
+
+{% if rooms %}
+<div class="card">
+  <div class="table-wrapper">
+    <table class="table">
+      <thead><tr><th>Room</th><th>Vehicles</th></tr></thead>
+      <tbody>
+        {% for room in rooms %}
+        <tr><td>{{ room.name }}</td><td>{{ room.count }}</td></tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr><th>Grand Total</th><th>{{ total_vehicles }}</th></tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<style>@media print { .sidebar, .topbar, .search-bar, .page-header-actions { display:none !important; } }</style>
+{% endblock %}

@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} — SSBikez ERP{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block topbar_actions %}
+<button form="inspay-creation-form" class="btn btn-sm btn-primary"><i class="fas fa-save me-1"></i>Save</button>
+<a href="{% url 'service:inspay_creation_list' %}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i>Back</a>
+{% endblock %}
+{% block content %}
+<nav class="breadcrumb-bar">
+    <a href="{% url 'accounts:dashboard' %}">Home</a><span class="bc-sep">/</span>
+    <a href="{% url 'service:inspay_creation_list' %}">Inspay Creations</a><span class="bc-sep">/</span>
+    <span class="bc-current">{{ title }}</span>
+</nav>
+<form method="post" id="inspay-creation-form" novalidate>
+{% csrf_token %}
+{{ formset.management_form }}
+{% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+<div class="card form-card">
+    <div class="card-header"><i class="fas fa-file-invoice-dollar me-2"></i>{{ title }}</div>
+    <div class="card-body">
+        <div class="row g-3">
+            {% for field in form %}
+            <div class="col-md-6">
+                <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="text-danger">*</span>{% endif %}</label>
+                {{ field }}
+                {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors.0 }}</div>{% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        <p class="text-muted small mt-3 mb-0">
+            Total parties, total amount and pending amount are computed from the rows below —
+            the pending amount then follows the payments actually collected.
+        </p>
+    </div>
+</div>
+
+<div class="card" style="margin-top:20px;">
+    <div class="card-header">
+        <span class="card-title">Parties in this Batch</span>
+        <button type="button" id="add-item-row" class="btn btn-sm btn-primary"><i class="fas fa-plus me-1"></i>Add Row</button>
+    </div>
+    <div class="table-wrapper">
+        <table class="table">
+            <thead><tr><th>Sales Order</th><th>Party Name</th><th>Vehicle</th><th>Vehicle Code</th><th>Amount</th><th>Action</th></tr></thead>
+            <tbody id="item-formset-body">
+                {% for f in formset %}
+                <tr class="formset-row item-row">
+                    <td>{{ f.sales_order }}{{ f.id }}</td>
+                    <td>{{ f.party_name }}</td>
+                    <td>{{ f.vehicle_name }}</td>
+                    <td>{{ f.vehicle_code }}</td>
+                    <td>{{ f.amount }}</td>
+                    <td>
+                        {% if f.instance.pk %}{{ f.DELETE }}{% endif %}
+                        <button type="button" class="btn btn-sm btn-outline-danger remove-row" aria-label="Remove row"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if formset.non_form_errors %}<div class="alert alert-danger m-3">{{ formset.non_form_errors }}</div>{% endif %}
+</div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+    const totalForms = document.querySelector('[name="items-TOTAL_FORMS"]');
+    const tbody = document.getElementById('item-formset-body');
+    const firstRow = tbody.querySelector('.item-row');
+    const addBtn = document.getElementById('add-item-row');
+    function bindRemove(row) {
+        const btn = row.querySelector('.remove-row');
+        if (btn) {
+            btn.addEventListener('click', function() {
+                const del = row.querySelector('[id$="-DELETE"]');
+                if (del) { del.checked = true; row.style.display = 'none'; } else { row.remove(); }
+            });
+        }
+    }
+    document.querySelectorAll('.formset-row').forEach(bindRemove);
+    if (addBtn && firstRow) {
+        addBtn.addEventListener('click', function() {
+            const n = parseInt(totalForms.value);
+            const row = firstRow.cloneNode(true);
+            row.innerHTML = row.innerHTML.replace(/items-\d+/g, 'items-' + n);
+            row.querySelectorAll('input, select, textarea').forEach(function(el) {
+                if (el.type !== 'hidden') el.value = '';
+                if (el.type === 'checkbox') el.checked = false;
+                // The cloned row must not carry the primary key of the row it was
+                // cloned from, or saving it would overwrite that row instead of
+                // adding one.
+                if (el.name && el.name.endsWith('-id')) el.value = '';
+            });
+            tbody.appendChild(row);
+            totalForms.value = n + 1;
+            bindRemove(row);
+        });
+    }
+})();
+</script>
+{% endblock %}

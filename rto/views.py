@@ -264,3 +264,6 @@ from rto._gap_views import *  # noqa: E402,F401,F403
 # Phase 6 — new-vehicle RTO stage documents
 from rto._phase6_views import *  # noqa: E402,F401,F403
 
+
+
+from rto.income_views import *  # noqa: E402,F401,F403

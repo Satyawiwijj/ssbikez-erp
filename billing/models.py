@@ -151,12 +151,22 @@ class Invoice(DocStatusMixin, models.Model):
         """
         from decimal import Decimal
         received = Decimal('0')
+        credited = Decimal('0')
         if self.pk:
             received = sum(
                 (p.amount or Decimal('0')) for p in
                 self.payments.filter(payment_status=Payment.PaymentStatus.COMPLETED)
             ) or Decimal('0')
-        balance = (self.final_amount or Decimal('0')) - (self.advance_amount or Decimal('0')) - received
+            # A submitted Sales Invoice Return is a credit note: goods came
+            # back, so that much of this invoice is no longer owed. Subtracted
+            # here rather than written onto balance_payment by the return,
+            # because this method recomputes from scratch on every payment and
+            # would overwrite anything typed in.
+            credited = self.returns.filter(
+                docstatus=DocStatusMixin.DocStatus.SUBMITTED
+            ).aggregate(t=models.Sum('total_amount'))['t'] or Decimal('0')
+        balance = ((self.final_amount or Decimal('0'))
+                   - (self.advance_amount or Decimal('0')) - received - credited)
         if self.balance_payment == balance:
             return balance
         self.balance_payment = balance
@@ -345,6 +355,12 @@ class InvoiceItem(models.Model):
     """Priced line items on the invoice — matches reference "Items" table."""
     invoice   = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name='items')
     item_code = models.CharField(max_length=100, blank=True)
+    # Added 2026-08-13 for Sales Invoice Return: the return gate has to compare
+    # what is being credited against "what was invoiced", and that had no number
+    # to read -- Invoice carried only a header total_quantity. Defaults to 1 so
+    # every line written before today, and every line the invoice screen writes,
+    # keeps its existing total (quantity 1 x rate - discount == rate - discount).
+    quantity  = models.PositiveIntegerField(default=1, validators=[MinValueValidator(1)])
     rate      = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True, validators=[MinValueValidator(0)])
     discount  = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True, validators=[MinValueValidator(0)])
     total     = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
@@ -373,7 +389,248 @@ class InvoiceItem(models.Model):
             self.rate = 0
         if self.discount is None:
             self.discount = 0
-        self.total = self.rate - self.discount
+        if self.quantity is None:
+            self.quantity = 1
+        # quantity x rate - discount, in that order, because that is the order
+        # static/js/erp-calc.js already computes on screen. Screen and server
+        # disagreeing about a line total is how figures change on save.
+        self.total = self.quantity * self.rate - self.discount
+        super().save(*args, **kwargs)
+
+
+# ---------------------------------------------------------------------------
+# Sales Invoice Return (credit note)
+#
+# Client review 13-Aug-2026 scored "Sales & Returns" at 5%; for the return half
+# the honest figure was 0 -- no model, no view, no URL, no template. Taking a
+# vehicle or a part back had nowhere to be recorded, so the reversal happened by
+# hand in the ledger or not at all.
+#
+# Modelled as its own document rather than a negative Invoice: a credit note has
+# to stay tellable-apart from a sale in every invoice-based report, and
+# Invoice.invoice_number is unique, so a "negative invoice" would need a second
+# number for the same commercial event.
+# ---------------------------------------------------------------------------
+
+class SalesInvoiceReturn(DocStatusMixin, models.Model):
+    return_number = models.CharField(max_length=30, unique=True, blank=True, editable=False)
+    invoice       = models.ForeignKey(Invoice, on_delete=models.PROTECT, related_name='returns')
+    return_date   = models.DateField(db_index=True)
+    reason        = models.TextField(blank=True)
+    subtotal      = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    gst_amount    = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    # Snapshot of the split at credit time, the same three-way split
+    # `split_gst` gives the sale. Stored rather than recomputed on read so a
+    # later change to the company's rates cannot restate an issued credit note.
+    cgst_amount   = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    sgst_amount   = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    igst_amount   = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    total_amount  = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    created_by    = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    created_at    = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-return_date', '-created_at']
+        verbose_name_plural = 'Sales Invoice Returns'
+
+    def __str__(self):
+        return f"{self.return_number or f'SRET-{self.pk}'} — Rs.{self.total_amount}"
+
+    def save(self, *args, **kwargs):
+        if not self.return_number:
+            from django.db import transaction
+            with transaction.atomic():
+                last = SalesInvoiceReturn.objects.select_for_update().order_by('-id').values_list(
+                    'return_number', flat=True).first()
+                next_seq = 1
+                if last and last.startswith('SRET-'):
+                    try:
+                        next_seq = int(last.rsplit('-', 1)[-1]) + 1
+                    except ValueError:
+                        pass
+                self.return_number = f'SRET-{next_seq:05d}'
+                super().save(*args, **kwargs)
+        else:
+            super().save(*args, **kwargs)
+
+    def clean(self):
+        # Keyed to 'invoice', which SalesInvoiceReturnForm declares -- a model
+        # error keyed to a field the form does not carry is a 500, not a
+        # validation message (see accounts.forms.RemapUnknownFieldErrorsMixin).
+        if self.invoice_id and not self.invoice.is_submitted:
+            raise ValidationError({
+                'invoice': 'Only a submitted invoice can be returned against. A draft '
+                           'invoice has recognised no revenue to credit back, and a '
+                           'cancelled one has already had its revenue reversed.'
+            })
+
+    @property
+    def gl_reference_number(self):
+        """Distinguishes this credit note's journal entry from the invoice's own.
+
+        The entry is filed under the invoice (reference_doctype/docname), so
+        sale and credit note read together in the General Ledger; post_gl_entry
+        keys idempotency on the triple including reference_number, so this is
+        what stops it colliding with the invoice's original posting (which
+        leaves reference_number blank) or its cancel reversal.
+        """
+        return f'SALES-RETURN-{self.pk}'
+
+    def recompute_totals(self, save=True):
+        """Derive subtotal/GST/total from the child rows, by the same cascade
+        Invoice.recompute_totals uses, so a credit note can never value the
+        same goods differently from the sale it credits."""
+        from decimal import Decimal
+        from accounts.models import CompanySettings
+        from accounts.utils import recompute_total_from_items
+
+        self.subtotal = recompute_total_from_items(self, 'items', 'total')
+        if self.subtotal > Decimal('0'):
+            try:
+                rate = Decimal(str(CompanySettings.get_instance().gst_rate or 18))
+            except Exception:
+                rate = Decimal('18')
+            self.gst_amount = (self.subtotal * rate / Decimal('100')).quantize(Decimal('0.01'))
+        else:
+            self.gst_amount = Decimal('0')
+        self.cgst_amount, self.sgst_amount, self.igst_amount = split_gst(
+            self.gst_amount, self.invoice.effective_customer if self.invoice_id else None)
+        self.total_amount = self.subtotal + self.gst_amount
+        if save and self.pk:
+            self.save(update_fields=['subtotal', 'gst_amount', 'cgst_amount',
+                                     'sgst_amount', 'igst_amount', 'total_amount'])
+        return self.total_amount
+
+    def already_returned_quantity(self, invoice_item_id):
+        """How much of one invoice line other SUBMITTED returns have credited.
+
+        Drafts do not count: nothing has been refunded until submit, and
+        counting them would let an abandoned draft block a legitimate return.
+        Cancelled ones do not count either -- a cancelled credit note has had
+        its ledger entry reversed, so the quantity is genuinely back.
+        """
+        return SalesInvoiceReturnItem.objects.filter(
+            invoice_item_id=invoice_item_id,
+            sales_return__invoice_id=self.invoice_id,
+            sales_return__docstatus=self.DocStatus.SUBMITTED,
+        ).exclude(sales_return_id=self.pk).aggregate(t=models.Sum('quantity'))['t'] or 0
+
+    def validate_quantities(self):
+        """Refuse to credit more of a line than was ever sold.
+
+        Grouped by invoice line rather than checked row by row, so neither two
+        rows inside this return nor two separate half-returns against the same
+        line can add up past what was invoiced -- which is how a customer gets
+        refunded twice for one item.
+        """
+        rows = self.items.filter(invoice_item__isnull=False).values(
+            'invoice_item').annotate(qty=models.Sum('quantity'))
+        for row in rows:
+            item = InvoiceItem.objects.filter(pk=row['invoice_item']).first()
+            if item is None:
+                continue
+            if item.invoice_id != self.invoice_id:
+                raise ValueError(
+                    f'Line "{item.item_code}" belongs to a different invoice.')
+            already = self.already_returned_quantity(item.pk)
+            if already + (row['qty'] or 0) > (item.quantity or 0):
+                raise ValueError(
+                    f'Cannot return {row["qty"]} of "{item.item_code}": '
+                    f'{item.quantity} were invoiced and {already} '
+                    f'{"has" if already == 1 else "have"} already been returned.'
+                )
+
+    def submit(self, user):
+        from decimal import Decimal
+        from django.db import transaction
+        if not self.invoice.is_submitted:
+            raise ValueError(
+                'Only a submitted invoice can be returned against '
+                f'({self.invoice.invoice_number} is '
+                f'{self.invoice.get_docstatus_display()}).')
+        if not self.items.exists():
+            raise ValueError('Add at least one line to this return before submitting it.')
+        with transaction.atomic():
+            # Recomputed rather than trusted: the stored totals were derived
+            # when the rows were saved, and the refund posted below has to match
+            # the rows as they stand now, not as they once were.
+            self.recompute_totals()
+            if (self.total_amount or Decimal('0')) <= Decimal('0'):
+                raise ValueError('A return worth nothing credits nothing — '
+                                 'give at least one line a quantity and a rate.')
+            self.validate_quantities()
+            super().submit(user)
+            self.post_journal_entry(user)
+            self.invoice.recalculate_balance()
+
+    def cancel(self, user):
+        from django.db import transaction
+        with transaction.atomic():
+            super().cancel(user)
+            self.reverse_journal_entry(user)
+            self.invoice.recalculate_balance()
+
+    def post_journal_entry(self, user=None):
+        """The mirror image of Invoice.post_journal_entry: a sale debits
+        Accounts Receivable and credits Sales Revenue, so a credit note against
+        it does exactly the opposite."""
+        return post_gl_entry(
+            self.invoice, 'billing.Invoice', 'Sales Revenue', 'Accounts Receivable',
+            self.total_amount,
+            f'Auto-posted on submit: Sales Return {self.return_number} against '
+            f'{self.invoice.invoice_number}',
+            entry_date=self.return_date, user=user,
+            reference=self.invoice.invoice_number,
+            reference_number=self.gl_reference_number,
+        )
+
+    def reverse_journal_entry(self, user=None):
+        """Net-zero this credit note on cancel. Not `reverse_gl_entry`: that
+        helper finds the original by reference_number='', which for
+        reference_doctype='billing.Invoice' is the invoice's own sale entry."""
+        from django.utils import timezone
+        return post_gl_entry(
+            self.invoice, 'billing.Invoice', 'Accounts Receivable', 'Sales Revenue',
+            self.total_amount,
+            f'Reversal on cancel: Sales Return {self.return_number}',
+            entry_date=(self.cancelled_at.date() if self.cancelled_at else timezone.localdate()),
+            user=user, reference=self.invoice.invoice_number,
+            reference_number=f'{self.gl_reference_number}-REVERSAL',
+        )
+
+
+class SalesInvoiceReturnItem(models.Model):
+    sales_return = models.ForeignKey(
+        SalesInvoiceReturn, on_delete=models.CASCADE, related_name='items')
+    # Nullable so a credit note can still carry a free-text line for something
+    # billed outside the items table; the quantity gate simply has nothing to
+    # check for such a row, which is why validate_quantities() skips it.
+    invoice_item = models.ForeignKey(
+        InvoiceItem, on_delete=models.PROTECT, related_name='return_items',
+        null=True, blank=True, verbose_name='Invoice Line')
+    item_code    = models.CharField(max_length=100, blank=True)
+    quantity     = models.PositiveIntegerField(default=1, validators=[MinValueValidator(1)])
+    rate         = models.DecimalField(
+        max_digits=10, decimal_places=2, default=0, blank=True, validators=[MinValueValidator(0)])
+    total        = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    created_at   = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['pk']
+        verbose_name_plural = 'Sales Invoice Return Items'
+
+    def __str__(self):
+        return f"{self.item_code or self.invoice_item} x{self.quantity} — Rs.{self.total}"
+
+    def save(self, *args, **kwargs):
+        if self.quantity is None:
+            self.quantity = 0
+        if self.rate is None:
+            self.rate = 0
+        if not self.item_code and self.invoice_item_id:
+            self.item_code = self.invoice_item.item_code
+        self.total = self.quantity * self.rate
         super().save(*args, **kwargs)
 
 

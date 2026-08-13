@@ -107,4 +107,13 @@ urlpatterns = [
     path('fuel-supplier-payments/<int:pk>/', views.fuel_supplier_payment_detail, name='fuel_supplier_payment_detail'),
     path('fuel-supplier-payments/<int:pk>/submit/', views.fuel_supplier_payment_submit, name='fuel_supplier_payment_submit'),
     path('fuel-supplier-payments/<int:pk>/cancel/', views.fuel_supplier_payment_cancel, name='fuel_supplier_payment_cancel'),
+
+    # The seven reports docs/audit/DOCTYPE_SCORECARD.csv scored ABSENT
+    path('reports/vehicle-stock-room/',       views.vehicle_stock_room_report,       name='vehicle_stock_room_report'),
+    path('reports/atoz-sales/',               views.atoz_sales_report,               name='atoz_sales_report'),
+    path('reports/protection-plus-purchase/', views.protection_plus_purchase_report, name='protection_plus_purchase_report'),
+    path('reports/amc-purchase/',             views.amc_purchase_report,             name='amc_purchase_report'),
+    path('reports/number-plate-issue/',       views.number_plate_issue_report,       name='number_plate_issue_report'),
+    path('reports/rto-income/',               views.rto_income_report,               name='rto_income_report'),
+    path('reports/dealer-stock/',             views.dealer_stock_report,             name='dealer_stock_report'),
 ]

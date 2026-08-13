@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% block title %}RTO Income Creation Report — SSBikez ERP{% endblock %}
+{% block page_title %}RTO Income Creation Report{% endblock %}
+{% block topbar_actions %}
+<button onclick="window.print()" class="btn btn-sm btn-outline-primary">
+  <i class="fas fa-print me-1"></i>Print
+</button>
+{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb-bar">
+  <a href="{% url 'accounts:dashboard' %}">Home</a><span class="bc-sep">/</span>
+  <span class="bc-current">RTO Income Creation Report</span>
+</nav>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">RTO Income Creation Report</h1>
+    <p class="page-subtitle">Income booked against RTO registrations for the period</p>
+  </div>
+</div>
+
+<form method="get" class="search-bar">
+  <input type="date" name="from_date" value="{{ from_date }}" aria-label="From date">
+  <input type="date" name="to_date" value="{{ to_date }}" aria-label="To date">
+  <input type="text" name="q" value="{{ q }}" placeholder="Income type, collected from, registration or customer">
+  <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+  <a href="{% url 'accounts:rto_income_report' %}" class="btn btn-outline-secondary btn-sm">Clear</a>
+</form>
+
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="stat-icon stat-icon-blue"><i class="fas fa-file-invoice-dollar"></i></div>
+    <div>
+      <div class="stat-value">{{ total_entries }}</div>
+      <div class="stat-label">Income Entries</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon stat-icon-green"><i class="fas fa-rupee-sign"></i></div>
+    <div>
+      <div class="stat-value">₹{{ total_amount|floatformat:0 }}</div>
+      <div class="stat-label">Total Income</div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><span class="card-title"><i class="fas fa-list me-2"></i>Income Entries</span></div>
+  {% if rows %}
+  <div class="table-wrapper">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Date</th><th>Income Type</th><th>Collected From</th>
+          <th>Registration No</th><th>Order No</th><th>Customer</th>
+          <th>Notes</th><th>Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>{{ row.date|date:"d M Y" }}</td>
+          <td style="font-weight:500;">{{ row.income_type|default:"—" }}</td>
+          <td>{{ row.collected_from|default:"—" }}</td>
+          <td>{{ row.rto_registration.registration_number|default:"Pending" }}</td>
+          <td>{{ row.rto_registration.sales_order.order_number }}</td>
+          <td>{{ row.rto_registration.sales_order.customer.full_name }}</td>
+          <td>{{ row.notes|default:"—"|truncatechars:60 }}</td>
+          <td>₹{{ row.amount|floatformat:2 }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th colspan="7" style="text-align:right;">Total — {{ total_entries }} entr{{ total_entries|pluralize:"y,ies" }}</th>
+          <th>₹{{ total_amount|floatformat:2 }}</th>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i class="fas fa-file-invoice-dollar"></i>
+    <p>No RTO income recorded in this period.</p>
+  </div>
+  {% endif %}
+</div>
+
+{% if by_type %}
+<div class="card" style="margin-top:16px;">
+  <div class="card-header"><span class="card-title"><i class="fas fa-layer-group me-2"></i>By Income Type</span></div>
+  <div class="table-wrapper">
+    <table class="table">
+      <thead><tr><th>Income Type</th><th>Entries</th><th>Amount</th></tr></thead>
+      <tbody>
+        {% for entry in by_type %}
+        <tr>
+          <td>{{ entry.label }}</td>
+          <td>{{ entry.count }}</td>
+          <td>₹{{ entry.amount|floatformat:2 }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr><th>Grand Total</th><th>{{ total_entries }}</th><th>₹{{ total_amount|floatformat:2 }}</th></tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<style>@media print { .sidebar, .topbar, .search-bar, .page-header-actions { display:none !important; } }</style>
+{% endblock %}

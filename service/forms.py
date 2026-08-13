@@ -1,10 +1,11 @@
 from django import forms
-from accounts.forms import AccessibleFormMixin
+from accounts.forms import AccessibleFormMixin, RemapUnknownFieldErrorsMixin
 from django.forms import inlineformset_factory
 from django.utils import timezone
 
 from .models import (BayAssignment, BayInCreation, BayOutCreation, ChasisDetailRow,
                      ComplaintDetail, EngineDetailRow, FinalInspection,
+                     InspayCreation, InspayCreationItem,
                      InsuranceEstimation, JobCard, JobCardSupervisorObservation,
                      LaborCharge, LaborChargesAlteration,
                      LaborDetailLine, LaborSpareItem, LightDetail, OutworkEntry, OutworkEntryIssue,
@@ -461,4 +462,49 @@ class VehicleServiceScheduleForm(AccessibleFormMixin, forms.ModelForm):
 VehicleServiceScheduleFormSet = inlineformset_factory(
     VehicleServiceMaster, VehicleServiceSchedule,
     form=VehicleServiceScheduleForm, extra=1, can_delete=True
+)
+
+
+# ---------------------------------------------------------------------------
+# Inspay Creation -- the insurance-payment batch document. Model, gates and
+# revenue bridge existed; no form, no view, no template. See
+# service/_inspay_views.py and service/test_inspay_screens.py.
+# ---------------------------------------------------------------------------
+
+class InspayCreationForm(RemapUnknownFieldErrorsMixin, AccessibleFormMixin, forms.ModelForm):
+    class Meta:
+        model  = InspayCreation
+        # pay_type and pay_mode are both declared because InspayCreation.clean()
+        # raises keyed to them: an error keyed to a field the form does not
+        # declare makes Django's add_error raise ValueError -- a 500 instead of a
+        # validation message. The remap mixin is belt and braces for the same
+        # trap should clean() grow a third key later.
+        fields = ('entry_date', 'branch', 'pay_type', 'pay_from_account', 'supplier',
+                  'pay_mode', 'invoice_no', 'pay_to_account', 'transaction_charges',
+                  'payment_status')
+        widgets = {'entry_date': forms.DateInput(attrs={'type': 'date'})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['transaction_charges'].required = False
+        # total_amount/total_party/pending_amount are deliberately absent: the
+        # first two are rolled up from the child rows and the third is derived by
+        # PaymentCollectionMixin. Typing them by hand is the defect that mixin
+        # was written to end.
+
+
+class InspayCreationItemForm(AccessibleFormMixin, forms.ModelForm):
+    class Meta:
+        model  = InspayCreationItem
+        fields = ('sales_order', 'party_name', 'vehicle_name', 'vehicle_code', 'amount')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for f in ('party_name', 'vehicle_name', 'vehicle_code', 'amount'):
+            self.fields[f].required = False
+
+
+InspayCreationItemFormSet = inlineformset_factory(
+    InspayCreation, InspayCreationItem, form=InspayCreationItemForm,
+    extra=1, can_delete=True
 )

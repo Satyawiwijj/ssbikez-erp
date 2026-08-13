@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Post Paid Insurance Supplier Limits — SSBikez ERP{% endblock %}
+{% block page_title %}Post Paid Insurance Supplier Limits{% endblock %}
+{% block topbar_actions %}
+<a href="{% url 'masters:postpaid_insurance_limit_create' %}" class="btn btn-sm btn-primary"><i class="fas fa-plus me-1"></i>New</a>
+{% endblock %}
+{% block content %}
+<nav class="breadcrumb-bar">
+    <a href="{% url 'accounts:dashboard' %}">Home</a><span class="bc-sep">/</span>
+    <span class="bc-current">Post Paid Insurance Supplier Limits</span>
+</nav>
+
+<div class="card">
+    <div class="card-body">
+        {% if effective %}
+        <p class="mb-0">Inspay Creation refuses a submit that would take a post paid insurance
+        supplier past <strong>&#x20B9;{{ effective.limit_amount }}</strong>.</p>
+        {% else %}
+        <p class="mb-0 text-muted">No limit is configured, so Inspay Creation submits are not
+        gated. An unconfigured limit is not a zero limit.</p>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card mt-3">
+    <div class="table-wrapper">
+        <table class="table">
+            <thead><tr><th>Supplier Type</th><th>Limit Amount</th><th>Configured</th><th>Action</th></tr></thead>
+            <tbody>
+            {% for limit in limits %}
+                <tr>
+                    <td>{{ limit.supplier_type }}{% if forloop.first %} <span class="badge badge-green">In effect</span>{% endif %}</td>
+                    <td>&#x20B9;{{ limit.limit_amount }}</td>
+                    <td>{{ limit.created_at|date:"d M Y H:i" }}</td>
+                    <td><a href="{% url 'masters:postpaid_insurance_limit_update' limit.pk %}" class="btn btn-sm btn-outline-primary">Edit</a></td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="4" class="text-center text-muted py-4">Nothing here yet.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

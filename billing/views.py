@@ -538,3 +538,6 @@ def loan_detail(request, pk):
 # GAP 14-31 views
 from billing._gap14_31_views import *  # noqa: E402,F401,F403
 
+
+
+from billing.return_views import *  # noqa: E402,F401,F403

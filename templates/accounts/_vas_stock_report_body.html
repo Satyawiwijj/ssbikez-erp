@@ -1,0 +1,111 @@
+{# Shared body for the two VAS stock reports (Protection Plus / AMC). They are
+   the same report over the same VASStockLedger + VASStockMovement pair, only
+   the ledger discriminator differs, so the markup is written once here rather
+   than kept in sync across two near-identical files. #}
+<nav class="breadcrumb-bar">
+  <a href="{% url 'accounts:dashboard' %}">Home</a><span class="bc-sep">/</span>
+  <span class="bc-current">{{ heading }}</span>
+</nav>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ heading }}</h1>
+    <p class="page-subtitle">{{ subtitle }}</p>
+  </div>
+</div>
+
+<form method="get" class="search-bar">
+  <input type="date" name="from_date" value="{{ from_date }}" aria-label="From date">
+  <input type="date" name="to_date" value="{{ to_date }}" aria-label="To date">
+  <input type="text" name="q" value="{{ q }}" placeholder="Plan name, code, supplier or branch">
+  <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+  <a href="{{ request.path }}" class="btn btn-outline-secondary btn-sm">Clear</a>
+</form>
+
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="stat-icon stat-icon-green"><i class="fas fa-arrow-down"></i></div>
+    <div>
+      <div class="stat-value">{{ total_purchased }}</div>
+      <div class="stat-label">Purchased In</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon stat-icon-orange"><i class="fas fa-arrow-up"></i></div>
+    <div>
+      <div class="stat-value">{{ total_sold }}</div>
+      <div class="stat-label">Sold Out</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon stat-icon-blue"><i class="fas fa-exchange-alt"></i></div>
+    <div>
+      <div class="stat-value">{{ net_movement }}</div>
+      <div class="stat-label">Net Movement</div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><span class="card-title"><i class="fas fa-list me-2"></i>Stock History</span></div>
+  {% if rows %}
+  <div class="table-wrapper">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Date</th><th>Plan</th><th>Movement</th><th>Branch</th>
+          <th>Supplier</th><th>Source Document</th><th>Quantity</th><th>Balance</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>{{ row.movement.date|date:"d M Y" }}</td>
+          <td style="font-weight:500;">{{ row.movement.ledger.plan_type }}</td>
+          <td><span class="badge bg-secondary">{{ row.movement.get_movement_type_display }}</span></td>
+          <td>{{ row.movement.branch|default:"—" }}</td>
+          <td>{{ row.movement.supplier|default:"—" }}</td>
+          <td>{{ row.source }}</td>
+          <td>{{ row.movement.quantity }}</td>
+          <td>{{ row.movement.updated_quantity|default_if_none:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th colspan="6" style="text-align:right;">
+            Total — {{ total_movements }} movement{{ total_movements|pluralize }}
+          </th>
+          <th>{{ net_movement }}</th>
+          <th></th>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i class="fas fa-boxes"></i>
+    <p>{{ empty_message }}</p>
+  </div>
+  {% endif %}
+</div>
+
+{# Balances are the live ledger figure, not a period figure — a stock count is
+   only meaningful as of now, so it deliberately ignores the date filter. #}
+<div class="card" style="margin-top:16px;">
+  <div class="card-header"><span class="card-title"><i class="fas fa-cubes me-2"></i>Current Stock (all time)</span></div>
+  <div class="table-wrapper">
+    <table class="table">
+      <thead><tr><th>Plan</th><th>Stock On Hand</th></tr></thead>
+      <tbody>
+        {% for ledger in balances %}
+        <tr><td>{{ ledger.plan_type }}</td><td>{{ ledger.current_stock }}</td></tr>
+        {% empty %}
+        <tr><td colspan="2" style="text-align:center;color:#64748b;padding:20px;">No stock ledger opened yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<style>@media print { .sidebar, .topbar, .search-bar, .page-header-actions { display:none !important; } }</style>

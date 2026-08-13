@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}Sales Finance Entry — SSBikez ERP{% endblock %}
+{% block page_title %}Sales Finance Entry{% endblock %}
+{% block topbar_actions %}
+{% if entry.is_draft %}
+<a href="{% url 'billing:sales_finance_entry_update' entry.pk %}" class="btn btn-sm btn-outline-primary"><i class="fas fa-edit me-1"></i>Edit</a>
+<form method="post" action="{% url 'billing:sales_finance_entry_submit' entry.pk %}" class="d-inline">{% csrf_token %}
+    <button class="btn btn-sm btn-success"><i class="fas fa-check me-1"></i>Submit</button>
+</form>
+{% endif %}
+{% if entry.is_submitted %}
+<form method="post" action="{% url 'billing:sales_finance_entry_cancel' entry.pk %}" class="d-inline">{% csrf_token %}
+    <button class="btn btn-sm btn-outline-danger"><i class="fas fa-ban me-1"></i>Cancel</button>
+</form>
+{% endif %}
+<a href="{% url 'billing:sales_finance_entry_list' %}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i>Back</a>
+{% endblock %}
+{% block content %}
+<nav class="breadcrumb-bar">
+    <a href="{% url 'accounts:dashboard' %}">Home</a><span class="bc-sep">/</span>
+    <a href="{% url 'billing:sales_finance_entry_list' %}">Sales Finance Entries</a><span class="bc-sep">/</span>
+    <span class="bc-current">{{ entry }}</span>
+</nav>
+<div class="card">
+    <div class="card-header">
+        <span class="card-title">{{ entry }}</span>
+        <span class="badge bg-secondary">{{ entry.get_docstatus_display }}</span>
+    </div>
+    <div class="card-body"><dl class="row mb-0">
+        <dt class="col-sm-3">Date</dt><dd class="col-sm-9">{{ entry.entry_date|default_if_none:"—" }}</dd>
+        <dt class="col-sm-3">Financier</dt><dd class="col-sm-9">{{ entry.finance|default_if_none:"—" }}</dd>
+        <dt class="col-sm-3">Bank</dt><dd class="col-sm-9">{{ entry.bank_name|default_if_none:"—" }}</dd>
+        <dt class="col-sm-3">Payment Type</dt><dd class="col-sm-9">{{ entry.get_payment_type_display|default_if_none:"—" }}</dd>
+        <dt class="col-sm-3">Reference No</dt><dd class="col-sm-9">{{ entry.reference_no|default_if_none:"—" }}</dd>
+        <dt class="col-sm-3">Reference Date</dt><dd class="col-sm-9">{{ entry.reference_date|default_if_none:"—" }}</dd>
+        <dt class="col-sm-3">Payment Status</dt><dd class="col-sm-9">{{ entry.get_payment_status_display|default_if_none:"—" }}</dd>
+        <dt class="col-sm-3">Total Amount</dt><dd class="col-sm-9">{{ entry.total_amount|default_if_none:"—" }}</dd>
+    </dl></div>
+</div>
+<div class="card" style="margin-top:20px;">
+    <div class="card-header"><span class="card-title">Loans in this Batch</span></div>
+    <div class="table-wrapper">
+        <table class="table">
+            <thead><tr><th>Finance Loan</th><th>Customer</th><th class="text-end">Amount</th><th class="text-end">Actual</th><th class="text-end">Disbursed</th><th class="text-end">DC</th></tr></thead>
+            <tbody>
+            {% for i in entry.items.all %}
+                <tr><td>{{ i.finance_loan }}</td><td>{{ i.customer|default:"—" }}</td><td class="text-end">{{ i.amount }}</td><td class="text-end">{{ i.actual_amount }}</td><td class="text-end">{{ i.disbursement_amount }}</td><td class="text-end">{{ i.dc_amount }}</td></tr>
+            {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-3">No lines.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

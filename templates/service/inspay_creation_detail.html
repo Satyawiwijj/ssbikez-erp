@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}INSPAY-{{ obj.pk }} — SSBikez ERP{% endblock %}
+{% block page_title %}Inspay Creation{% endblock %}
+{% block topbar_actions %}
+{% if obj.docstatus == 0 %}
+<a href="{% url 'service:inspay_creation_update' obj.pk %}" class="btn btn-sm btn-outline-primary"><i class="fas fa-pen me-1"></i>Edit</a>
+<form method="post" action="{% url 'service:inspay_creation_submit' obj.pk %}" style="display:inline;">{% csrf_token %}<button class="btn btn-sm btn-success" type="submit"><i class="fas fa-check me-1"></i>Submit</button></form>
+{% elif obj.docstatus == 1 %}
+<form method="post" action="{% url 'service:inspay_creation_cancel' obj.pk %}" style="display:inline;">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit" onclick="return confirm('Cancel this document?');"><i class="fas fa-ban me-1"></i>Cancel</button></form>
+{% endif %}
+<a href="{% url 'service:inspay_creation_list' %}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i>Back</a>
+{% endblock %}
+{% block content %}
+<nav class="breadcrumb-bar">
+    <a href="{% url 'accounts:dashboard' %}">Home</a><span class="bc-sep">/</span>
+    <a href="{% url 'service:inspay_creation_list' %}">Inspay Creations</a><span class="bc-sep">/</span>
+    <span class="bc-current">INSPAY-{{ obj.pk }}</span>
+</nav>
+
+<div class="card">
+    <div class="card-header">
+        <span class="card-title"><i class="fas fa-file-invoice-dollar me-2"></i>INSPAY-{{ obj.pk }}</span>
+        {% if obj.docstatus == 0 %}<span class="badge badge-gray">Draft</span>
+        {% elif obj.docstatus == 1 %}<span class="badge badge-green">Submitted</span>
+        {% else %}<span class="badge badge-red">Cancelled</span>{% endif %}
+    </div>
+    <div class="table-wrapper">
+        <table class="table">
+            <tbody>
+                <tr><th>Date</th><td>{{ obj.entry_date|date:"d M Y"|default:"—" }}</td></tr>
+                <tr><th>Supplier</th><td>{{ obj.supplier }}{% if obj.supplier.is_prepaid_supplier %} <span class="badge badge-gray">Prepaid</span>{% else %} <span class="badge badge-gray">Post Paid</span>{% endif %}</td></tr>
+                <tr><th>Branch</th><td>{{ obj.branch|default:"—" }}</td></tr>
+                <tr><th>Type / Pay Mode</th><td>{{ obj.get_pay_type_display|default:"—" }} / {{ obj.pay_mode|default:"—" }}</td></tr>
+                <tr><th>Pay From / Pay To</th><td>{{ obj.pay_from_account|default:"—" }} &rarr; {{ obj.pay_to_account|default:"—" }}</td></tr>
+                <tr><th>Invoice No</th><td>{{ obj.invoice_no|default:"—" }}</td></tr>
+                <tr><th>Total Parties</th><td>{{ obj.total_party }}</td></tr>
+                <tr><th>Transaction Charges</th><td>&#x20B9;{{ obj.transaction_charges }}</td></tr>
+                <tr><th>Total / Pending</th><td style="font-weight:700;color:#2563EB;">&#x20B9;{{ obj.total_amount }} / &#x20B9;{{ obj.pending_amount }}</td></tr>
+                <tr><th>Payment Status</th><td>{{ obj.get_payment_status_display }}</td></tr>
+                {% if obj.invoice_id %}<tr><th>Sales Invoice</th><td>{{ obj.invoice.invoice_number }} — &#x20B9;{{ obj.invoice.final_amount }}</td></tr>{% endif %}
+                <tr><th>Created</th><td>{{ obj.created_at|date:"d M Y H:i" }}</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if not obj.supplier.is_prepaid_supplier %}
+<div class="card mt-3">
+    <div class="card-header"><span class="card-title">Post Paid Credit Limit</span></div>
+    <div class="table-wrapper">
+        <table class="table">
+            <tbody>
+                <tr>
+                    <th>Configured Limit</th>
+                    <td>
+                        {% if postpaid_limit is not None %}&#x20B9;{{ postpaid_limit }}
+                        {% else %}<span class="text-muted">Not configured — submits are not gated.</span>
+                        <a href="{% url 'masters:postpaid_insurance_limit_create' %}">Set a limit</a>{% endif %}
+                    </td>
+                </tr>
+                <tr>
+                    <th>This Supplier's Exposure</th>
+                    <td{% if postpaid_limit is not None and postpaid_exposure > postpaid_limit %} style="font-weight:700;color:#991b1b;"{% endif %}>
+                        &#x20B9;{{ postpaid_exposure }}
+                        {% if postpaid_limit is not None and postpaid_exposure > postpaid_limit %}
+                        — over the limit. Collect the pending insurance amount before submitting.
+                        {% endif %}
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<div class="card mt-3">
+    <div class="card-header"><span class="card-title">Parties in this Batch</span></div>
+    <div class="table-wrapper">
+        <table class="table">
+            <thead><tr><th>Sales Order</th><th>Party Name</th><th>Vehicle</th><th>Vehicle Code</th><th>Amount</th><th>Profit</th></tr></thead>
+            <tbody>
+            {% for i in items %}
+                <tr>
+                    <td style="font-weight:600;">{{ i.sales_order }}</td>
+                    <td>{{ i.party_name|default:"—" }}</td>
+                    <td>{{ i.vehicle_name|default:"—" }}</td>
+                    <td>{{ i.vehicle_code|default:"—" }}</td>
+                    <td>&#x20B9;{{ i.amount }}</td>
+                    <td>{% if i.profit is not None %}&#x20B9;{{ i.profit }}{% else %}—{% endif %}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-4">No rows on this batch.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

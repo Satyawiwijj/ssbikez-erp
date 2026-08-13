@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}Revisits — SSBikez ERP{% endblock %}
+{% block page_title %}Revisit List{% endblock %}
+{% block content %}
+<nav class="breadcrumb-bar">
+    <a href="{% url 'accounts:dashboard' %}">Home</a><span class="bc-sep">/</span>
+    <span class="bc-current">Revisit List</span>
+</nav>
+<form method="get" class="mb-3 d-flex gap-2 flex-wrap">
+    <div class="input-group" style="max-width:420px;">
+        <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search customer, vehicle or notes" aria-label="Search revisits">
+        <button class="btn btn-outline-secondary"><i class="fas fa-search"></i></button>
+    </div>
+    <div class="form-check align-self-center ms-2">
+        <input class="form-check-input" type="checkbox" name="due" value="1" id="due-only" {% if due_only %}checked{% endif %} onchange="this.form.submit()">
+        <label class="form-check-label" for="due-only">Due now only</label>
+    </div>
+</form>
+<div class="card">
+    <div class="table-wrapper">
+        <table class="table">
+            <thead><tr><th>Job Card</th><th>Customer</th><th>Vehicle</th><th>Next Service Date</th><th class="text-end">Next Service KM</th><th>Notes</th></tr></thead>
+            <tbody>
+            {% for r in revisits %}
+                <tr>
+                    <td>JC-{{ r.job_card_id }}</td>
+                    <td>{{ r.job_card.customer_vehicle.customer|default:"—" }}</td>
+                    <td>{{ r.job_card.customer_vehicle.registration_no|default:"—" }}</td>
+                    <td>{{ r.next_service_date|default:"—" }}</td>
+                    <td class="text-end">{{ r.next_service_km }}</td>
+                    <td>{{ r.notes|default:"—"|truncatechars:60 }}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-4">No revisits scheduled.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

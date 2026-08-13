@@ -76,4 +76,13 @@ urlpatterns = [
     path('uoms/', views.uom_list, name='uom_list'),
     path('uoms/create/', views.uom_create, name='uom_create'),
     path('uoms/<int:pk>/edit/', views.uom_update, name='uom_update'),
+
+    # Post Paid Insurance Supplier Limit — the ceiling service.InspayCreation
+    # gates a post-paid insurer against
+    path('postpaid-insurance-limits/', views.postpaid_insurance_limit_list,
+         name='postpaid_insurance_limit_list'),
+    path('postpaid-insurance-limits/create/', views.postpaid_insurance_limit_create,
+         name='postpaid_insurance_limit_create'),
+    path('postpaid-insurance-limits/<int:pk>/edit/', views.postpaid_insurance_limit_update,
+         name='postpaid_insurance_limit_update'),
 ]

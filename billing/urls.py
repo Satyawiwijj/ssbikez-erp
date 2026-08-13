@@ -80,4 +80,19 @@ urlpatterns = [
 
     # GAP 27 — Payment Receipt PDF
     path('payment/<int:pk>/receipt/', pdf_views.payment_receipt_pdf, name='payment_receipt_pdf'),
+
+    # Sales Invoice Return (credit note) and Sales Finance Entry
+    path('sales-returns/', views.sales_return_list, name='sales_return_list'),
+    path('sales-returns/create/', views.sales_return_create, name='sales_return_create'),
+    path('sales-returns/<int:pk>/', views.sales_return_detail, name='sales_return_detail'),
+    path('sales-returns/<int:pk>/edit/', views.sales_return_update, name='sales_return_update'),
+    path('sales-returns/<int:pk>/submit/', views.sales_return_submit, name='sales_return_submit'),
+    path('sales-returns/<int:pk>/cancel/', views.sales_return_cancel, name='sales_return_cancel'),
+
+    path('sales-finance-entries/', views.sales_finance_entry_list, name='sales_finance_entry_list'),
+    path('sales-finance-entries/create/', views.sales_finance_entry_create, name='sales_finance_entry_create'),
+    path('sales-finance-entries/<int:pk>/', views.sales_finance_entry_detail, name='sales_finance_entry_detail'),
+    path('sales-finance-entries/<int:pk>/edit/', views.sales_finance_entry_update, name='sales_finance_entry_update'),
+    path('sales-finance-entries/<int:pk>/submit/', views.sales_finance_entry_submit, name='sales_finance_entry_submit'),
+    path('sales-finance-entries/<int:pk>/cancel/', views.sales_finance_entry_cancel, name='sales_finance_entry_cancel'),
 ]

@@ -597,3 +597,7 @@ def uom_update(request, pk):
         return redirect('masters:uom_list')
     return render(request, 'masters/uom_form.html',
                   {'form': form, 'title': 'Edit UOM', 'object': obj})
+
+
+# Post Paid Insurance Supplier Limit screens (see masters/_inspay_limit_views.py)
+from masters._inspay_limit_views import *  # noqa: E402,F401,F403

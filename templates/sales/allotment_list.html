@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}Vehicle Allotments — SSBikez ERP{% endblock %}
+{% block page_title %}Vehicle Allotments{% endblock %}
+{% block content %}
+<nav class="breadcrumb-bar">
+    <a href="{% url 'accounts:dashboard' %}">Home</a><span class="bc-sep">/</span>
+    <span class="bc-current">Vehicle Allotments</span>
+</nav>
+<form method="get" class="mb-3">
+    <div class="input-group" style="max-width:420px;">
+        <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search chassis, customer or order" aria-label="Search allotments">
+        <button class="btn btn-outline-secondary"><i class="fas fa-search"></i></button>
+    </div>
+</form>
+<div class="card">
+    <div class="table-wrapper">
+        <table class="table">
+            <thead><tr><th>Sales Order</th><th>Customer</th><th>Vehicle</th><th>Order Form</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+            {% for a in allotments %}
+                <tr>
+                    <td>{{ a.sales_order }}</td>
+                    <td>{{ a.customer|default:"—" }}</td>
+                    <td>{{ a.vehicle.chassis_no }}</td>
+                    <td>{{ a.order_form|default:"—" }}</td>
+                    <td><span class="badge bg-secondary">{{ a.get_docstatus_display }}</span></td>
+                    <td><a href="{% url 'sales:order_detail' a.sales_order_id %}" class="btn btn-sm btn-outline-primary">Open Order</a></td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-4">No vehicles allotted yet.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

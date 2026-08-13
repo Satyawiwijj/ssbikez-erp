@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+{% block title %}Number Plate Issue Report — SSBikez ERP{% endblock %}
+{% block page_title %}Number Plate Issue Report{% endblock %}
+{% block topbar_actions %}
+<button onclick="window.print()" class="btn btn-sm btn-outline-primary">
+  <i class="fas fa-print me-1"></i>Print
+</button>
+{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb-bar">
+  <a href="{% url 'accounts:dashboard' %}">Home</a><span class="bc-sep">/</span>
+  <span class="bc-current">Number Plate Issue Report</span>
+</nav>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Number Plate Issue Report</h1>
+    <p class="page-subtitle">Plates issued to customers, sub-dealers and branches, with what was collected</p>
+  </div>
+</div>
+
+<form method="get" class="search-bar">
+  <input type="date" name="from_date" value="{{ from_date }}" aria-label="Issued from date">
+  <input type="date" name="to_date" value="{{ to_date }}" aria-label="Issued to date">
+  <input type="text" name="q" value="{{ q }}" placeholder="Register no, party, sub-dealer or branch">
+  <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+  <a href="{% url 'accounts:number_plate_issue_report' %}" class="btn btn-outline-secondary btn-sm">Clear</a>
+</form>
+
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="stat-icon stat-icon-blue"><i class="fas fa-id-card"></i></div>
+    <div>
+      <div class="stat-value">{{ total_issues }}</div>
+      <div class="stat-label">Issue Documents</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon stat-icon-purple"><i class="fas fa-motorcycle"></i></div>
+    <div>
+      <div class="stat-value">{{ total_vehicles }}</div>
+      <div class="stat-label">Vehicles Covered</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon stat-icon-green"><i class="fas fa-rupee-sign"></i></div>
+    <div>
+      <div class="stat-value">₹{{ total_collected|floatformat:0 }}</div>
+      <div class="stat-label">Collected</div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><span class="card-title"><i class="fas fa-list me-2"></i>Issues</span></div>
+  {% if rows %}
+  <div class="table-wrapper">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Issue No</th><th>Date</th><th>Issue Type</th><th>Issued To</th>
+          <th>Register Numbers</th><th>Vehicles</th><th>Plates Declared</th>
+          <th>Fitting Charges</th><th>Frame Amount</th><th>Collected</th><th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td style="font-weight:500;">NUMISS-{{ row.issue.pk }}</td>
+          <td>
+            {{ row.issue.effective_date|date:"d M Y" }}
+            {% if not row.dated_from_issue_date %}
+              <small class="text-muted" title="No issue date recorded — dated by when the document was created">(created)</small>
+            {% endif %}
+          </td>
+          <td>{{ row.issue.get_issue_type_display }}</td>
+          <td>{{ row.issued_to }}</td>
+          <td>
+            {% for item in row.items %}{{ item.register_no|default:"—" }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}
+          </td>
+          <td>{{ row.items|length }}</td>
+          <td>{{ row.issue.number_plate_count }}</td>
+          <td>₹{{ row.issue.number_plate_fitting_charges|floatformat:2 }}</td>
+          <td>₹{{ row.issue.frame_amount|floatformat:2 }}</td>
+          <td>₹{{ row.issue.collected_amount|floatformat:2 }}</td>
+          <td><span class="badge bg-secondary">{{ row.issue.get_docstatus_display }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th colspan="5" style="text-align:right;">Total — {{ total_issues }} issue{{ total_issues|pluralize }}</th>
+          <th>{{ total_vehicles }}</th>
+          <th>{{ total_declared_plates }}</th>
+          <th>₹{{ total_fitting|floatformat:2 }}</th>
+          <th>₹{{ total_frame|floatformat:2 }}</th>
+          <th>₹{{ total_collected|floatformat:2 }}</th>
+          <th></th>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  <p class="text-muted" style="padding:0 16px 16px; font-size:12px;">
+    "Plates Declared" is the header count typed on the document; "Vehicles" counts the
+    party rows actually attached. The create form does not expose the header count, so it
+    reads 0 for anything entered on screen — the party rows are the reliable figure.
+  </p>
+  {% else %}
+  <div class="empty-state">
+    <i class="fas fa-id-card"></i>
+    <p>No number plates issued in this period.</p>
+  </div>
+  {% endif %}
+</div>
+
+<style>@media print { .sidebar, .topbar, .search-bar, .page-header-actions { display:none !important; } }</style>
+{% endblock %}

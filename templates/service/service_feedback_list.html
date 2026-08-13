@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}Service Feedback — SSBikez ERP{% endblock %}
+{% block page_title %}Service Feedback{% endblock %}
+{% block content %}
+<nav class="breadcrumb-bar">
+    <a href="{% url 'accounts:dashboard' %}">Home</a><span class="bc-sep">/</span>
+    <span class="bc-current">Service Feedback</span>
+</nav>
+<form method="get" class="mb-3">
+    <div class="input-group" style="max-width:420px;">
+        <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search customer, vehicle or remarks" aria-label="Search service feedback">
+        <button class="btn btn-outline-secondary"><i class="fas fa-search"></i></button>
+    </div>
+</form>
+<div class="card">
+    <div class="table-wrapper">
+        <table class="table">
+            <thead><tr><th>Job Card</th><th>Customer</th><th>Vehicle</th><th>Remarks</th><th>Recorded</th><th>Action</th></tr></thead>
+            <tbody>
+            {% for f in feedbacks %}
+                <tr>
+                    <td>JC-{{ f.job_card_id }}</td>
+                    <td>{{ f.job_card.customer_vehicle.customer|default:"—" }}</td>
+                    <td>{{ f.job_card.customer_vehicle.registration_no|default:"—" }}</td>
+                    <td>{{ f.remarks|default:"—"|truncatechars:80 }}</td>
+                    <td>{{ f.created_at|date:"d M Y" }}</td>
+                    <td><a href="{% url 'service:service_feedback_detail' f.job_card_id %}" class="btn btn-sm btn-outline-primary">View</a></td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-4">No feedback recorded yet.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

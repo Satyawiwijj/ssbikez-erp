@@ -5,7 +5,7 @@ from .models import (
     SparesCategory, Supplier, Warehouse, Rack, Bin, OrderFormSettings,
     ModelAndPrice, CustomerPrice, CustomerPriceItem, DealerPriceList, DealerPriceItem,
     VehicleFittingSpares, VehicleFittingSpareItem, BunkName, FuelFillPurpose,
-    Brand, UOM,
+    Brand, UOM, PostPaidInsuranceSupplierLimit,
 )
 
 
@@ -269,3 +269,22 @@ class UOMForm(AccessibleFormMixin, forms.ModelForm):
         model = UOM
         fields = ['uom_name', 'must_be_whole_number', 'is_active']
         widgets = {'uom_name': forms.TextInput(attrs={'class': 'form-control'})}
+
+
+# ---------------------------------------------------------------------------
+# Post Paid Insurance Supplier Limit
+#
+# The ceiling service.InspayCreation.submit() gates a post-paid insurance
+# supplier against. It had no screen either, so the gate would have been
+# configurable only through Django admin -- i.e. not at all, for the operator
+# the gate exists to protect. See service/test_inspay_screens.py.
+# ---------------------------------------------------------------------------
+
+class PostPaidInsuranceSupplierLimitForm(AccessibleFormMixin, forms.ModelForm):
+    class Meta:
+        model = PostPaidInsuranceSupplierLimit
+        fields = ['supplier_type', 'limit_amount']
+        widgets = {
+            'supplier_type': forms.TextInput(attrs={'class': 'form-control'}),
+            'limit_amount': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+        }

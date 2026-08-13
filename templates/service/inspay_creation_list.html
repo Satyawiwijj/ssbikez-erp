@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Inspay Creations — SSBikez ERP{% endblock %}
+{% block page_title %}Inspay Creations{% endblock %}
+{% block topbar_actions %}
+<a href="{% url 'service:inspay_creation_create' %}" class="btn btn-sm btn-primary"><i class="fas fa-plus me-1"></i>New</a>
+<a href="{% url 'masters:postpaid_insurance_limit_list' %}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-sliders-h me-1"></i>Post Paid Limits</a>
+{% endblock %}
+{% block content %}
+<nav class="breadcrumb-bar">
+    <a href="{% url 'accounts:dashboard' %}">Home</a><span class="bc-sep">/</span>
+    <a href="{% url 'service:dashboard' %}">Service</a><span class="bc-sep">/</span>
+    <span class="bc-current">Inspay Creations</span>
+</nav>
+
+<div class="card">
+    <div class="table-wrapper">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Document</th><th>Date</th><th>Supplier</th><th>Invoice No</th>
+                    <th>Parties</th><th>Total</th><th>Pending</th><th>Status</th><th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for obj in creations %}
+                <tr>
+                    <td style="font-weight:600;">INSPAY-{{ obj.pk }}</td>
+                    <td>{{ obj.entry_date|date:"d M Y"|default:"—" }}</td>
+                    <td>{{ obj.supplier }}</td>
+                    <td>{{ obj.invoice_no|default:"—" }}</td>
+                    <td>{{ obj.total_party }}</td>
+                    <td>&#x20B9;{{ obj.total_amount }}</td>
+                    <td>&#x20B9;{{ obj.pending_amount }}</td>
+                    <td>
+                        {% if obj.docstatus == 0 %}<span class="badge badge-gray">Draft</span>
+                        {% elif obj.docstatus == 1 %}<span class="badge badge-green">Submitted</span>
+                        {% else %}<span class="badge badge-red">Cancelled</span>{% endif %}
+                    </td>
+                    <td><a href="{% url 'service:inspay_creation_detail' obj.pk %}" class="btn btn-sm btn-outline-primary">Open</a></td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="9" class="text-center text-muted py-4">Nothing here yet.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

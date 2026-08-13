@@ -178,4 +178,17 @@ urlpatterns = [
     path('labor-alteration/<int:pk>/',          views.labor_alteration_detail, name='labor_alteration_detail'),
     path('labor-alteration/<int:pk>/submit/',   views.labor_alteration_submit, name='labor_alteration_submit'),
     path('labor-alteration/<int:pk>/cancel/',    views.labor_alteration_cancel, name='labor_alteration_cancel'),
+
+    # Inspay Creation — insurance payment batch (model existed with no route)
+    path('inspay-creations/',                   views.inspay_creation_list,   name='inspay_creation_list'),
+    path('inspay-creations/create/',            views.inspay_creation_create, name='inspay_creation_create'),
+    path('inspay-creations/<int:pk>/',          views.inspay_creation_detail, name='inspay_creation_detail'),
+    path('inspay-creations/<int:pk>/edit/',     views.inspay_creation_update, name='inspay_creation_update'),
+    path('inspay-creations/<int:pk>/submit/',   views.inspay_creation_submit, name='inspay_creation_submit'),
+    path('inspay-creations/<int:pk>/cancel/',    views.inspay_creation_cancel, name='inspay_creation_cancel'),
+
+    # Registers for doctypes that had only a child form
+    # (see service/test_service_registers.py)
+    path('service-feedback/', views.service_feedback_list, name='service_feedback_list'),
+    path('revisits/', views.revisit_list, name='revisit_list'),
 ]

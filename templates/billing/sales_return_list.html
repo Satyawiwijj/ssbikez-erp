@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}Sales Invoice Returns — SSBikez ERP{% endblock %}
+{% block page_title %}Sales Invoice Returns{% endblock %}
+{% block topbar_actions %}
+<a href="{% url 'billing:sales_return_create' %}" class="btn btn-sm btn-primary"><i class="fas fa-plus me-1"></i>New</a>
+{% endblock %}
+{% block content %}
+<nav class="breadcrumb-bar">
+    <a href="{% url 'accounts:dashboard' %}">Home</a><span class="bc-sep">/</span>
+    <span class="bc-current">Sales Invoice Returns</span>
+</nav>
+<form method="get" class="mb-3">
+    <div class="input-group" style="max-width:420px;">
+        <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search return, invoice or customer" aria-label="Search return, invoice or customer">
+        <button class="btn btn-outline-secondary"><i class="fas fa-search"></i></button>
+    </div>
+</form>
+<div class="card">
+    <div class="table-wrapper">
+        <table class="table">
+            <thead><tr><th>Return No</th><th>Invoice</th><th>Customer</th><th>Date</th><th class="text-end">Total</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+            {% for r in returns %}
+                <tr>
+                    <td>{{ r.return_number }}</td><td>{{ r.invoice.invoice_number }}</td><td>{{ r.invoice.customer|default:"—" }}</td><td>{{ r.return_date }}</td><td class="text-end">{{ r.total_amount }}</td>
+                    <td><span class="badge bg-secondary">{{ r.get_docstatus_display }}</span></td>
+                    <td><a href="{% url 'billing:sales_return_detail' r.pk %}" class="btn btn-sm btn-outline-primary">View</a></td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="7" class="text-center text-muted py-4">Nothing here yet.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1743,3 +1743,6 @@ def dealer_rc_handover_amend(request, pk):
     except ValueError as e:
         messages.error(request, str(e))
     return redirect('sales:dealer_rc_handover_detail', pk=pk)
+
+
+from sales.register_views import *  # noqa: E402,F401,F403

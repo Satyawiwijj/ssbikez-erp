@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}AMC Purchase Report — SSBikez ERP{% endblock %}
+{% block page_title %}AMC Purchase Report{% endblock %}
+{% block topbar_actions %}
+<button onclick="window.print()" class="btn btn-sm btn-outline-primary">
+  <i class="fas fa-print me-1"></i>Print
+</button>
+{% endblock %}
+
+{% block content %}
+{% include 'accounts/_vas_stock_report_body.html' %}
+{% endblock %}

@@ -1106,7 +1106,109 @@ class InspayCreation(DocStatusMixin, PaymentCollectionMixin, models.Model):
     )
     created_at       = models.DateTimeField(auto_now_add=True)
 
+    @staticmethod
+    def postpaid_limit():
+        """The configured ceiling for post-paid insurance suppliers, or None.
+
+        None means "nobody has configured this yet", which is NOT the same as a
+        zero limit: on a fresh install no row exists, and reading that as nil
+        headroom would refuse every Inspay Creation on day one. Callers must
+        treat None as "no gate", never as 0.
+
+        The reference's `Post Paid Insurance Supplier Limit` is a Single doctype
+        -- exactly one record, with `supplier_type` a free-text label defaulting
+        to "Post Paid" rather than a link to anything. It therefore cannot select
+        a row per supplier, and this Django table (which can hold several rows)
+        takes the most recently created one as the effective setting, matching
+        the one-record semantics of the Single.
+        """
+        from masters.models import PostPaidInsuranceSupplierLimit
+        row = PostPaidInsuranceSupplierLimit.objects.order_by('-created_at', '-pk').first()
+        return row.limit_amount if row else None
+
+    def postpaid_exposure(self):
+        """What this supplier would be carrying if this document were submitted:
+        the outstanding balance of their other submitted Inspay Creations, plus
+        this one's.
+
+        Outstanding is DERIVED (batch total less payments actually completed)
+        rather than read from the stored `pending_amount`, for the same reason
+        `PaymentCollectionMixin` exists at all: a stored balance is only as good
+        as the last thing that wrote it, and a credit gate that lets money
+        through on a stale figure is worse than no gate. Done in two queries
+        rather than per-document, so a supplier with years of history does not
+        turn one submit into hundreds of round trips.
+        """
+        from decimal import Decimal
+
+        from billing.models import Payment
+
+        siblings = list(
+            InspayCreation.objects
+            .filter(supplier_id=self.supplier_id, docstatus=self.DocStatus.SUBMITTED)
+            .exclude(pk=self.pk)
+            .values_list('pk', 'total_amount')
+        )
+        doctype, _ = self.payment_reference
+        received = {
+            row['reference_docname']: row['total']
+            for row in Payment.objects
+            .filter(reference_doctype=doctype,
+                    reference_docname__in=[str(pk) for pk, _ in siblings],
+                    payment_status=Payment.PaymentStatus.COMPLETED)
+            .values('reference_docname')
+            .annotate(total=models.Sum('amount'))
+        }
+        exposure = Decimal('0')
+        for pk, total in siblings:
+            # Floored per document, not on the sum: over-collecting one document
+            # is not credit headroom on another.
+            outstanding = (total or Decimal('0')) - (received.get(str(pk)) or Decimal('0'))
+            if outstanding > 0:
+                exposure += outstanding
+        # A cancelled document owes nothing, so it must not inflate the figure the
+        # detail page shows. It cannot affect the gate itself -- submit() only
+        # runs from Draft -- but the same number is displayed, and a cancelled
+        # batch counted against a supplier's headroom would read as a live debt.
+        if not self.is_cancelled:
+            own = (self.collectable_total - self.advance_already_paid - self.amount_received)
+            if own > 0:
+                exposure += own
+        return exposure
+
+    def assert_within_postpaid_limit(self):
+        """Reference `Inspay Creation.before_submit` -> `inspay_supplier_credit_balance`:
+        a post-paid insurance supplier pushed past their limit is refused and told
+        to settle the pending amount first.
+
+        Only the post-paid half of that reference call is reproduced. Its prepaid
+        half compares the supplier's account credit balance against the pending
+        amount, and this app has no running party balance to compare against --
+        the accounts-payable gap already recorded in DEVIATIONS.md. A gate that
+        silently passed everything would read as implemented; refusing to guess
+        is the honest option.
+        """
+        if not self.supplier_id or self.supplier.is_prepaid_supplier:
+            return
+        limit = self.postpaid_limit()
+        if limit is None:
+            return
+        exposure = self.postpaid_exposure()
+        if exposure > limit:
+            raise ValueError(
+                f'{self.supplier} is a Post Paid Insurance Supplier. Amount limit '
+                f'is {limit}, but this would take the total to {exposure}. Collect '
+                f'the pending insurance amount before submitting this one.'
+            )
+
     def submit(self, user):
+        # The credit gate lives here rather than in the view or the form because
+        # submit() is the only door out of Draft: the shell, a management command
+        # and any future importer all pass through it, and it is also what
+        # recognises the revenue below. A check on the view would be one code
+        # path's worth of protection; clean() would not fire at all, since it runs
+        # when the draft is saved and not on the submit transition.
+        self.assert_within_postpaid_limit()
         # Reference raises a Sales Invoice for this document on submit
         # (see billing.post_source_revenue). Posted after super() so a
         # rejected submit never recognises revenue.

@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}RTO Income — SSBikez ERP{% endblock %}
+{% block page_title %}RTO Income{% endblock %}
+{% block content %}
+<nav class="breadcrumb-bar">
+    <a href="{% url 'accounts:dashboard' %}">Home</a><span class="bc-sep">/</span>
+    <span class="bc-current">RTO Income</span>
+</nav>
+<form method="get" class="mb-3">
+    <div class="input-group" style="max-width:420px;">
+        <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search income type or source" aria-label="Search RTO income">
+        <button class="btn btn-outline-secondary"><i class="fas fa-search"></i></button>
+    </div>
+</form>
+<div class="card">
+    <div class="table-wrapper">
+        <table class="table">
+            <thead><tr><th>Date</th><th>Income Type</th><th>Collected From</th><th>Registration</th><th class="text-end">Amount</th></tr></thead>
+            <tbody>
+            {% for row in rows %}
+                <tr>
+                    <td>{{ row.date }}</td>
+                    <td>{{ row.income_type }}</td>
+                    <td>{{ row.collected_from|default:"—" }}</td>
+                    <td>{{ row.rto_registration }}</td>
+                    <td class="text-end">{{ row.amount }}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="5" class="text-center text-muted py-4">No RTO income recorded yet.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<div class="mt-3 text-end fw-semibold">Total: {{ total_amount }}</div>
+{% endblock %}
