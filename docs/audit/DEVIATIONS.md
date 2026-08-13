@@ -787,7 +787,7 @@ existing idempotent path. Migration `billing.0040`.
 | Exchange Dealer Payment | **Built** | |
 | Vehicle Delivery | **Built** (screen wired) | |
 | RTO Expenses Creation | Not built | Money flows **out**. The collection flow would post an outgoing payment as an incoming one — worse than not posting it. Needs the running party balance in the accounts-payable entry below |
-| Inspay Creation | Not built | Carries the mixin and works at model level, but has **no views and no URLs anywhere** — no detail page to collect against. Wiring it would mean inventing a screen for a document nobody can reach |
+| Inspay Creation | **Closed 2026-08-14** | Screens built (`service/_inspay_views.py`); the postpaid insurer credit-limit gate from `inspay_supplier_credit_balance` is enforced on submit against `masters.PostPaidInsuranceSupplierLimit`. An unconfigured limit does not block — an absent limit is not a zero limit, and treating it as one would stop all work on day one. See `service/test_inspay_screens.py` |
 | Used Vehicle Delivery | Not built | No `pending_amount` field for the balance to derive into |
 | Used Vehicle Invoice | Not built | No `pending_amount`; carries its own `final_amount` / `invoice_paid_amount` / `balance_amount` mechanism instead |
 

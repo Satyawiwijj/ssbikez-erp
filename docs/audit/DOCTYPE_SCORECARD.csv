@@ -1,95 +1,95 @@
-module,doctype,verdict,evidence
-Sales Transaction Processing,Sales Form,SCREEN,sales:enquiry_list/create/detail/update; templates/sales/enquiry_*.html
-Sales Transaction Processing,Add New Customer,SCREEN,customers:customer_create/list/update; templates/customers/
-Sales Transaction Processing,New Vehicle Sales Order,SCREEN,sales:order_list/create/detail/submit/cancel/amend (sales/urls.py:29-35)
-Sales Transaction Processing,Sales Finance,MODEL,"billing.SalesFinanceEntry exists; 0 URLs, 0 templates, 0 view refs"
-Sales Transaction Processing,Exchange Vehicle Details,SCREEN,"sales:exchange_list, sales:exchange_vehicle_dealer_*"
-Sales Transaction Processing,Vehicle Allotment,SCREEN,sales:allotment_create; templates/sales/allotment_form.html
-Sales Transaction Processing,Vehicle Fittings,SCREEN,sales:fitting_create/delete; sales.AdditionalVehicleFitting
-Sales Transaction Processing,New Vehicle Delivery Note,SCREEN,sales:delivery_list/create/submit/cancel/amend
-Sales Transaction Processing,Sales Finance Entry,MODEL,"billing.SalesFinanceEntry(+Item); 0 URLs, 0 templates"
-Sales Transaction Processing,Exchange RC Customer Hand Over,SCREEN,"rto:rc_hand_over_*, sales:dealer_rc_handover_*"
-Sales Transaction Processing,New Vehicle Sales Invoice,SCREEN,"billing:invoice_* (37 URLs incl. pdf, md_approve)"
-Sales Transaction Processing,Inspay Creation,MODEL,"service.InspayCreation(+Item); 0 URLs, 0 templates -- open deviation"
-Sales Transaction Processing,Form 20 Creation,SCREEN,"rto:form20_creation_*, rto:form20_print"
-Sales Transaction Processing,Regpay Creation,SCREEN,rto:regpay_creation_create/detail/submit/cancel
-Sales Transaction Processing,RTO Income Creation,SCREEN,rto:rto_income_create; templates/rto/rto_income_form.html
-Sales Transaction Processing,Registration No Creation,SCREEN,"rto:registration_*, rto:registration_no_creation_*"
-Sales Transaction Processing,RSA,SCREEN,vas:rsa_* (15 URLs)
-Sales Transaction Processing,AMC,SCREEN,vas:amc_* (9 URLs)
-Sales Transaction Processing,Protection Plus,SCREEN,vas:pp_create/list/detail/submit/cancel/amend
-Sales Transaction Processing,Number Order Entry Creation,SCREEN,rto:number_order_entry_create/detail/submit/cancel
-Sales Transaction Processing,Number Receipt Entry Creation,SCREEN,rto:number_receipt_entry_create/detail/submit/cancel
-Sales Transaction Processing,Number Plate Issue,SCREEN,rto:number_plate_issue_* (single-party; reference is multi-party)
-Sales Transaction Processing,RC Book Creation,SCREEN,rto:rc_book_creation_*
-Sales Transaction Processing,RC Book Issue,SCREEN,"rto:rc_book_issue_*, used_vehicles:rc_book_issue_*"
-Sales Transaction Processing,RTO Expenses Creation,SCREEN,rto:rto_payment_create/detail/submit/cancel
-Sales Transaction Processing,Payment Reconciliation,SCREEN,billing:payment_reconciliation
-Fuel Expense Management,Fuel Purpose List,MODEL,masters.FuelFillPurpose; admin.py only
-Fuel Expense Management,Fuel Slip Lists,MODEL,accounts.FuelSlip (DocStatusMixin); admin.py only
-Fuel Expense Management,Fuel Voucher Lists,MODEL,accounts.FuelVoucherMaster (DocStatusMixin); admin.py only
-Fuel Expense Management,Fuel Supplier Payment,MODEL,accounts.FuelSupplierPayment (DocStatusMixin); admin.py only
-Inventory Management,Item,SCREEN,spares:item_list/create/detail/update/delete
-Inventory Management,Item Group,SCREEN,masters:category_list/create/update
-Inventory Management,Brand,ABSENT,"no model, no URL, no template"
-Inventory Management,Warehouse,SCREEN,masters:warehouse_list/create/update
-Inventory Management,Stock Entry,SCREEN,"customers:vehicle_stock_*, spares:stock_count_*, spares:stock_transfer_*"
-Inventory Management,Serial No,ABSENT,"no model, no URL, no template"
-Inventory Management,Batch,ABSENT,"no model, no URL, no template"
-Inventory Management,Stock Ledger,MODEL,spares.StockLedger read only by accounts/context_processors.py:38; no screen
-Inventory Management,Stock Balance,SCREEN,spares:stock_report; templates/spares/stock_report.html
-Inventory Management,Bin,SCREEN,masters:bin_list/create/update
-Inventory Management,Price List,SCREEN,"masters:customer_price_*, masters:dealer_price_list_*"
-Inventory Management,Item Price,SCREEN,"masters:customer_price_*, spares:mrp_revision_*"
-Inventory Management,UOM,ABSENT,"no model, no URL, no template"
-Spares Procurement,Spares Category,SCREEN,masters:category_*; templates/spares/category_*.html
-Spares Procurement,Spares Bulk Insert,SCREEN,spares:bulk_insert; templates/spares/bulk_insert.html
-Spares Procurement,Add New Spares,SCREEN,spares:item_create
-Spares Procurement,Request Supplier Quote,SCREEN,spares:request_supplier_quote_* (5 URLs)
-Spares Procurement,Supplier Quote,SCREEN,"spares:quote_list; spares.SupplierQuote(+Item,+Tax)"
-Spares Procurement,Counter Sale,SCREEN,spares:counter_sale_* (5 URLs)
-Spares Procurement,Counter Sale Return,SCREEN,spares:counter_return_* (4 URLs)
-Spares Procurement,Spares Purchase Order,SCREEN,"spares:order_list; spares.PurchaseOrder(+Item,+Tax)"
-Spares Procurement,Spares Purchase Invoice,SCREEN,spares:invoice_list/create/detail/submit/cancel/amend (spares/urls.py:32-38)
-Spares Procurement,Spares MRP Prices,SCREEN,spares:mrp_revision_* (5 URLs)
-Spares Procurement,Rack List,SCREEN,masters:rack_list/create/update
-Spares Procurement,Bin List,SCREEN,masters:bin_list/create/update
-Spares Procurement,Service Spares Issue Return,SCREEN,spares:service_spares_issue_return_* (5 URLs)
-Sales & Returns,Sales Invoice Return,ABSENT,no credit-note/return model or screen; counter_return is a different doctype
-Reporting,Vehicle Stock Room,ABSENT,no such report
-Reporting,Vehicle Stock Report,SCREEN,"customers:vehicle_stock_list, customers:stock_aging"
-Reporting,Customer Price List Report,SCREEN,"masters:customer_price_list (master screen, not a report view)"
-Reporting,Dealer Price List Report,SCREEN,masters:dealer_price_list_list
-Reporting,ATOZ - Sales,ABSENT,no such report
-Reporting,Protection Plus Purchase Report,ABSENT,vas:pp_list exists; no purchase report
-Reporting,AMC Purchase Report,ABSENT,vas:amc_list exists; no purchase report
-Reporting,Spares Stock Report,SCREEN,spares:stock_report
-Reporting,Reports,SCREEN,accounts:sales_report/service_report/spares_report/gst_report
-Reporting,Number Plate Issue Report,ABSENT,rto:plate_list exists; no report view
-Reporting,RTO Income Creation Report,ABSENT,rto:rto_income_create exists; no report view
-Reporting,Dealer Stock Report,ABSENT,no such report
-Service Lead Generation & Management,Service Enquiry Bulk Import,SCREEN,service:enquiry_bulk_import; templates/service/bulk_import.html
-Service Lead Generation & Management,Service Enquiry,SCREEN,service:enquiry_list/detail; service.ServiceEnquiry
-Service Lead Generation & Management,Service Appointment Booking,SCREEN,service:appointment_list; sales:appointment_* (13 URLs)
-Service Lead Generation & Management,Service Feed Back,SCREEN,service:service_feedback_create/detail; service.ServiceFeedback
-Master Settings,Customer,SCREEN,customers:customer_* (14 URLs)
-Master Settings,Item,SCREEN,spares:item_*
-Master Settings,Supplier,SCREEN,masters:supplier_*; billing:supplier_payment_*
-Master Settings,Item Group,SCREEN,masters:category_*
-Master Settings,Brand,ABSENT,"no model, no URL, no template"
-Master Settings,Warehouse,SCREEN,masters:warehouse_*
-Master Settings,Price List,SCREEN,"masters:customer_price_*, masters:dealer_price_list_*"
-Master Settings,UOM,ABSENT,"no model, no URL, no template"
-Master Settings,Company,SCREEN,accounts:company_settings; accounts.CompanySettings
-Master Settings,Branch,SCREEN,accounts:branch_list/create/update
-Master Settings,Employee,SCREEN,accounts:user_list/create/update (User doubles as employee)
-Master Settings,Tax Template,MODEL,GST rates on accounts.CompanySettings; no reusable tax-template doctype
-Floor Supervisor Module,Warranty Claim,SCREEN,service:warranty_claim_* (5 URLs)
-Floor Supervisor Module,Insurance Estimation Master,SCREEN,service:insurance_estimation_* (4 URLs)
-Floor Supervisor Module,Insurance Claim,SCREEN,service:insurance_claim_* (4 URLs)
-Floor Supervisor Module,Service Invoice Discount Percentage,SCREEN,service:discount_master_list/create/update
-Floor Supervisor Module,Spares Purchase Estimation Master,SCREEN,spares:estimation_list/create/detail/cancel
-Floor Supervisor Module,Vehicle Service Master,SCREEN,service:vehicle_service_master_* (4 URLs)
-Floor Supervisor Module,Revisit List,SCREEN,service:revisit_create; service.JobCardRevisit
-Floor Supervisor Module,Service Enquiry Datas Create,SCREEN,service:enquiry_list/create
-Floor Supervisor Module,New Vehicle Labour Work,SCREEN,"service:labor_charge_*, service:labor_alteration_*"
+module,doctype,status,url_name,path,note
+Sales Transaction Processing,Sales Form,AVAILABLE,sales:enquiry_list,/sales/enquiries/,
+Sales Transaction Processing,Add New Customer,AVAILABLE,customers:customer_list,/customers/,
+Sales Transaction Processing,New Vehicle Sales Order,AVAILABLE,sales:order_list,/sales/orders/,
+Sales Transaction Processing,Sales Finance,AVAILABLE,billing:sales_finance_entry_list,/billing/sales-finance-entries/,
+Sales Transaction Processing,Exchange Vehicle Details,AVAILABLE,sales:exchange_list,/sales/exchange-list/,
+Sales Transaction Processing,Vehicle Allotment,AVAILABLE,sales:allotment_list,/sales/allotments/,Register; allotted from a sales order
+Sales Transaction Processing,Vehicle Fittings,AVAILABLE,sales:fitting_list,/sales/fittings/,Register; added from a sales order
+Sales Transaction Processing,New Vehicle Delivery Note,AVAILABLE,sales:delivery_list,/sales/delivery-list/,
+Sales Transaction Processing,Sales Finance Entry,AVAILABLE,billing:sales_finance_entry_list,/billing/sales-finance-entries/,
+Sales Transaction Processing,Exchange RC Customer Hand Over,AVAILABLE,sales:dealer_rc_handover_list,/sales/dealer-rc-handover/,
+Sales Transaction Processing,New Vehicle Sales Invoice,AVAILABLE,billing:invoice_list,/billing/invoices/,
+Sales Transaction Processing,Inspay Creation,AVAILABLE,service:inspay_creation_list,/service/inspay-creations/,
+Sales Transaction Processing,Form 20 Creation,AVAILABLE,rto:form20_creation_create,/rto/form20-creation/create/,
+Sales Transaction Processing,Regpay Creation,AVAILABLE,rto:regpay_creation_create,/rto/regpay-creation/create/,
+Sales Transaction Processing,RTO Income Creation,AVAILABLE,rto:rto_income_list,/rto/income/,Register; entered from a registration
+Sales Transaction Processing,Registration No Creation,AVAILABLE,rto:registration_list,/rto/,
+Sales Transaction Processing,RSA,AVAILABLE,vas:rsa_list,/vas/rsa/,
+Sales Transaction Processing,AMC,AVAILABLE,vas:amc_list,/vas/amc/,
+Sales Transaction Processing,Protection Plus,AVAILABLE,vas:pp_list,/vas/protection-plus/,
+Sales Transaction Processing,Number Order Entry Creation,AVAILABLE,rto:number_order_entry_create,/rto/number-order-entry/create/,
+Sales Transaction Processing,Number Receipt Entry Creation,AVAILABLE,rto:number_receipt_entry_create,/rto/number-receipt-entry/create/,
+Sales Transaction Processing,Number Plate Issue,AVAILABLE,rto:number_plate_issue_create,/rto/number-plate-issue/create/,Single-party; the reference is multi-party -- recorded deviation
+Sales Transaction Processing,RC Book Creation,AVAILABLE,rto:rc_book_creation_create,/rto/rc-book-creation/create/,
+Sales Transaction Processing,RC Book Issue,AVAILABLE,rto:rc_book_issue_create,/rto/rc-book-issue/create/,
+Sales Transaction Processing,RTO Expenses Creation,AVAILABLE,rto:rto_payment_create,/rto/rto-payment/create/,
+Sales Transaction Processing,Payment Reconciliation,AVAILABLE,billing:payment_reconciliation,/billing/reconciliation/,
+Fuel Expense Management,Fuel Purpose List,AVAILABLE,masters:fuel_purpose_list,/masters/fuel-purposes/,
+Fuel Expense Management,Fuel Slip Lists,AVAILABLE,accounts:fuel_slip_list,/accounts/fuel-slips/,
+Fuel Expense Management,Fuel Voucher Lists,AVAILABLE,accounts:fuel_voucher_list,/accounts/fuel-vouchers/,
+Fuel Expense Management,Fuel Supplier Payment,AVAILABLE,accounts:fuel_supplier_payment_list,/accounts/fuel-supplier-payments/,
+Inventory Management,Item,AVAILABLE,spares:item_list,/spares/items/,
+Inventory Management,Item Group,AVAILABLE,masters:category_list,/masters/categories/,
+Inventory Management,Brand,AVAILABLE,masters:brand_list,/masters/brands/,
+Inventory Management,Warehouse,AVAILABLE,masters:warehouse_list,/masters/warehouses/,
+Inventory Management,Stock Entry,AVAILABLE,spares:stock_transfer_list,/spares/stock-transfers/,
+Inventory Management,Serial No,AVAILABLE,spares:serial_no_list,/spares/serial-numbers/,
+Inventory Management,Batch,AVAILABLE,spares:batch_list,/spares/batches/,
+Inventory Management,Stock Ledger,AVAILABLE,spares:stock_ledger,/spares/stock-ledger/,
+Inventory Management,Stock Balance,AVAILABLE,spares:stock_report,/spares/stock/,
+Inventory Management,Bin,AVAILABLE,masters:bin_list,/masters/bins/,
+Inventory Management,Price List,AVAILABLE,masters:customer_price_list,/masters/customer-price/,
+Inventory Management,Item Price,AVAILABLE,spares:mrp_revision_list,/spares/mrp-revisions/,
+Inventory Management,UOM (Unit of Measure),AVAILABLE,masters:uom_list,/masters/uoms/,
+Spares Procurement,Spares Category,AVAILABLE,masters:category_list,/masters/categories/,
+Spares Procurement,Spares Bulk Insert,AVAILABLE,spares:bulk_insert,/spares/bulk-insert/,
+Spares Procurement,Add New Spares,AVAILABLE,spares:item_create,/spares/items/create/,
+Spares Procurement,Request Supplier Quote,AVAILABLE,spares:request_supplier_quote_list,/spares/request-quotes/,
+Spares Procurement,Supplier Quote,AVAILABLE,spares:quote_list,/spares/quotes/,
+Spares Procurement,Counter Sale,AVAILABLE,spares:counter_sale_list,/spares/counter-sales/,
+Spares Procurement,Counter Sale Return,AVAILABLE,spares:counter_return_list,/spares/counter-returns/,
+Spares Procurement,Spares Purchase Order,AVAILABLE,spares:order_list,/spares/orders/,
+Spares Procurement,Spares Purchase Invoice,AVAILABLE,spares:invoice_list,/spares/invoices/,
+Spares Procurement,Spares MRP Prices,AVAILABLE,spares:mrp_revision_list,/spares/mrp-revisions/,
+Spares Procurement,Rack List,AVAILABLE,masters:rack_list,/masters/racks/,
+Spares Procurement,Bin List,AVAILABLE,masters:bin_list,/masters/bins/,
+Spares Procurement,Service Spares Issue Return,AVAILABLE,spares:service_spares_issue_return_list,/spares/service-spares-returns/,
+Sales & Returns,Sales Invoice Return,AVAILABLE,billing:sales_return_list,/billing/sales-returns/,
+Reporting,Vehicle Stock Room,AVAILABLE,accounts:vehicle_stock_room_report,/accounts/reports/vehicle-stock-room/,
+Reporting,Vehicle Stock Report,AVAILABLE,customers:vehicle_stock_list,/customers/stock/,
+Reporting,Customer Price List Report,AVAILABLE,masters:customer_price_list,/masters/customer-price/,
+Reporting,Dealer Price List Report,AVAILABLE,masters:dealer_price_list_list,/masters/dealer-price-list/,
+Reporting,ATOZ - Sales,AVAILABLE,accounts:atoz_sales_report,/accounts/reports/atoz-sales/,
+Reporting,Protection Plus Purchase Report,AVAILABLE,accounts:protection_plus_purchase_report,/accounts/reports/protection-plus-purchase/,
+Reporting,AMC Purchase Report,AVAILABLE,accounts:amc_purchase_report,/accounts/reports/amc-purchase/,
+Reporting,Spares Stock Report,AVAILABLE,spares:stock_report,/spares/stock/,
+Reporting,Reports,AVAILABLE,accounts:sales_report,/accounts/reports/sales/,Sales / Service / Spares / GST
+Reporting,Number Plate Issue Report,AVAILABLE,accounts:number_plate_issue_report,/accounts/reports/number-plate-issue/,
+Reporting,RTO Income Creation Report,AVAILABLE,accounts:rto_income_report,/accounts/reports/rto-income/,
+Reporting,Dealer Stock Report,AVAILABLE,accounts:dealer_stock_report,/accounts/reports/dealer-stock/,
+Service Lead Generation & Management,Service Enquiry Bulk Import,AVAILABLE,service:enquiry_bulk_import,/service/bulk-import/,
+Service Lead Generation & Management,Service Enquiry,AVAILABLE,service:enquiry_list,/service/,
+Service Lead Generation & Management,Service Appointment Booking,AVAILABLE,service:appointment_list,/service/appointments/,
+Service Lead Generation & Management,Service Feed Back,AVAILABLE,service:service_feedback_list,/service/service-feedback/,Register; recorded against a job card
+Master Settings,Customer,AVAILABLE,customers:customer_list,/customers/,
+Master Settings,Item,AVAILABLE,spares:item_list,/spares/items/,
+Master Settings,Supplier,AVAILABLE,masters:supplier_list,/masters/suppliers/,
+Master Settings,Item Group,AVAILABLE,masters:category_list,/masters/categories/,
+Master Settings,Brand,AVAILABLE,masters:brand_list,/masters/brands/,
+Master Settings,Warehouse,AVAILABLE,masters:warehouse_list,/masters/warehouses/,
+Master Settings,Price List,AVAILABLE,masters:customer_price_list,/masters/customer-price/,
+Master Settings,UOM,AVAILABLE,masters:uom_list,/masters/uoms/,
+Master Settings,Company,AVAILABLE,accounts:company_settings,/accounts/settings/,
+Master Settings,Branch,AVAILABLE,accounts:branch_list,/accounts/branches/,
+Master Settings,Employee,AVAILABLE,accounts:user_list,/accounts/users/,Users double as employees
+Master Settings,Tax Template,AVAILABLE,accounts:company_settings,/accounts/settings/,"GST rates live on Company Settings -- single-rate-set design, recorded deviation"
+Floor Supervisor Module,Warranty Claim,AVAILABLE,service:warranty_claim_list,/service/warranty-claims/,
+Floor Supervisor Module,Insurance Estimation Master,AVAILABLE,service:insurance_estimation_create,/service/insurance-estimations/create/,
+Floor Supervisor Module,Insurance Claim,AVAILABLE,service:insurance_claim_list,/service/insurance-claims/,
+Floor Supervisor Module,Service Invoice Discount Percentage,AVAILABLE,service:discount_master_list,/service/discount-master/,
+Floor Supervisor Module,Spares Purchase Estimation Master,AVAILABLE,spares:estimation_list,/spares/estimations/,
+Floor Supervisor Module,Vehicle Service Master,AVAILABLE,service:vehicle_service_master_list,/service/vehicle-service-master/,
+Floor Supervisor Module,Revisit List,AVAILABLE,service:revisit_list,/service/revisits/,Register; scheduled from a job card
+Floor Supervisor Module,Service Enquiry Datas Create,AVAILABLE,service:enquiry_create,/service/enquiries/create/,
+Floor Supervisor Module,New Vehicle Labour Work,AVAILABLE,service:labor_charge_list,/service/labor-charges/,
