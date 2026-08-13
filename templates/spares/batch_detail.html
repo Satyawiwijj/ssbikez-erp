@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}Batch — SSBikez ERP{% endblock %}
+{% block page_title %}Batch{% endblock %}
+{% block topbar_actions %}
+<a href="{% url 'spares:batch_update' batch.pk %}" class="btn btn-sm btn-primary"><i class="fas fa-edit me-1"></i>Edit</a>
+<a href="{% url 'spares:batch_list' %}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i>Back</a>
+{% endblock %}
+{% block content %}
+<nav class="breadcrumb-bar">
+    <a href="{% url 'accounts:dashboard' %}">Home</a><span class="bc-sep">/</span>
+    <a href="{% url 'spares:batch_list' %}">Batches</a><span class="bc-sep">/</span>
+    <span class="bc-current">{{ batch }}</span>
+</nav>
+<div class="card">
+    <div class="card-header"><span class="card-title">{{ batch }}</span></div>
+    <div class="card-body"><dl class="row mb-0">
+        <dt class="col-sm-3">Batch</dt><dd class="col-sm-9">{{ batch.batch_id|default_if_none:"—" }}</dd>
+        <dt class="col-sm-3">Item</dt><dd class="col-sm-9">{{ batch.item|default_if_none:"—" }}</dd>
+        <dt class="col-sm-3">Manufacturing Date</dt><dd class="col-sm-9">{{ batch.manufacturing_date|default_if_none:"—" }}</dd>
+        <dt class="col-sm-3">Expiry Date</dt><dd class="col-sm-9">{{ batch.expiry_date|default_if_none:"—" }}</dd>
+        <dt class="col-sm-3">Quantity</dt><dd class="col-sm-9">{{ batch.batch_qty|default_if_none:"—" }}</dd>
+        <dt class="col-sm-3">Supplier</dt><dd class="col-sm-9">{{ batch.supplier|default_if_none:"—" }}</dd>
+        <dt class="col-sm-3">Remarks</dt><dd class="col-sm-9">{{ batch.remarks|default_if_none:"—" }}</dd>
+    </dl></div>
+</div>
+{% endblock %}

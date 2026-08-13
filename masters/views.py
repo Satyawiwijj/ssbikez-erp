@@ -7,14 +7,14 @@ from accounts.permissions import require_module_action
 from .models import (
     SparesCategory, Supplier, Warehouse, Rack, Bin, OrderFormSettings, OrderFormSeries,
     ModelAndPrice, CustomerPrice, DealerPriceList, VehicleFittingSpares,
-    BunkName, FuelFillPurpose,
+    BunkName, FuelFillPurpose, Brand, UOM,
 )
 from .forms import (
     SparesCategoryForm, SupplierForm, WarehouseForm, RackForm, BinForm, OrderFormSettingsForm,
     ModelAndPriceForm, CustomerPriceForm, CustomerPriceItemFormSet,
     DealerPriceListForm, DealerPriceItemFormSet,
     VehicleFittingSparesForm, VehicleFittingSpareItemFormSet,
-    BunkNameForm, FuelFillPurposeForm,
+    BunkNameForm, FuelFillPurposeForm, BrandForm, UOMForm,
 )
 
 
@@ -532,3 +532,68 @@ def bunk_update(request, pk):
         return redirect('masters:bunk_list')
     return render(request, 'masters/bunk_form.html',
                   {'form': form, 'title': 'Edit Fuel Bunk', 'object': obj})
+
+
+# ── Brand / UOM ──────────────────────────────────────────────────────────────
+#
+# Both are named in the client's Inventory Management and Master Settings lists
+# and neither existed. See spares/test_inventory_primitives.py.
+
+@login_required
+@require_module_action('masters', 'view')
+def brand_list(request):
+    return render(request, 'masters/brand_list.html', {'brands': Brand.objects.all()})
+
+
+@login_required
+@require_module_action('masters', 'create')
+def brand_create(request):
+    form = BrandForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, 'Brand created.')
+        return redirect('masters:brand_list')
+    return render(request, 'masters/brand_form.html', {'form': form, 'title': 'New Brand'})
+
+
+@login_required
+@require_module_action('masters', 'edit')
+def brand_update(request, pk):
+    obj = get_object_or_404(Brand, pk=pk)
+    form = BrandForm(request.POST or None, instance=obj)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, 'Brand updated.')
+        return redirect('masters:brand_list')
+    return render(request, 'masters/brand_form.html',
+                  {'form': form, 'title': 'Edit Brand', 'object': obj})
+
+
+@login_required
+@require_module_action('masters', 'view')
+def uom_list(request):
+    return render(request, 'masters/uom_list.html', {'uoms': UOM.objects.all()})
+
+
+@login_required
+@require_module_action('masters', 'create')
+def uom_create(request):
+    form = UOMForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, 'UOM created.')
+        return redirect('masters:uom_list')
+    return render(request, 'masters/uom_form.html', {'form': form, 'title': 'New UOM'})
+
+
+@login_required
+@require_module_action('masters', 'edit')
+def uom_update(request, pk):
+    obj = get_object_or_404(UOM, pk=pk)
+    form = UOMForm(request.POST or None, instance=obj)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, 'UOM updated.')
+        return redirect('masters:uom_list')
+    return render(request, 'masters/uom_form.html',
+                  {'form': form, 'title': 'Edit UOM', 'object': obj})

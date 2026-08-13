@@ -809,3 +809,58 @@ ServiceSparesWarrantyItemFormSet = inlineformset_factory(
     ServiceSparesWarranty, ServiceSparesWarrantyItem,
     form=ServiceSparesWarrantyItemForm, extra=1, can_delete=True
 )
+
+
+# ---------------------------------------------------------------------------
+# Serial No / Batch (see spares/test_inventory_primitives.py)
+# ---------------------------------------------------------------------------
+
+from .models import Batch, SerialNo  # noqa: E402
+
+
+def _inventory_style(form):
+    for field in form.fields.values():
+        widget = field.widget
+        if isinstance(widget, forms.CheckboxInput):
+            widget.attrs.setdefault('class', 'form-check-input')
+        elif isinstance(widget, forms.Select):
+            widget.attrs.setdefault('class', 'form-select')
+        else:
+            widget.attrs.setdefault('class', 'form-control')
+
+
+class SerialNoForm(AccessibleFormMixin, forms.ModelForm):
+    class Meta:
+        model = SerialNo
+        fields = ['serial_no', 'item', 'warehouse', 'status', 'purchase_date',
+                  'purchase_rate', 'warranty_expiry_date', 'delivery_date', 'remarks']
+        widgets = {
+            'purchase_date': forms.DateInput(attrs={'type': 'date'}),
+            'warranty_expiry_date': forms.DateInput(attrs={'type': 'date'}),
+            'delivery_date': forms.DateInput(attrs={'type': 'date'}),
+            'remarks': forms.Textarea(attrs={'rows': 2}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _inventory_style(self)
+        # Offering an item that is not serial-tracked would create a serial
+        # nothing ever looks up.
+        self.fields['item'].queryset = SparesItem.objects.filter(has_serial_no=True)
+
+
+class BatchForm(AccessibleFormMixin, forms.ModelForm):
+    class Meta:
+        model = Batch
+        fields = ['batch_id', 'item', 'manufacturing_date', 'expiry_date',
+                  'batch_qty', 'supplier', 'remarks']
+        widgets = {
+            'manufacturing_date': forms.DateInput(attrs={'type': 'date'}),
+            'expiry_date': forms.DateInput(attrs={'type': 'date'}),
+            'remarks': forms.Textarea(attrs={'rows': 2}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _inventory_style(self)
+        self.fields['item'].queryset = SparesItem.objects.filter(has_batch_no=True)

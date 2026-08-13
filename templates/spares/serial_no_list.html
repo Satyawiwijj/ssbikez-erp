@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Serial Numbers — SSBikez ERP{% endblock %}
+{% block page_title %}Serial Numbers{% endblock %}
+{% block topbar_actions %}
+<a href="{% url 'spares:serial_no_create' %}" class="btn btn-sm btn-primary"><i class="fas fa-plus me-1"></i>New</a>
+{% endblock %}
+{% block content %}
+<nav class="breadcrumb-bar">
+    <a href="{% url 'accounts:dashboard' %}">Home</a><span class="bc-sep">/</span>
+    <span class="bc-current">Serial Numbers</span>
+</nav>
+<form method="get" class="mb-3">
+    <div class="input-group" style="max-width:420px;">
+        <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search serial or item" aria-label="Search serial or item">
+        <button class="btn btn-outline-secondary"><i class="fas fa-search"></i></button>
+    </div>
+</form>
+<div class="card">
+    <div class="table-wrapper">
+        <table class="table">
+            <thead><tr><th>Serial No</th><th>Item</th><th>Warehouse</th><th>Status</th><th>Warranty Till</th><th>Action</th></tr></thead>
+            <tbody>
+            {% for serial in serials %}
+                <tr><td>{{ serial.serial_no }}</td><td>{{ serial.item }}</td><td>{{ serial.warehouse|default:"—" }}</td><td><span class="badge bg-secondary">{{ serial.get_status_display }}</span></td><td>{{ serial.warranty_expiry_date|default:"—" }}</td><td><a href="{% url 'spares:serial_no_detail' serial.pk %}" class="btn btn-sm btn-outline-primary">View</a></td></tr>
+            {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-4">Nothing here yet.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}

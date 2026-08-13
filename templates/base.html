@@ -729,6 +729,9 @@ setInterval(loadNotificationCount, 60000);
   <a href="{% url 'spares:issue_alteration_list' %}" class="sidebar-link" data-href="/spares/issue-alterations/"><i class="nav-icon fas fa-share-square"></i> Issue Alterations</a>
   <a href="{% url 'spares:service_spares_issue_return_list' %}" class="sidebar-link" data-href="/spares/service-spares-returns/"><i class="nav-icon fas fa-undo"></i> Service Spares Issue Returns</a>
   <a href="{% url 'spares:stock_report' %}" class="sidebar-link" data-href="/spares/stock/"><i class="nav-icon fas fa-chart-bar"></i> Stock Report</a>
+  <a href="{% url 'spares:stock_ledger' %}" class="sidebar-link" data-href="/spares/stock-ledger/"><i class="nav-icon fas fa-list-alt"></i> Stock Ledger</a>
+  <a href="{% url 'spares:serial_no_list' %}" class="sidebar-link" data-href="/spares/serial-numbers/"><i class="nav-icon fas fa-barcode"></i> Serial Numbers</a>
+  <a href="{% url 'spares:batch_list' %}" class="sidebar-link" data-href="/spares/batches/"><i class="nav-icon fas fa-layer-group"></i> Batches</a>
   <a href="{% url 'spares:stock_transfer_list' %}" class="sidebar-link" data-href="/spares/stock-transfers/"><i class="nav-icon fas fa-exchange-alt"></i> Stock Transfers</a>
   <a href="{% url 'spares:stock_count_list' %}" class="sidebar-link" data-href="/spares/stock-counts/"><i class="nav-icon fas fa-clipboard-check"></i> Stock Count (Reconciliation)</a>
   <a href="{% url 'spares:bulk_insert' %}" class="sidebar-link" data-href="/spares/bulk-insert/"><i class="nav-icon fas fa-file-import"></i> Bulk Import</a>
@@ -787,6 +790,8 @@ setInterval(loadNotificationCount, 60000);
   <a href="{% url 'masters:rack_list' %}" class="sidebar-link" data-href="/masters/racks/"><i class="nav-icon fas fa-th-large"></i> Racks</a>
   <a href="{% url 'masters:bin_list' %}" class="sidebar-link" data-href="/masters/bins/"><i class="nav-icon fas fa-box"></i>Bins</a>
   <a href="{% url 'masters:category_list' %}" class="sidebar-link" data-href="/masters/categories/"><i class="nav-icon fas fa-tags"></i> Categories</a>
+  <a href="{% url 'masters:brand_list' %}" class="sidebar-link" data-href="/masters/brands/"><i class="nav-icon fas fa-copyright"></i> Brands</a>
+  <a href="{% url 'masters:uom_list' %}" class="sidebar-link" data-href="/masters/uoms/"><i class="nav-icon fas fa-balance-scale"></i> Units of Measure</a>
   <a href="{% url 'masters:order_form_settings' %}" class="sidebar-link" data-href="/masters/order-form-settings/"><i class="nav-icon fas fa-list-ol"></i> Order Form Settings</a>
   <a href="{% url 'masters:order_form_series_list' %}" class="sidebar-link" data-href="/masters/order-form-series/"><i class="nav-icon fas fa-hashtag"></i> Order Form Series</a>
   <a href="{% url 'masters:model_and_price_list' %}" class="sidebar-link" data-href="/masters/model-and-price/"><i class="nav-icon fas fa-rupee-sign"></i> Model and Price</a>

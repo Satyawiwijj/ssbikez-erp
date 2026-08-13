@@ -46,6 +46,10 @@ class SparesItem(models.Model):
     helmet_name = models.CharField(max_length=200, blank=True)
     helmet_rate = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
     warranty_period_days = models.IntegerField(default=0)
+    # Reference: Item.has_serial_no / has_batch_no. Gate the Serial No and
+    # Batch masters so they only offer items that are actually tracked that way.
+    has_serial_no = models.BooleanField(default=False)
+    has_batch_no = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -1659,3 +1663,74 @@ class ServiceSparesWarrantyItem(models.Model):
 
     class Meta:
         verbose_name_plural = 'Service Spares Warranty Items'
+
+
+class SerialNo(models.Model):
+    """Reference: 'Serial No' -- one row per physically identifiable unit.
+
+    Vehicles were already serial-tracked through VehicleStock.chassis_no; spares
+    were not tracked at all, so a warranty claim on an individual part had no
+    unit to point at.
+    """
+    class Status(models.TextChoices):
+        ACTIVE = 'active', 'Active'
+        DELIVERED = 'delivered', 'Delivered'
+        EXPIRED = 'expired', 'Expired'
+
+    serial_no = models.CharField(max_length=120, unique=True)
+    item = models.ForeignKey(SparesItem, on_delete=models.PROTECT, related_name='serial_numbers')
+    warehouse = models.ForeignKey(
+        'masters.Warehouse', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='serial_numbers')
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.ACTIVE)
+    purchase_date = models.DateField(null=True, blank=True)
+    purchase_rate = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True)
+    warranty_expiry_date = models.DateField(null=True, blank=True)
+    delivery_date = models.DateField(null=True, blank=True)
+    remarks = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.serial_no
+
+    class Meta:
+        ordering = ['serial_no']
+        verbose_name = 'Serial No'
+        verbose_name_plural = 'Serial Nos'
+        indexes = [models.Index(fields=['item', 'status'], name='serialno_item_status_idx')]
+
+
+class Batch(models.Model):
+    """Reference: 'Batch' -- a manufactured lot with its own expiry."""
+    batch_id = models.CharField(max_length=120, unique=True)
+    item = models.ForeignKey(SparesItem, on_delete=models.PROTECT, related_name='batches')
+    manufacturing_date = models.DateField(null=True, blank=True)
+    expiry_date = models.DateField(null=True, blank=True)
+    batch_qty = models.DecimalField(max_digits=12, decimal_places=3, default=0, blank=True)
+    supplier = models.ForeignKey(
+        'masters.Supplier', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='batches')
+    remarks = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if (self.manufacturing_date and self.expiry_date
+                and self.expiry_date < self.manufacturing_date):
+            raise ValidationError(
+                {'expiry_date': 'Expiry date cannot be before the manufacturing date.'})
+
+    @property
+    def is_expired(self):
+        from django.utils import timezone
+        if not self.expiry_date:
+            return False
+        return self.expiry_date < timezone.now().date()
+
+    def __str__(self):
+        return self.batch_id
+
+    class Meta:
+        ordering = ['batch_id']
+        verbose_name_plural = 'Batches'
+        indexes = [models.Index(fields=['item', 'expiry_date'], name='batch_item_expiry_idx')]

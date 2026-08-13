@@ -132,4 +132,15 @@ urlpatterns = [
     path('service-spares-warranties/<int:pk>/', views.service_spares_warranty_detail, name='service_spares_warranty_detail'),
     path('service-spares-warranties/<int:pk>/submit/', views.service_spares_warranty_submit, name='service_spares_warranty_submit'),
     path('service-spares-warranties/<int:pk>/cancel/', views.service_spares_warranty_cancel, name='service_spares_warranty_cancel'),
+
+    # Serial No / Batch / Stock Ledger
+    path('serial-numbers/', views.serial_no_list, name='serial_no_list'),
+    path('serial-numbers/create/', views.serial_no_create, name='serial_no_create'),
+    path('serial-numbers/<int:pk>/', views.serial_no_detail, name='serial_no_detail'),
+    path('serial-numbers/<int:pk>/edit/', views.serial_no_update, name='serial_no_update'),
+    path('batches/', views.batch_list, name='batch_list'),
+    path('batches/create/', views.batch_create, name='batch_create'),
+    path('batches/<int:pk>/', views.batch_detail, name='batch_detail'),
+    path('batches/<int:pk>/edit/', views.batch_update, name='batch_update'),
+    path('stock-ledger/', views.stock_ledger, name='stock_ledger'),
 ]

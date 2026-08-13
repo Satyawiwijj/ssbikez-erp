@@ -68,4 +68,12 @@ urlpatterns = [
     path('fuel-bunks/', views.bunk_list, name='bunk_list'),
     path('fuel-bunks/create/', views.bunk_create, name='bunk_create'),
     path('fuel-bunks/<int:pk>/edit/', views.bunk_update, name='bunk_update'),
+
+    # Brand / UOM
+    path('brands/', views.brand_list, name='brand_list'),
+    path('brands/create/', views.brand_create, name='brand_create'),
+    path('brands/<int:pk>/edit/', views.brand_update, name='brand_update'),
+    path('uoms/', views.uom_list, name='uom_list'),
+    path('uoms/create/', views.uom_create, name='uom_create'),
+    path('uoms/<int:pk>/edit/', views.uom_update, name='uom_update'),
 ]

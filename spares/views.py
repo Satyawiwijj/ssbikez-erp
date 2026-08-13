@@ -1609,3 +1609,6 @@ def service_spares_warranty_cancel(request, pk):
     except ValueError as e:
         messages.error(request, str(e))
     return redirect('spares:service_spares_warranty_detail', pk=pk)
+
+
+from spares.inventory_views import *  # noqa: E402,F401,F403

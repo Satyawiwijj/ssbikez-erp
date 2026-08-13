@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Serial No — SSBikez ERP{% endblock %}
+{% block page_title %}Serial No{% endblock %}
+{% block topbar_actions %}
+<a href="{% url 'spares:serial_no_update' serial.pk %}" class="btn btn-sm btn-primary"><i class="fas fa-edit me-1"></i>Edit</a>
+<a href="{% url 'spares:serial_no_list' %}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i>Back</a>
+{% endblock %}
+{% block content %}
+<nav class="breadcrumb-bar">
+    <a href="{% url 'accounts:dashboard' %}">Home</a><span class="bc-sep">/</span>
+    <a href="{% url 'spares:serial_no_list' %}">Serial Numbers</a><span class="bc-sep">/</span>
+    <span class="bc-current">{{ serial }}</span>
+</nav>
+<div class="card">
+    <div class="card-header"><span class="card-title">{{ serial }}</span></div>
+    <div class="card-body"><dl class="row mb-0">
+        <dt class="col-sm-3">Serial No</dt><dd class="col-sm-9">{{ serial.serial_no|default_if_none:"—" }}</dd>
+        <dt class="col-sm-3">Item</dt><dd class="col-sm-9">{{ serial.item|default_if_none:"—" }}</dd>
+        <dt class="col-sm-3">Warehouse</dt><dd class="col-sm-9">{{ serial.warehouse|default_if_none:"—" }}</dd>
+        <dt class="col-sm-3">Status</dt><dd class="col-sm-9">{{ serial.get_status_display|default_if_none:"—" }}</dd>
+        <dt class="col-sm-3">Purchase Date</dt><dd class="col-sm-9">{{ serial.purchase_date|default_if_none:"—" }}</dd>
+        <dt class="col-sm-3">Purchase Rate</dt><dd class="col-sm-9">{{ serial.purchase_rate|default_if_none:"—" }}</dd>
+        <dt class="col-sm-3">Warranty Expiry</dt><dd class="col-sm-9">{{ serial.warranty_expiry_date|default_if_none:"—" }}</dd>
+        <dt class="col-sm-3">Delivery Date</dt><dd class="col-sm-9">{{ serial.delivery_date|default_if_none:"—" }}</dd>
+        <dt class="col-sm-3">Remarks</dt><dd class="col-sm-9">{{ serial.remarks|default_if_none:"—" }}</dd>
+    </dl></div>
+</div>
+{% endblock %}

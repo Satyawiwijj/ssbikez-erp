@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Batches — SSBikez ERP{% endblock %}
+{% block page_title %}Batches{% endblock %}
+{% block topbar_actions %}
+<a href="{% url 'spares:batch_create' %}" class="btn btn-sm btn-primary"><i class="fas fa-plus me-1"></i>New</a>
+{% endblock %}
+{% block content %}
+<nav class="breadcrumb-bar">
+    <a href="{% url 'accounts:dashboard' %}">Home</a><span class="bc-sep">/</span>
+    <span class="bc-current">Batches</span>
+</nav>
+<form method="get" class="mb-3">
+    <div class="input-group" style="max-width:420px;">
+        <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search batch or item" aria-label="Search batch or item">
+        <button class="btn btn-outline-secondary"><i class="fas fa-search"></i></button>
+    </div>
+</form>
+<div class="card">
+    <div class="table-wrapper">
+        <table class="table">
+            <thead><tr><th>Batch</th><th>Item</th><th>Manufactured</th><th>Expiry</th><th>Qty</th><th>Action</th></tr></thead>
+            <tbody>
+            {% for batch in batches %}
+                <tr><td>{{ batch.batch_id }}</td><td>{{ batch.item }}</td><td>{{ batch.manufacturing_date|default:"—" }}</td><td>{{ batch.expiry_date|default:"—" }}{% if batch.is_expired %} <span class="badge bg-danger">Expired</span>{% endif %}</td><td>{{ batch.batch_qty }}</td><td><a href="{% url 'spares:batch_detail' batch.pk %}" class="btn btn-sm btn-outline-primary">View</a></td></tr>
+            {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-4">Nothing here yet.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}

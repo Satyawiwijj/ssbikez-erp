@@ -1650,3 +1650,38 @@ class DealerPriceListItem(models.Model):
 
     class Meta:
         verbose_name_plural = 'Dealer Price List Items'
+
+
+class Brand(models.Model):
+    """Reference: 'Brand'. Stored as free text on SparesItem.brand and
+    BikeModel.brand today; this master is the controlled vocabulary those
+    fields choose from. See spares/test_inventory_primitives.py for why the
+    columns were not converted to foreign keys.
+    """
+    brand_name = models.CharField(max_length=200, unique=True)
+    description = models.TextField(blank=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.brand_name
+
+    class Meta:
+        ordering = ['brand_name']
+
+
+class UOM(models.Model):
+    """Reference: 'UOM (Unit of Measure)'."""
+    uom_name = models.CharField(max_length=100, unique=True)
+    # `Nos` cannot be issued as 2.5. Without this a UOM master is only a label.
+    must_be_whole_number = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.uom_name
+
+    class Meta:
+        ordering = ['uom_name']
+        verbose_name = 'UOM'
+        verbose_name_plural = 'UOMs'

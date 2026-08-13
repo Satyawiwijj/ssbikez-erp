@@ -5,6 +5,7 @@ from .models import (
     SparesCategory, Supplier, Warehouse, Rack, Bin, OrderFormSettings,
     ModelAndPrice, CustomerPrice, CustomerPriceItem, DealerPriceList, DealerPriceItem,
     VehicleFittingSpares, VehicleFittingSpareItem, BunkName, FuelFillPurpose,
+    Brand, UOM,
 )
 
 
@@ -251,3 +252,20 @@ class BunkNameForm(AccessibleFormMixin, forms.ModelForm):
             'name': forms.TextInput(attrs={'class': 'form-control'}),
             'mobile_number': forms.TextInput(attrs={'class': 'form-control'}),
         }
+
+
+class BrandForm(AccessibleFormMixin, forms.ModelForm):
+    class Meta:
+        model = Brand
+        fields = ['brand_name', 'description', 'is_active']
+        widgets = {
+            'brand_name': forms.TextInput(attrs={'class': 'form-control'}),
+            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
+        }
+
+
+class UOMForm(AccessibleFormMixin, forms.ModelForm):
+    class Meta:
+        model = UOM
+        fields = ['uom_name', 'must_be_whole_number', 'is_active']
+        widgets = {'uom_name': forms.TextInput(attrs={'class': 'form-control'})}

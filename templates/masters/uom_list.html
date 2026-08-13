@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Units of Measure — SSBikez ERP{% endblock %}
+{% block page_title %}Units of Measure{% endblock %}
+{% block topbar_actions %}
+<a href="{% url 'masters:uom_create' %}" class="btn btn-sm btn-primary"><i class="fas fa-plus me-1"></i>New</a>
+{% endblock %}
+{% block content %}
+<nav class="breadcrumb-bar">
+    <a href="{% url 'accounts:dashboard' %}">Home</a><span class="bc-sep">/</span>
+    <span class="bc-current">Units of Measure</span>
+</nav>
+
+<div class="card">
+    <div class="table-wrapper">
+        <table class="table">
+            <thead><tr><th>UOM</th><th>Whole Number Only</th><th>Active</th><th>Action</th></tr></thead>
+            <tbody>
+            {% for uom in uoms %}
+                <tr><td>{{ uom.uom_name }}</td><td>{% if uom.must_be_whole_number %}Yes{% else %}No{% endif %}</td><td>{% if uom.is_active %}<span class="badge bg-success">Yes</span>{% else %}<span class="badge bg-secondary">No</span>{% endif %}</td><td><a href="{% url 'masters:uom_update' uom.pk %}" class="btn btn-sm btn-outline-primary">Edit</a></td></tr>
+            {% empty %}
+                <tr><td colspan="4" class="text-center text-muted py-4">Nothing here yet.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}
