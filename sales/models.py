@@ -339,6 +339,45 @@ class SalesAppointment(DocStatusMixin, models.Model):
             lead_name = f'#{self.enquiry_id}'
         return f"APT-{self.pk} | {lead_name} on {self.appointment_date:%d %b %Y}"
 
+    # Statuses that are further along than "follow up". Advancing an enquiry in
+    # one of these would drag a won or written-off lead back onto the chase list.
+    SETTLED_ENQUIRY_STATUSES = (
+        SalesEnquiry.Status.CONVERTED,
+        SalesEnquiry.Status.LOST,
+    )
+
+    def submit(self, user):
+        """Reference (Sales Appoinment Booking before_submit/after_save):
+        `sales_enquiry_status_update` moves the originating enquiry out of its
+        open state, and `feedback_form_create` raises the form the follow-up
+        call is recorded against.
+
+        Both run after super().submit() so a refused submit changes nothing.
+        """
+        from django.db import transaction
+
+        with transaction.atomic():
+            super().submit(user)
+            self.advance_enquiry()
+            self.ensure_feedback_form(user)
+
+    def advance_enquiry(self):
+        enquiry = self.enquiry
+        if enquiry is None or enquiry.status in self.SETTLED_ENQUIRY_STATUSES:
+            return
+        if enquiry.status != SalesEnquiry.Status.FOLLOW_UP:
+            enquiry.status = SalesEnquiry.Status.FOLLOW_UP
+            enquiry.save(update_fields=['status'])
+
+    def ensure_feedback_form(self, user=None):
+        """One form per appointment, not per enquiry: two visits are two
+        conversations to record."""
+        feedback, _ = SalesFeedback.objects.get_or_create(
+            appointment=self,
+            defaults={'enquiry': self.enquiry, 'created_by': user},
+        )
+        return feedback
+
 
 # ---------------------------------------------------------------------------
 # SalesFeedback
@@ -751,6 +790,63 @@ class VehicleDelivery(DocStatusMixin, PaymentCollectionMixin, models.Model):
                 f'(pending {self.pending_amount}). Pay it, or set Allow Permission / Finance Approved.'
             )
         super().submit(user)
+        self.seed_first_service_enquiry(user)
+
+    def seed_first_service_enquiry(self, user=None):
+        """Reference (New Vehicle Delivery Note.on_submit -> service_enquiry_list_insert).
+
+        Handing a vehicle over is the moment the service department needs to know
+        it exists. Django raised service enquiries only from a CSV bulk import, so
+        a delivered customer was never called.
+
+        Runs after super().submit() so a refused submit never seeds anything, and
+        never blocks the delivery: the vehicle has physically gone, and refusing
+        to record that because a follow-up row could not be written would be the
+        wrong trade.
+        """
+        from django.db import transaction
+
+        order = self.sales_order
+        if order is None or not order.vehicle_id:
+            return None
+
+        from customer_vehicles.models import CustomerVehicle
+        from service.models import ServiceEnquiry
+
+        with transaction.atomic():
+            customer_vehicle, _ = CustomerVehicle.objects.get_or_create(
+                customer=order.customer, vehicle=order.vehicle,
+                defaults={'purchase_date': self.delivery_date},
+            )
+            # get_or_create on the delivery, not the vehicle: an amended delivery
+            # re-submits, and one handover means one first-service call.
+            enquiry, created = ServiceEnquiry.objects.get_or_create(
+                source_delivery=self,
+                defaults={
+                    'customer_vehicle': customer_vehicle,
+                    'created_by': user,
+                    'issue_description': 'First service follow-up (auto-created on delivery)',
+                },
+            )
+            if not created and enquiry.status == ServiceEnquiry.Status.CLOSED:
+                # A previously cancelled delivery being submitted again means the
+                # handover is back on, so the follow-up is owed again.
+                enquiry.status = ServiceEnquiry.Status.OPEN
+                enquiry.save(update_fields=['status'])
+        return enquiry
+
+    def cancel(self, user):
+        """Reference (before_cancel -> service_created_list_cancel): withdraw the
+        follow-up entries this delivery raised. Only those -- a walk-in enquiry
+        for the same vehicle is somebody's real work."""
+        from django.db import transaction
+        from service.models import ServiceEnquiry
+
+        with transaction.atomic():
+            super().cancel(user)
+            ServiceEnquiry.objects.filter(source_delivery=self).exclude(
+                status=ServiceEnquiry.Status.CLOSED
+            ).update(status=ServiceEnquiry.Status.CLOSED)
 
     def recompute_totals(self):
         """Sum DeliveryNoteItem.actual_amount across this delivery's items

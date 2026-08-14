@@ -46,6 +46,15 @@ class ServiceEnquiry(models.Model):
                    'app-wide) plus a DocStatusMixin Submittable/amend lifecycle remain out of '
                    'scope -- a much larger, riskier rewrite than this additive parity fix.',
     )
+    # Reference: New Vehicle Delivery Note.on_submit seeds the first-service
+    # follow-up list, and its before_cancel withdraws what it seeded. Recording
+    # which delivery raised an entry is what lets the cancel half withdraw only
+    # those, leaving walk-in enquiries for the same vehicle alone.
+    source_delivery   = models.ForeignKey(
+        'sales.VehicleDelivery', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='service_enquiries',
+        help_text='Set when this enquiry was raised automatically by a vehicle delivery.',
+    )
     created_at        = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -155,6 +164,24 @@ class ServiceAppointment(models.Model):
 
     def __str__(self):
         return f"SAPT-{self.pk} | {self.service_enquiry.customer_vehicle} on {self.appointment_date:%d %b %Y}"
+
+    def save(self, *args, **kwargs):
+        """Reference (Service Appoinment Booking before_submit/after_save):
+        `service_enquiry_status_update` moves the enquiry to Scheduled.
+
+        Only on creation. Re-saving an appointment must not re-advance an
+        enquiry somebody has since closed -- editing a booking is not new
+        information about whether the work is still outstanding.
+        """
+        is_new = self._state.adding
+        super().save(*args, **kwargs)
+        if not is_new:
+            return
+        enquiry = self.service_enquiry
+        if enquiry is None or enquiry.status != ServiceEnquiry.Status.OPEN:
+            return
+        enquiry.status = ServiceEnquiry.Status.SCHEDULED
+        enquiry.save(update_fields=['status'])
 
 
 class JobCard(DocStatusMixin, models.Model):
