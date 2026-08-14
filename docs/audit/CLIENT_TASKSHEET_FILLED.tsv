@@ -1,0 +1,103 @@
+Task		Updated Status	Screen	Note
+Sales Enquiry	Sales Enquiry	Completed		
+	Sales Appointment Booking	Completed		
+	Sales Feedback	Completed		
+	Feedback Update	Completed		
+Sales Transaction Processing	Sales Module – Sales Form	Completed	/sales/enquiries/	
+	Add New Customer	Completed	/customers/	
+	New Vehicle Sales Order	Completed	/sales/orders/	
+	Sales Finance	Completed	/billing/sales-finance-entries/	
+	Exchange Vehicle Details	Completed	/sales/exchange-list/	
+	Vehicle Allotment	Completed	/sales/allotments/	Register; allotted from a sales order
+	Vehicle Fittings	Completed	/sales/fittings/	Register; added from a sales order
+	New Vehicle Delivery Note	Completed	/sales/delivery-list/	
+	Sales Finance Entry	Completed	/billing/sales-finance-entries/	
+	Exchange RC Customer Hand Over	Completed	/sales/dealer-rc-handover/	
+	New Vehicle Sales Invoice	Completed	/billing/invoices/	
+	Inspay Creation	Completed	/service/inspay-creations/	
+	Form 20 Creation	Completed	/rto/form20-creation/create/	
+	Regpay Creation	Completed	/rto/regpay-creation/create/	
+	RTO Income Creation	Completed	/rto/income/	Register; entered from a registration
+	Registration No Creation	Completed	/rto/	
+	RSA	Completed	/vas/rsa/	
+	AMC	Completed	/vas/amc/	
+	Protection Plus	Completed	/vas/protection-plus/	
+	Number Order Entry Creation	Completed	/rto/number-order-entry/create/	
+	Number Receipt Entry Creation	Completed	/rto/number-receipt-entry/create/	
+	Number Plate Issue	Completed	/rto/number-plate-issue/create/	Single-party; the reference is multi-party -- recorded deviation
+	RC Book Creation	Completed	/rto/rc-book-creation/create/	
+	RC Book Issue	Completed	/rto/rc-book-issue/create/	
+	RTO Expenses Creation	Completed	/rto/rto-payment/create/	
+	Payment Reconciliation	Completed	/billing/reconciliation/	
+Fuel Expense Management	Fuel Module – Fuel Purpose List	Completed	/masters/fuel-purposes/	
+	Fuel Slip Lists	Completed	/accounts/fuel-slips/	
+	Fuel Voucher Lists	Completed	/accounts/fuel-vouchers/	
+	Fuel Supplier Payment	Completed	/accounts/fuel-supplier-payments/	
+Inventory Management	Inventory Module – Item	Completed	/spares/items/	
+	Item Group	Completed	/masters/categories/	
+	Brand	Completed	/masters/brands/	
+	Warehouse	Completed	/masters/warehouses/	
+	Stock Entry	Completed	/spares/stock-transfers/	
+	Serial No	Completed	/spares/serial-numbers/	
+	Batch	Completed	/spares/batches/	
+	Stock Ledger	Completed	/spares/stock-ledger/	
+	Stock Balance	Completed	/spares/stock/	
+	Bin	Completed	/masters/bins/	
+	Price List	Completed	/masters/customer-price/	
+	Item Price	Completed	/spares/mrp-revisions/	
+	UOM (Unit of Measure)	Completed	/masters/uoms/	
+Spares Procurement	Spares Module – Spares Category	Completed	/masters/categories/	
+	Spares Bulk Insert	Completed	/spares/bulk-insert/	
+	Add New Spares	Completed	/spares/items/create/	
+	Request Supplier Quote	Completed	/spares/request-quotes/	
+	Supplier Quote	Completed	/spares/quotes/	
+	Counter Sale	Completed	/spares/counter-sales/	
+	Counter Sale Return	Completed	/spares/counter-returns/	
+	Spares Purchase Order	Completed	/spares/orders/	
+	Spares Purchase Invoice	Completed	/spares/invoices/	
+	Spares MRP Prices	Completed	/spares/mrp-revisions/	
+	Rack List	Completed	/masters/racks/	
+	Bin List	Completed	/masters/bins/	
+	Service Spares Issue Return	Completed	/spares/service-spares-returns/	
+Sales & Returns	Sales Module – Sales Invoice Return	Completed	/billing/sales-returns/	
+Reporting	Reports Module – Vehicle Stock Room	Completed	/accounts/reports/vehicle-stock-room/	
+	Vehicle Stock Report	Completed	/customers/stock/	
+	Customer Price List Report	Completed	/masters/customer-price/	
+	Dealer Price List Report	Completed	/masters/dealer-price-list/	
+	ATOZ - Sales	Completed	/accounts/reports/atoz-sales/	
+	Protection Plus Purchase Report	Completed	/accounts/reports/protection-plus-purchase/	
+	AMC Purchase Report	Completed	/accounts/reports/amc-purchase/	
+	Spares Stock Report	Completed	/spares/stock/	
+	Number Plate Issue Report	Completed	/accounts/reports/number-plate-issue/	
+	RTO Income Creation Report	Completed	/accounts/reports/rto-income/	
+	Dealer Stock Report	Completed	/accounts/reports/dealer-stock/	
+Service Lead Generation & Management	Service Module – Service Enquiry Bulk Import	Completed	/service/bulk-import/	
+	Service Enquiry	Completed	/service/	
+	Service Appointment Booking	Completed	/service/appointments/	
+	Service Feed Back	Completed	/service/service-feedback/	Register; recorded against a job card
+Master Settings	Masters – Customer	Completed	/customers/	
+	Item	Completed	/spares/items/	
+	Supplier	Completed	/masters/suppliers/	
+	Item Group	Completed	/masters/categories/	
+	Brand	Completed	/masters/brands/	
+	Warehouse	Completed	/masters/warehouses/	
+	Price List	Completed	/masters/customer-price/	
+	UOM	Completed	/masters/uoms/	
+	Company	Completed	/accounts/settings/	
+	Branch	Completed	/accounts/branches/	
+	Employee	Completed	/accounts/users/	Users double as employees
+	Tax Template	Completed	/accounts/settings/	GST rates live on Company Settings -- single-rate-set design, recorded deviation
+Floor Supervisor Module	Floor Supervisor Module – Warranty Claim	Completed	/service/warranty-claims/	
+	Insurance Estimation Master	Completed	/service/insurance-estimations/create/	
+	Insurance Claim	Completed	/service/insurance-claims/	
+	Service Invoice Discount Percentage	Completed	/service/discount-master/	
+	Spares Purchase Estimation Master	Completed	/spares/estimations/	
+	Vehicle Service Master	Completed	/service/vehicle-service-master/	
+	Revisit List	Completed	/service/revisits/	Register; scheduled from a job card
+	Service Enquiry Datas Create	Completed	/service/enquiries/create/	
+	New Vehicle Labour Work	Completed	/service/labor-charges/	
+Authentication	User & Role Management	Completed		
+	Login	Completed		
+	Password update	Completed		
+	Password reset	Completed		
+	Logout	Completed		
