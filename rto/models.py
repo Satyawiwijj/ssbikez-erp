@@ -224,6 +224,40 @@ class RCHandOver(DocStatusMixin, models.Model):
         if errors:
             raise ValidationError(errors)
 
+    def submit(self, user):
+        """Record the handover on the order, so the order itself can answer
+        whether the customer has their RC book."""
+        from django.db import transaction
+        with transaction.atomic():
+            super().submit(user)
+            self._apply_order_rc_state()
+
+    def cancel(self, user):
+        """Reference (before_cancel -> cancel_rc_hand_over): revert the order's
+        RC state."""
+        from django.db import transaction
+        with transaction.atomic():
+            super().cancel(user)
+            self._apply_order_rc_state()
+
+    def _apply_order_rc_state(self):
+        """Derived from whatever submitted handovers still stand, rather than
+        toggled. An amended handover leaves a cancelled one behind, and toggling
+        would let cancelling the old record wipe state the live one asserts.
+        """
+        from sales.models import VehicleSalesOrder
+
+        live = (RCHandOver.objects
+                .filter(sales_order_id=self.sales_order_id,
+                        docstatus=RCHandOver.DocStatus.SUBMITTED,
+                        rc_book_received=RCHandOver.YesNo.YES)
+                .order_by('-pk')
+                .first())
+        VehicleSalesOrder.objects.filter(pk=self.sales_order_id).update(
+            rc_handed_over=live is not None,
+            rc_book_number=(live.rc_book_number if live else ''),
+        )
+
     def __str__(self):
         return f"RCH-{self.pk} | {self.sales_order}"
 
@@ -655,8 +689,44 @@ class NumberPlateIssue(DocStatusMixin, models.Model):
         return (self.number_plate_fitting_charges or 0) + (self.frame_amount or 0)
 
     def submit(self, user):
-        super().submit(user)
-        self.post_journal_entry(user)
+        from django.db import transaction
+        with transaction.atomic():
+            super().submit(user)
+            self.post_journal_entry(user)
+            self._apply_register_number_state()
+
+    def cancel(self, user):
+        from django.db import transaction
+        with transaction.atomic():
+            super().cancel(user)
+            self._apply_register_number_state()
+
+    def _apply_register_number_state(self):
+        """Reference (`number_plate_update`): mark the issued number used in the
+        register-number pool.
+
+        Django created the pool entry from Number Receipt Entry Creation and
+        never updated it again, so a number could be issued to a customer and
+        still read as available -- the next operator could hand the same number
+        to somebody else.
+
+        Derived from whatever submitted issues still stand, not toggled: two
+        documents can name the same number (an amendment leaves a cancelled one
+        behind), and toggling would let cancelling the old one free a number the
+        live one still holds.
+
+        A number that is not in the pool is ignored rather than created. The pool
+        is what the RTO allotted us; inventing entries would turn it into a
+        record of what was typed.
+        """
+        numbers = [n for n in self.items.values_list('register_no', flat=True) if n]
+        for number in set(numbers):
+            still_issued = NumberPlateIssueItem.objects.filter(
+                register_no=number,
+                issue__docstatus=NumberPlateIssue.DocStatus.SUBMITTED,
+            ).exists()
+            RegisterNumberMaster.objects.filter(register_number=number).update(
+                is_used=still_issued)
 
     def post_journal_entry(self, user=None):
         """Reference: `create_payment_entry_for_number_plate_issue` on submit.
@@ -730,6 +800,30 @@ class NumberPlateIssueItem(models.Model):
     party_name   = models.CharField(max_length=200, blank=True)
     register_no  = models.CharField(max_length=50, blank=True)
     amount       = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True)
+
+    def clean(self):
+        """Reference (Number Plate Issue.order_form_id): one party per batch.
+
+        Ranged over `sales_order` rather than the reference's order_form_id --
+        that is the identity our rows carry, and it is the stronger key: two rows
+        naming the same order are a duplicate whichever order form they quote.
+
+        Excludes self, so editing a saved row is not reported as its own
+        duplicate.
+        """
+        from django.core.exceptions import ValidationError
+
+        if not self.issue_id or not self.sales_order_id:
+            return
+        clash = NumberPlateIssueItem.objects.filter(
+            issue_id=self.issue_id, sales_order_id=self.sales_order_id
+        ).exclude(pk=self.pk).exists()
+        if clash:
+            raise ValidationError({
+                'sales_order': 'This order is already on this number plate issue. '
+                               'Remove the duplicate row, or issue the second plate '
+                               'on its own document.'
+            })
 
     def __str__(self):
         return f"{self.issue} | {self.sales_order}"

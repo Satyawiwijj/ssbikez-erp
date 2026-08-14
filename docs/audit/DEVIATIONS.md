@@ -859,6 +859,8 @@ which is a small feature rather than a validation rule.
 
 ### Vehicle fitting lines are not linked to stock (2026-08-02)
 
+**Resolved 2026-08-14.** Both halves are now done. The material issue landed with the fittings/outwork stock work (`sales.on_vehicle_fittings_stock`, `service.on_outwork_issue_stock`), and the totals push landed 2026-08-14: `VehicleSalesOrder.additional_fittings_amount` is recomputed from the live rows on every fitting save/delete, and `VehicleDelivery.fittings_amount` is set from the submitted `VehicleFittings` it references. Both derived, never accumulated -- a withdrawn fitting is disabled rather than deleted, so a running total would keep charging for cancelled work. See `sales/test_fitting_totals_pushback.py`.
+
 **Reference:** `Vehicle Fittings.before_save` enforces three stock rules against a `balance_count`
 carried on each row — an items row cannot exceed it, an additional-fittings row cannot exceed it, and
 the two tables combined cannot exceed it for the same item code.
@@ -1001,6 +1003,8 @@ rule gaps, because building either one is most of building both.
 
 ### Number Plate Issue is single-party in Django (2026-08-02)
 
+**Resolved 2026-08-14.** The premise was stale. `rto.NumberPlateIssueItem` IS the reference's party child table, one sales order per row, so the structure was never the gap -- the rule was. `NumberPlateIssueItem.clean()` now refuses the same order twice within one issue, excluding self so editing a saved row is not reported as its own duplicate. Ranged over `sales_order` rather than `order_form_id`: that is the identity our rows carry, and the stronger key. See `rto/test_plate_issue_duplicates.py`.
+
 **Reference:** `Number Plate Issue` has a `party` child table, one row per order form, and the
 `order_form_id` handler refuses both a duplicate within the table and an order form already issued a
 plate on another document.
@@ -1037,6 +1041,8 @@ fact, which Django has no equivalent of by design.
 
 ### Delivery does not seed the first-service follow-up list (2026-08-02)
 
+**Resolved 2026-08-14.** `VehicleDelivery.submit()` now calls `seed_first_service_enquiry()`, creating the `CustomerVehicle` if needed and raising a `ServiceEnquiry` tagged with `source_delivery`; `cancel()` closes only the entries carrying that tag, so a walk-in enquiry for the same vehicle is left alone. Seeding runs after `super().submit()` and never blocks -- the vehicle has physically gone. See `sales/test_delivery_seeds_service.py`.
+
 **Reference:** `New Vehicle Delivery Note.on_submit` calls two methods —
 `delivery_based_stock_update` **and** `service_enquiry_list_insert`, which creates a Service Enquiry
 for the vehicle just handed over so it enters the first-service follow-up list.
@@ -1064,6 +1070,8 @@ hook calls more than one server method carries that risk; the ones calling a sin
 
 ### Outwork spares never leave stock (2026-08-02)
 
+**Resolved 2026-08-14.** `service.on_outwork_issue_stock` and `used_vehicles.on_uv_outwork_issue_stock` decrement the godown on submit and restore it on cancel, with `stock_posted`/`stock_reversed` guards so repeated saves cannot post twice. See `service/test_outwork_stock.py`.
+
 **Reference:** `Outwork Entry Issue.before_submit` and its used-vehicle twin call
 `stock_count_update` — parts sent out to an external vendor are decremented from the godown, and the
 message "Stock Count Updated Successfully" confirms it.
@@ -1088,6 +1096,8 @@ change, and `OutworkSpareItem` has no rack/bin to post against, unlike every oth
 
 ### Appointments do not advance the enquiry (2026-08-02)
 
+**Resolved 2026-08-14.** `SalesAppointment.submit()` moves the enquiry to FOLLOW_UP unless it is already CONVERTED or LOST, and `ServiceAppointment.save()` moves an OPEN enquiry to SCHEDULED on creation only -- re-saving a booking must not reopen an enquiry somebody has since closed. The same submit also raises the `SalesFeedback` form, one per appointment. See `sales/test_followup_loop.py`.
+
 **Reference:** `Sales Appoinment Booking` and `Service Appoinment Booking` both call
 `sales_enquiry_status_update` / `service_enquiry_status_update` on `after_save` *and* on
 `before_submit` — booking an appointment moves the originating enquiry out of its open state.
@@ -1108,6 +1118,8 @@ without picking a convention. Four behaviour rows point here.
 ---
 
 ### Fuel bunks and suppliers are separate, unlinked tables (2026-08-02)
+
+**Resolved 2026-08-14.** `masters.BunkName.supplier` links the two, assigned on creation only so renaming a bunk cannot move its payment history to another party, and a bunk billed through a parent company keeps the supplier chosen for it. Uses `filter().first()` rather than `get_or_create` because `Supplier.supplier_name` is not unique -- the first version 500'd the bunk form the moment two suppliers shared a name. See `masters/test_bunk_supplier_link.py`.
 
 **Reference:** `Bunk Name.before_save` calls `bunk_supplier_create` / `add_new_supplier` — creating a
 fuel bunk also creates the Supplier record that fuel purchases are billed and paid against.
@@ -1150,6 +1162,8 @@ for used-vehicle stock arriving?* — rather than three separate patches.
 ---
 
 ### Supplier Quote does not become a Purchase Order; enquiries get no feedback form (2026-08-02)
+
+**Resolved 2026-08-14.** Both halves closed. `SupplierQuote.convert_to_purchase_order()` copies the quoted lines onto a new order, idempotent on `PurchaseOrder.supplier_quote` so one quote cannot raise two orders, and is reachable from a Raise Purchase Order button on the quote. The feedback form is raised by `SalesAppointment.ensure_feedback_form()`. See `spares/test_quote_to_order.py` and `sales/test_followup_loop.py`.
 
 Two document-creation effects with no Django equivalent, recorded together because they are the same
 kind of absence — a downstream document the reference raises automatically and Django never raises at

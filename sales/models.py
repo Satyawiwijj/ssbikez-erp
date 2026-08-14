@@ -3,7 +3,7 @@ import logging
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
-from django.db.models.signals import post_save
+from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 
 from accounts.models import DocStatusMixin, PaymentCollectionMixin
@@ -563,6 +563,30 @@ class VehicleSalesOrder(DocStatusMixin, models.Model):
 
     created_at      = models.DateTimeField(auto_now_add=True)
 
+
+    # Reference (RC Hand Over.before_cancel -> cancel_rc_hand_over reverts "the
+    # order's RC state"). rto.RCHandOver recorded the handover on its own
+    # document and nothing on the order, so an order could not answer whether
+    # its customer had been given their RC book -- the only record was a
+    # separate document nobody looking at the order would see. Set by
+    # RCHandOver.submit(), cleared by its cancel().
+    rc_handed_over  = models.BooleanField(
+        default=False, editable=False,
+        help_text='Set when a submitted RC Hand Over records the book as received.')
+    rc_book_number  = models.CharField(
+        max_length=100, blank=True, default='', editable=False,
+        help_text='Snapshot from the RC Hand Over that handed the book over.')
+
+
+    # Reference (Vehicle Fittings.before_submit ->
+    # update_additional_fittings_amount_in_sales_order). The order showed its
+    # vehicle price with no sign of the fittings quoted on it. Derived from the
+    # live rows, never accumulated: a withdrawn fitting is disabled rather than
+    # deleted, so a running total would keep charging for cancelled work.
+    additional_fittings_amount = models.DecimalField(
+        max_digits=12, decimal_places=2, default=0, editable=False,
+        help_text='Sum of the fittings on this order that have not been withdrawn.')
+
     class Meta:
         ordering = ['-created_at']
         verbose_name_plural = 'Vehicle Sales Orders'
@@ -756,6 +780,14 @@ class VehicleDelivery(DocStatusMixin, PaymentCollectionMixin, models.Model):
     )
 
     created_at    = models.DateTimeField(auto_now_add=True)
+
+
+    # Reference (Vehicle Fittings.before_submit -> sales_delivery_fittings_update).
+    # The delivery referenced a Vehicle Fittings document without carrying what
+    # it came to.
+    fittings_amount = models.DecimalField(
+        max_digits=12, decimal_places=2, default=0, editable=False,
+        help_text='Total of the submitted Vehicle Fittings this delivery references.')
 
     class Meta:
         ordering = ['-delivery_date']
@@ -1451,10 +1483,11 @@ class AdditionalVehicleFitting(models.Model):
     created_at  = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        # Two Meta blocks lived here, so the second silently discarded the
+        # first: withdrawn fittings were meant to sort last and did not,
+        # because `ordering = ['-created_at']` won. Merged -- active rows
+        # first in the order they were quoted, withdrawn ones after.
         ordering = ['disabled', 'id']
-
-    class Meta:
-        ordering = ['-created_at']
         verbose_name_plural = 'Additional Vehicle Fittings'
 
     def __str__(self):
@@ -2236,3 +2269,43 @@ class DeliveryNoteFeedbackAnswer(models.Model):
 
     class Meta:
         verbose_name_plural = 'Delivery Note Feedback Answers'
+
+
+@receiver(post_save, sender=AdditionalVehicleFitting)
+@receiver(post_delete, sender=AdditionalVehicleFitting)
+def recompute_order_fittings_amount(sender, instance, **kwargs):
+    """Keep the order's fitting total equal to its live rows.
+
+    Derived on every change rather than incremented, so disabling a row (which
+    is how a withdrawn fitting is recorded) takes its money off the order and
+    deleting one does too.
+    """
+    from decimal import Decimal
+
+    from django.db.models import Sum
+
+    order_id = instance.sales_order_id
+    if not order_id:
+        return
+    total = (AdditionalVehicleFitting.objects
+             .filter(sales_order_id=order_id, disabled=False)
+             .aggregate(t=Sum('total'))['t'] or Decimal('0'))
+    VehicleSalesOrder.objects.filter(pk=order_id).update(
+        additional_fittings_amount=total)
+
+
+@receiver(post_save, sender=VehicleFittings)
+def push_fitting_total_to_delivery(sender, instance, **kwargs):
+    """Reference (sales_delivery_fittings_update): the delivery carries what its
+    fittings came to.
+
+    Reads the fitting's docstatus rather than tracking a flag: only a submitted
+    fitting is money owed, and cancelling one must take it back off.
+    """
+    from decimal import Decimal
+
+    amount = (instance.total_amount or Decimal('0')
+              if instance.docstatus == VehicleFittings.DocStatus.SUBMITTED
+              else Decimal('0'))
+    VehicleDelivery.objects.filter(fitting_id=instance.pk).update(
+        fittings_amount=amount)
