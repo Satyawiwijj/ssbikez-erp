@@ -1582,6 +1582,11 @@ class OutworkEntryIssue(DocStatusMixin, models.Model):
     gate_pass   = models.CharField(max_length=5, choices=GatePass.choices, blank=True)
     created_at  = models.DateTimeField(auto_now_add=True)
 
+    # Guards for the stock movement below: this document is saved several times
+    # across its lifecycle, and without them each save would decrement again.
+    stock_posted   = models.BooleanField(default=False, editable=False)
+    stock_reversed = models.BooleanField(default=False, editable=False)
+
     class Meta:
         ordering = ['-created_at']
         verbose_name_plural = 'Outwork Entry Issues'
@@ -2217,3 +2222,48 @@ class VehicleConditionItem(models.Model):
 
     class Meta:
         verbose_name_plural = 'Vehicle Condition Items'
+
+
+@receiver(post_save, sender=OutworkEntryIssue)
+def on_outwork_issue_stock(sender, instance, **kwargs):
+    """Reference (Outwork Entry Issue.before_submit -> stock_count_update): spares handed to an
+    outwork vendor leave the godown.
+
+    Same shape as sales.on_vehicle_fittings_stock, including its stock_posted /
+    stock_reversed guards -- this document is saved several times across its
+    lifecycle and each save would otherwise decrement again.
+
+    A missing godown moves nothing rather than blocking the submit: the field is
+    nullable, and refusing to record work that has physically happened because a
+    warehouse was not chosen would be the wrong trade.
+    """
+    from decimal import Decimal as _D
+
+    from django.db.models import F
+
+    from spares.models import StockLedger
+
+    if not instance.godown_id:
+        return
+
+    def _move(sign):
+        for line in instance.outwork_spares.all():
+            if not line.item_id:
+                continue
+            ledger, _ = StockLedger.objects.get_or_create(
+                item=line.item, warehouse=instance.godown,
+                rack=getattr(line, "rack", None), bin=getattr(line, "bin", None),
+                defaults={'quantity': 0},
+            )
+            StockLedger.objects.filter(pk=ledger.pk).update(
+                quantity=F('quantity') + sign * _D(line.quantity or 0))
+
+    if instance.docstatus == OutworkEntryIssue.DocStatus.SUBMITTED and not instance.stock_posted:
+        _move(-1)
+        OutworkEntryIssue.objects.filter(pk=instance.pk).update(stock_posted=True)
+        instance.stock_posted = True
+    elif (instance.docstatus == OutworkEntryIssue.DocStatus.CANCELLED
+            and instance.stock_posted and not instance.stock_reversed):
+        _move(+1)
+        OutworkEntryIssue.objects.filter(pk=instance.pk).update(stock_reversed=True)
+        instance.stock_reversed = True

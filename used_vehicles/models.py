@@ -1259,6 +1259,11 @@ class UsedVehicleOutworkEntryIssue(DocStatusMixin, models.Model):
     def __str__(self):
         return f"UOWI-{self.pk} | JC-{self.job_card_id} — {self.vendor_name}"
 
+    # Guards for the stock movement below: this document is saved several times
+    # across its lifecycle, and without them each save would decrement again.
+    stock_posted   = models.BooleanField(default=False, editable=False)
+    stock_reversed = models.BooleanField(default=False, editable=False)
+
     class Meta:
         ordering = ['-created_at']
         verbose_name_plural = 'Used Vehicle Outwork Entry Issues'
@@ -1715,6 +1720,58 @@ def on_used_vehicle_delivered(sender, instance, **kwargs):
         reg.save(update_fields=['stock_status'])
 
 
+@receiver(post_save, sender=UsedVehiclePurchaseReceipt)
+def on_used_vehicle_received(sender, instance, **kwargs):
+    """Reference calls `Used_vehicle_insert` from the Purchase Receipt as well as
+    the Purchase Invoice, so vehicles become stock at whichever arrives first.
+    Django wired only the invoice, so a dealer who received goods and invoiced
+    later had those vehicles invisible to stock in between -- unallottable,
+    unsellable, unreportable.
+
+    The receipt line carries `item_code` as free text rather than a link, so the
+    model is resolved against UsedVehicleModel.code, which is unique. A code that
+    matches nothing is skipped rather than guessed at: a wrong vehicle model on a
+    stock record is worse than a missing one, and the operator can still create
+    it from the invoice.
+
+    Never blocks the submit for a resolution failure -- the goods have physically
+    arrived. It does keep the invoice side's sold/reserved guard, because
+    overwriting a vehicle someone has already sold is data loss, not a mistype.
+    """
+    if instance.docstatus != UsedVehiclePurchaseReceipt.DocStatus.SUBMITTED:
+        return
+    from django.core.exceptions import ValidationError
+
+    for item in instance.purchase_items.all():
+        if not item.register_number:
+            continue
+        model = UsedVehicleModel.objects.filter(code=item.item_code).first()
+        if model is None:
+            continue
+        existing = UsedVehicleRegisterNo.objects.filter(
+            registration_no=item.register_number).first()
+        if existing and existing.stock_status in (
+            UsedVehicleRegisterNo.StockStatus.SOLD,
+            UsedVehicleRegisterNo.StockStatus.RESERVED,
+        ):
+            raise ValidationError(
+                f"Registration number {item.register_number} is already recorded as "
+                f"{existing.get_stock_status_display()} — cannot re-receive a vehicle "
+                f"still tied to an existing sold/reserved record."
+            )
+        UsedVehicleRegisterNo.objects.update_or_create(
+            registration_no=item.register_number,
+            defaults={
+                'used_vehicle': model,
+                'chassis_no': item.chasis_number,
+                'engine_no': item.engine_number,
+                'branch': instance.branch,
+                'stock_status': UsedVehicleRegisterNo.StockStatus.AVAILABLE,
+                'purchase_date': instance.required_date,
+            },
+        )
+
+
 @receiver(post_save, sender=UsedVehiclePurchaseInvoice)
 def on_used_vehicle_purchased(sender, instance, **kwargs):
     """Submitting a Purchase Invoice makes its line-item register numbers
@@ -2112,3 +2169,48 @@ class UsedVehicleSalesFinanceEntryItem(models.Model):
 
     class Meta:
         verbose_name_plural = 'Used Vehicle Sales Finance Entry Items'
+
+
+@receiver(post_save, sender=UsedVehicleOutworkEntryIssue)
+def on_uv_outwork_issue_stock(sender, instance, **kwargs):
+    """Reference (Used Vehicle Outwork Entry Issue.before_submit -> stock_count_update): spares handed to an
+    outwork vendor leave the godown.
+
+    Same shape as sales.on_vehicle_fittings_stock, including its stock_posted /
+    stock_reversed guards -- this document is saved several times across its
+    lifecycle and each save would otherwise decrement again.
+
+    A missing godown moves nothing rather than blocking the submit: the field is
+    nullable, and refusing to record work that has physically happened because a
+    warehouse was not chosen would be the wrong trade.
+    """
+    from decimal import Decimal as _D
+
+    from django.db.models import F
+
+    from spares.models import StockLedger
+
+    if not instance.godown_id:
+        return
+
+    def _move(sign):
+        for line in instance.outwork_spares.all():
+            if not line.item_id:
+                continue
+            ledger, _ = StockLedger.objects.get_or_create(
+                item=line.item, warehouse=instance.godown,
+                rack=None, bin=None,
+                defaults={'quantity': 0},
+            )
+            StockLedger.objects.filter(pk=ledger.pk).update(
+                quantity=F('quantity') + sign * _D(line.quantity or 0))
+
+    if instance.docstatus == UsedVehicleOutworkEntryIssue.DocStatus.SUBMITTED and not instance.stock_posted:
+        _move(-1)
+        UsedVehicleOutworkEntryIssue.objects.filter(pk=instance.pk).update(stock_posted=True)
+        instance.stock_posted = True
+    elif (instance.docstatus == UsedVehicleOutworkEntryIssue.DocStatus.CANCELLED
+            and instance.stock_posted and not instance.stock_reversed):
+        _move(+1)
+        UsedVehicleOutworkEntryIssue.objects.filter(pk=instance.pk).update(stock_reversed=True)
+        instance.stock_reversed = True
