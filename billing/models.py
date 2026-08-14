@@ -974,6 +974,28 @@ class FinanceLoan(DocStatusMixin, models.Model):
 
     created_at      = models.DateTimeField(auto_now_add=True)
 
+
+    def submit(self, user):
+        """Reference (Sales Finance.before_submit -> finance_account_check):
+        refuses the submit unless the financier has a ledger head.
+
+        Gated only when a financier is actually named. A loan with none has no
+        party to check, and blocking on that here would be a different rule from
+        the one the reference states -- a missing financier is the mandatory-field
+        question, not the chart-of-accounts one.
+
+        The account is never auto-created: the whole point of the check is that
+        somebody decided this financier is one the dealership settles with.
+        """
+        from masters.models import Account
+
+        financier = self.finance_name
+        if financier is not None and Account.for_finance_company(financier) is None:
+            raise ValueError(
+                f'{financier} has no ledger account. Create one under Accounts '
+                f'(set its Finance Company) before submitting this finance record.')
+        super().submit(user)
+
     class Meta:
         ordering = ['-created_at']
         verbose_name_plural = 'Finance Loans'

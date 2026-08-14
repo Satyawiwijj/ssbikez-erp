@@ -221,6 +221,11 @@ class Account(models.Model):
         'masters.ModeOfPayment', on_delete=models.PROTECT, null=True, blank=True,
         related_name='accounts',
         help_text='The account money tendered by this mode is paid into.')
+    finance_company = models.ForeignKey(
+        'masters.FinanceCompany', on_delete=models.PROTECT, null=True, blank=True,
+        related_name='ledger_accounts',
+        help_text="Set when this account is a financier's ledger head. The "
+                  'reference refuses a Sales Finance submit until one exists.')
 
     created_at   = models.DateTimeField(auto_now_add=True)
 
@@ -247,6 +252,16 @@ class Account(models.Model):
         if supplier is None:
             return None
         return cls.objects.filter(supplier=supplier, is_active=True).first()
+
+    @classmethod
+    def for_finance_company(cls, finance_company):
+        """The ledger head for this financier, or None. Not auto-created, for the
+        same reason as for_customer: the reference makes an operator create it
+        deliberately and refuses the submit until they have."""
+        if finance_company is None:
+            return None
+        return cls.objects.filter(
+            finance_company=finance_company, is_active=True).first()
 
     @classmethod
     def for_mode_of_payment(cls, mode):
