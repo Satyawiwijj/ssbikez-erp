@@ -307,8 +307,36 @@ class BunkName(models.Model):
     name = models.CharField(max_length=200, unique=True)
     # Tier 9b round 18 (docs/audit/TIER9B_MAIN_NAV_FINDINGS.md)
     mobile_number = models.CharField(max_length=20, blank=True)
+    # Reference (Bunk Name.before_save -> bunk_supplier_create): a bunk is a
+    # party you owe money to. Without this, FuelSlip.bunk_name and
+    # FuelSupplierPayment.supplier named two different things and nothing could
+    # reconcile fuel drawn against fuel paid.
+    supplier = models.ForeignKey(
+        'masters.Supplier', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='bunks',
+        help_text='Created automatically from the bunk name unless one is chosen.',
+    )
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    def save(self, *args, **kwargs):
+        """Link a supplier on creation only.
+
+        Not on every save: the supplier carries payment history and possibly a
+        GSTIN, so renaming a bunk must not silently move its money to a
+        different party, or rename a party other documents already point at.
+        """
+        creating = self._state.adding
+        if creating and not self.supplier_id and self.name:
+            # filter().first(), not get_or_create(): Supplier.supplier_name is
+            # NOT unique, so get_or_create raises MultipleObjectsReturned -- a
+            # 500 on the bunk form -- the moment two suppliers share a name.
+            # Reusing the oldest match keeps a bunk's payment history in one
+            # place, which is the point of linking them at all.
+            self.supplier = (
+                Supplier.objects.filter(supplier_name=self.name).order_by('pk').first()
+                or Supplier.objects.create(supplier_name=self.name))
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return self.name

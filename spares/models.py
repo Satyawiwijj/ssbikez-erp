@@ -164,6 +164,53 @@ class SupplierQuote(models.Model):
         ordering = ['-date']
 
 
+    def convert_to_purchase_order(self):
+        """Reference (Supplier Quote.before_submit -> quote_to_purchase_order).
+
+        Nothing turned an accepted quote into an order, so every one was re-keyed
+        by hand -- slow, and the way quoted rates drift from ordered rates.
+
+        Idempotent on `PurchaseOrder.supplier_quote`: ordering the same parts
+        twice off one quote is a real and expensive mistake, so a second call
+        hands back the order that already exists rather than raising a second one.
+        """
+        from django.db import transaction
+
+        if self.status == 'cancelled':
+            raise ValueError('A cancelled quote cannot be turned into a purchase order.')
+
+        existing = PurchaseOrder.objects.filter(supplier_quote=self).first()
+        if existing:
+            return existing
+
+        lines = list(self.items.all())
+        if not lines:
+            raise ValueError('This quote has no lines to order.')
+        if not self.warehouse_id:
+            raise ValueError(
+                'Set a warehouse on the quote first — purchase order lines are '
+                'received into one.')
+
+        with transaction.atomic():
+            order = PurchaseOrder.objects.create(
+                supplier=self.supplier,
+                supplier_name=self.supplier.supplier_name,
+                supplier_quote=self,
+                date=self.date,
+                required_by=self.required_date,
+            )
+            for line in lines:
+                PurchaseOrderItem.objects.create(
+                    order=order, item=line.item, warehouse=self.warehouse,
+                    required_by=line.required_date or self.required_date,
+                    quantity=line.quantity, uom=line.uom, rate=line.rate,
+                    amount=line.amount,
+                )
+            SupplierQuote.objects.filter(pk=self.pk).update(status='ordered')
+            self.status = 'ordered'
+        return order
+
+
 class SupplierQuoteItem(models.Model):
     quote = models.ForeignKey(SupplierQuote, on_delete=models.CASCADE, related_name='items')
     item = models.ForeignKey(SparesItem, on_delete=models.PROTECT)

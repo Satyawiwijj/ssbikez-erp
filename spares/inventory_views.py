@@ -12,6 +12,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
 from accounts.audit import log_action
 from accounts.permissions import require_module_action
@@ -131,3 +132,27 @@ def stock_ledger(request):
     total = rows.aggregate(total=Sum('quantity'))['total'] or 0
     return render(request, 'spares/stock_ledger.html',
                   {'rows': rows, 'q': q, 'total_quantity': total})
+
+
+# ── Supplier Quote -> Purchase Order ─────────────────────────────────────────
+
+@login_required
+@require_POST
+@require_module_action('spares', 'create')
+def quote_to_order(request, pk):
+    """The screen half of SupplierQuote.convert_to_purchase_order.
+
+    The model method without a button would be the same defect this whole round
+    has been closing: capability that exists and nobody can reach.
+    """
+    from .models import SupplierQuote
+
+    quote = get_object_or_404(SupplierQuote, pk=pk)
+    try:
+        order = quote.convert_to_purchase_order()
+    except ValueError as exc:
+        messages.error(request, str(exc))
+        return redirect('spares:quote_detail', pk=pk)
+    log_action(request, 'Supplier Quote', 'update', pk)
+    messages.success(request, f'Purchase order {order.po_no} raised from this quote.')
+    return redirect('spares:order_detail', pk=order.pk)

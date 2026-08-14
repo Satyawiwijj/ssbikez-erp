@@ -5,6 +5,12 @@
 
 {% block topbar_actions %}
 
+{% if quote.status != 'ordered' and quote.status != 'cancelled' %}
+<form method="post" action="{% url 'spares:quote_to_order' quote.pk %}" class="d-inline">{% csrf_token %}
+    <button class="btn btn-success btn-sm"><i class="fas fa-file-import me-1"></i>Raise Purchase Order</button>
+</form>
+{% endif %}
+
 <a href="{% url 'spares:quote_update' quote.pk %}"
    class="btn btn-primary btn-sm">
     <i class="fas fa-edit me-1"></i>

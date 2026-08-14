@@ -20,6 +20,7 @@ urlpatterns = [
     path('quotes/', views.quote_list, name='quote_list'),
     path('quotes/create/', views.quote_create, name='quote_create'),
     path('quotes/<int:pk>/', views.quote_detail, name='quote_detail'),
+    path('quotes/<int:pk>/raise-order/', views.quote_to_order, name='quote_to_order'),
     path('quotes/<int:pk>/edit/', views.quote_update, name='quote_update'),
 
     # Purchase Orders
