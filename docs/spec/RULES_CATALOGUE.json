@@ -1,0 +1,836 @@
+[
+ {
+  "area": "Company settings and fuel",
+  "document": "Any phone number field",
+  "when": "on save",
+  "message": "Phone number is invalid \u2014 it should have 10 digits."
+ },
+ {
+  "area": "Company settings and fuel",
+  "document": "Company Settings",
+  "when": "on save",
+  "message": "GST rate ([gst rate]) must equal CGST + SGST ([cgst rate] + [sgst rate] = [combined]). Spares billing uses CGST + SGST while vehicle and service billing uses this field, so a mismatch would tax them differently."
+ },
+ {
+  "area": "Company settings and fuel",
+  "document": "Doc Status Mixin",
+  "when": "on amend",
+  "message": "Only a Cancelled document can be amended."
+ },
+ {
+  "area": "Company settings and fuel",
+  "document": "Doc Status Mixin",
+  "when": "on submit",
+  "message": "Only a Draft document can be submitted."
+ },
+ {
+  "area": "Company settings and fuel",
+  "document": "Doc Status Mixin",
+  "when": "on cancel",
+  "message": "Only a Submitted document can be cancelled."
+ },
+ {
+  "area": "Company settings and fuel",
+  "document": "Fuel Voucher Master",
+  "when": "on save",
+  "message": "Amount need greater than zero."
+ },
+ {
+  "area": "Customers and vehicle stock",
+  "document": "Bike Model",
+  "when": "on save",
+  "message": "Give one normal helmet against this vehicle."
+ },
+ {
+  "area": "Customers and vehicle stock",
+  "document": "Bike Model",
+  "when": "on save",
+  "message": "Give only one normal helmet against this vehicle."
+ },
+ {
+  "area": "Customers and vehicle stock",
+  "document": "Customer Form",
+  "when": "when saving",
+  "message": "A customer with this Aadhaar number already exists."
+ },
+ {
+  "area": "Customers and vehicle stock",
+  "document": "Customer Form",
+  "when": "when saving",
+  "message": "A customer with this email address already exists."
+ },
+ {
+  "area": "Customers and vehicle stock",
+  "document": "Customer Form",
+  "when": "when saving",
+  "message": "A customer with this phone number already exists."
+ },
+ {
+  "area": "Customers and vehicle stock",
+  "document": "Customer Form",
+  "when": "when saving",
+  "message": "Aadhaar number must be 12 digits."
+ },
+ {
+  "area": "Customers and vehicle stock",
+  "document": "Customer Form",
+  "when": "when saving",
+  "message": "Enter a valid 10-digit Indian mobile number (starts with 6-9)."
+ },
+ {
+  "area": "Customers and vehicle stock",
+  "document": "Customer Vehicle Form",
+  "when": "when saving",
+  "message": "This vehicle is already linked to a customer record."
+ },
+ {
+  "area": "Invoicing, payments and finance",
+  "document": "Collect Payment Form",
+  "when": "on clean amount",
+  "message": "Enter an amount greater than zero."
+ },
+ {
+  "area": "Invoicing, payments and finance",
+  "document": "Collect Payment Form",
+  "when": "on clean amount",
+  "message": "That is more than the [outstanding] outstanding on this document."
+ },
+ {
+  "area": "Invoicing, payments and finance",
+  "document": "Finance Loan",
+  "when": "on submit",
+  "message": "[financier] has no ledger account. Create one under Accounts (set its Finance Company) before submitting this finance record."
+ },
+ {
+  "area": "Invoicing, payments and finance",
+  "document": "Finance Loan Form",
+  "when": "when saving",
+  "message": "EMI amount must be greater than zero."
+ },
+ {
+  "area": "Invoicing, payments and finance",
+  "document": "Finance Loan Form",
+  "when": "when saving",
+  "message": "Interest rate must be between 5% and 25%."
+ },
+ {
+  "area": "Invoicing, payments and finance",
+  "document": "Finance Loan Form",
+  "when": "when saving",
+  "message": "Loan amount is required."
+ },
+ {
+  "area": "Invoicing, payments and finance",
+  "document": "Finance Loan Form",
+  "when": "when saving",
+  "message": "Loan amount must be greater than zero."
+ },
+ {
+  "area": "Invoicing, payments and finance",
+  "document": "Finance Loan Form",
+  "when": "when saving",
+  "message": "Tenure must be between 6 and 84 months."
+ },
+ {
+  "area": "Invoicing, payments and finance",
+  "document": "Invoice",
+  "when": "on save",
+  "message": "An invoice needs either a sales order or a direct customer."
+ },
+ {
+  "area": "Invoicing, payments and finance",
+  "document": "Invoice",
+  "when": "on save",
+  "message": "Apply the invoice discount the same way as the delivery discount."
+ },
+ {
+  "area": "Invoicing, payments and finance",
+  "document": "Invoice",
+  "when": "on submit",
+  "message": "Please pay the pending amount before submitting this invoice (balance [balance payment])."
+ },
+ {
+  "area": "Invoicing, payments and finance",
+  "document": "Invoice Item",
+  "when": "on save",
+  "message": "Discount cannot exceed the rate."
+ },
+ {
+  "area": "Invoicing, payments and finance",
+  "document": "Journal Entry",
+  "when": "on submit",
+  "message": "Cannot submit an unbalanced journal entry."
+ },
+ {
+  "area": "Invoicing, payments and finance",
+  "document": "Journal Entry",
+  "when": "on submit",
+  "message": "Check \"Approve\" before submitting this journal entry."
+ },
+ {
+  "area": "Invoicing, payments and finance",
+  "document": "Journal Entry",
+  "when": "on save",
+  "message": "Date must be within the last [allowed] days up to today."
+ },
+ {
+  "area": "Invoicing, payments and finance",
+  "document": "Journal Entry",
+  "when": "on save",
+  "message": "The voucher date cannot be in the future."
+ },
+ {
+  "area": "Invoicing, payments and finance",
+  "document": "Journal Entry Form",
+  "when": "when saving",
+  "message": "Entry date cannot be more than [window days] days in the past."
+ },
+ {
+  "area": "Invoicing, payments and finance",
+  "document": "Payment Allocation",
+  "when": "on save",
+  "message": "This is already the payment's primary invoice \u2014 no separate allocation row needed."
+ },
+ {
+  "area": "Invoicing, payments and finance",
+  "document": "Payment Allocation",
+  "when": "on save",
+  "message": "Total allocated (\u20b9[0]) cannot exceed the payment's total amount (\u20b9[amount])."
+ },
+ {
+  "area": "Invoicing, payments and finance",
+  "document": "Payment Form",
+  "when": "when saving",
+  "message": "Payment amount is required."
+ },
+ {
+  "area": "Invoicing, payments and finance",
+  "document": "Payment Form",
+  "when": "when saving",
+  "message": "Payment amount must be greater than zero."
+ },
+ {
+  "area": "Invoicing, payments and finance",
+  "document": "Payment Form",
+  "when": "when saving",
+  "message": "Payment date cannot be in the future."
+ },
+ {
+  "area": "Invoicing, payments and finance",
+  "document": "Sales Finance Entry",
+  "when": "on submit",
+  "message": "Add at least one row to the finance entry before submitting it."
+ },
+ {
+  "area": "Invoicing, payments and finance",
+  "document": "Sales Invoice Return",
+  "when": "on submit",
+  "message": "A return worth nothing credits nothing \u2014 give at least one line a quantity and a rate."
+ },
+ {
+  "area": "Invoicing, payments and finance",
+  "document": "Sales Invoice Return",
+  "when": "on submit",
+  "message": "Add at least one line to this return before submitting it."
+ },
+ {
+  "area": "Invoicing, payments and finance",
+  "document": "Sales Invoice Return",
+  "when": "on validate quantities",
+  "message": "Cannot return [rowqty] of \"[item code]\": [quantity] were invoiced and [already] have already been returned."
+ },
+ {
+  "area": "Invoicing, payments and finance",
+  "document": "Sales Invoice Return",
+  "when": "on validate quantities",
+  "message": "Line \"[item code]\" belongs to a different invoice."
+ },
+ {
+  "area": "Invoicing, payments and finance",
+  "document": "Sales Invoice Return",
+  "when": "on submit",
+  "message": "Only a submitted invoice can be returned against ([invoice number] is [self])."
+ },
+ {
+  "area": "Invoicing, payments and finance",
+  "document": "Sales Invoice Return",
+  "when": "on save",
+  "message": "Only a submitted invoice can be returned against. A draft invoice has recognised no revenue to credit back, and a cancelled one has already had its revenue reversed."
+ },
+ {
+  "area": "Invoicing, payments and finance",
+  "document": "Supplier Payment Allocation",
+  "when": "on save",
+  "message": "An allocation settles a purchase invoice or a document, not both."
+ },
+ {
+  "area": "Invoicing, payments and finance",
+  "document": "Supplier Payment Allocation",
+  "when": "on save",
+  "message": "Attach this allocation to a purchase invoice, or to another document."
+ },
+ {
+  "area": "Master records",
+  "document": "Account",
+  "when": "on save",
+  "message": "An account belongs to a customer or a supplier, not both."
+ },
+ {
+  "area": "Master records",
+  "document": "Warehouse Form",
+  "when": "when saving",
+  "message": "A warehouse cannot be its own parent."
+ },
+ {
+  "area": "Master records",
+  "document": "Warehouse Form",
+  "when": "when saving",
+  "message": "This would create a circular warehouse hierarchy."
+ },
+ {
+  "area": "New vehicle sales",
+  "document": "Exchange Vehicle Dealer",
+  "when": "on save",
+  "message": "Duplicate registration number found in the items table. Each registration number must be unique."
+ },
+ {
+  "area": "New vehicle sales",
+  "document": "Exchange Vehicle Dealer",
+  "when": "on save",
+  "message": "Vehicle amount must be greater than or equal to vehicle value (row [pk])."
+ },
+ {
+  "area": "New vehicle sales",
+  "document": "Exchange Vehicle Form",
+  "when": "when saving",
+  "message": "Enter a valid registration number, e.g. TN11CD5678."
+ },
+ {
+  "area": "New vehicle sales",
+  "document": "Exchange Vehicle Form",
+  "when": "when saving",
+  "message": "Registration number is required."
+ },
+ {
+  "area": "New vehicle sales",
+  "document": "Exchange Vehicle Form",
+  "when": "when saving",
+  "message": "Valuation amount is required."
+ },
+ {
+  "area": "New vehicle sales",
+  "document": "Exchange Vehicle Form",
+  "when": "when saving",
+  "message": "Valuation amount must be greater than zero."
+ },
+ {
+  "area": "New vehicle sales",
+  "document": "Sales Appointment Form",
+  "when": "when saving",
+  "message": "Appointment date cannot be in the past."
+ },
+ {
+  "area": "New vehicle sales",
+  "document": "Sales Enquiry",
+  "when": "on save",
+  "message": "Either a Customer or a Prospect must be set on the enquiry."
+ },
+ {
+  "area": "New vehicle sales",
+  "document": "Sales Enquiry Form",
+  "when": "when saving",
+  "message": "Please either select an existing Customer or enter a Prospect Name and Phone Number."
+ },
+ {
+  "area": "New vehicle sales",
+  "document": "Vehicle Delivery",
+  "when": "on submit",
+  "message": "Payment pending against this delivery note (pending [pending amount]). Pay it, or set Allow Permission / Finance Approved."
+ },
+ {
+  "area": "New vehicle sales",
+  "document": "Vehicle Delivery",
+  "when": "on save",
+  "message": "Please select the order form ID."
+ },
+ {
+  "area": "New vehicle sales",
+  "document": "Vehicle Delivery",
+  "when": "on submit",
+  "message": "Vehicle Fittings for this delivery is not submitted \u2014 submit it first."
+ },
+ {
+  "area": "New vehicle sales",
+  "document": "Vehicle Delivery Form",
+  "when": "when saving",
+  "message": "Cannot create a delivery against an order that has not been Submitted yet."
+ },
+ {
+  "area": "New vehicle sales",
+  "document": "Vehicle Fitting Form",
+  "when": "when saving",
+  "message": "Cost cannot be negative."
+ },
+ {
+  "area": "New vehicle sales",
+  "document": "Vehicle Fittings",
+  "when": "on submit",
+  "message": "Remove the zero quantity/amount fitting rows before submitting ([bad] such row(s))."
+ },
+ {
+  "area": "New vehicle sales",
+  "document": "Vehicle Sales Order",
+  "when": "on cancel",
+  "message": "Cannot cancel: a submitted Delivery already exists for this order."
+ },
+ {
+  "area": "RTO and registration",
+  "document": "Number Plate Issue",
+  "when": "on save",
+  "message": "Frame amount should be greater than zero."
+ },
+ {
+  "area": "RTO and registration",
+  "document": "Number Plate Issue Item",
+  "when": "on save",
+  "message": "This order is already on this number plate issue. Remove the duplicate row, or issue the second plate on its own document."
+ },
+ {
+  "area": "RTO and registration",
+  "document": "Number Plate Order Form",
+  "when": "when saving",
+  "message": "Enter a valid registration number for the plate, e.g. TN11CD5678."
+ },
+ {
+  "area": "RTO and registration",
+  "document": "Number Plate Order Form",
+  "when": "when saving",
+  "message": "Plate number is required."
+ },
+ {
+  "area": "RTO and registration",
+  "document": "Number Plate Order Form",
+  "when": "when saving",
+  "message": "Vendor name is required."
+ },
+ {
+  "area": "RTO and registration",
+  "document": "RTO Registration Form",
+  "when": "when saving",
+  "message": "Enter a valid registration number, e.g. TN11CD5678."
+ },
+ {
+  "area": "RTO and registration",
+  "document": "RTO Registration Form",
+  "when": "when saving",
+  "message": "Form 20 number seems too short. Enter the full number, e.g. F20-2026-CBE-001."
+ },
+ {
+  "area": "RTO and registration",
+  "document": "RTO Registration Form",
+  "when": "when saving",
+  "message": "RTO charges are required (enter 0 if not yet paid)."
+ },
+ {
+  "area": "RTO and registration",
+  "document": "RTO Registration Form",
+  "when": "when saving",
+  "message": "RTO charges cannot be negative."
+ },
+ {
+  "area": "Service workshop",
+  "document": "Bay Assignment Form",
+  "when": "when saving",
+  "message": "End time must be after start time."
+ },
+ {
+  "area": "Service workshop",
+  "document": "Final Inspection",
+  "when": "on submit",
+  "message": "All complaints must be completed before submitting ([open complaints] still open)."
+ },
+ {
+  "area": "Service workshop",
+  "document": "Final Inspection",
+  "when": "on submit",
+  "message": "Uncheck the Rework checkbox before submitting \u2014 rework is still outstanding."
+ },
+ {
+  "area": "Service workshop",
+  "document": "Inspay Creation",
+  "when": "on assert within postpaid limit",
+  "message": "[supplier] is a Post Paid Insurance Supplier. Amount limit is [limit], but this would take the total to [exposure]. Collect the pending insurance amount before submitting this one."
+ },
+ {
+  "area": "Service workshop",
+  "document": "Insurance Claim",
+  "when": "on save",
+  "message": "Check exactly one of \"Ins Amount Credit to SS\" or \"Ins Amount Credit to Customer\"."
+ },
+ {
+  "area": "Service workshop",
+  "document": "Job Card",
+  "when": "on submit",
+  "message": "This Job Card is at '[job card]' \u2014 it must reach '[dictJobCardServiceStatuschoicesrequired min status]' first."
+ },
+ {
+  "area": "Service workshop",
+  "document": "Job Card Update Approval",
+  "when": "on submit",
+  "message": "That phone number already belongs to another customer."
+ },
+ {
+  "area": "Service workshop",
+  "document": "Labor Detail Line",
+  "when": "on save",
+  "message": "The labour amount cannot be less than the standard rate ([floor])."
+ },
+ {
+  "area": "Service workshop",
+  "document": "Outwork Work Detail",
+  "when": "on save",
+  "message": "Outwork amount can't be less than the master's actual amount ([actual amount])."
+ },
+ {
+  "area": "Service workshop",
+  "document": "Service Appointment Form",
+  "when": "when saving",
+  "message": "Appointment date cannot be in the past."
+ },
+ {
+  "area": "Service workshop",
+  "document": "Service Invoice",
+  "when": "on  assert insurance credited",
+  "message": "Job card [job card id] is based on an insurance claim \u2014 enter the insurance credited amount on the claim first."
+ },
+ {
+  "area": "Spares and inventory",
+  "document": "Batch",
+  "when": "on save",
+  "message": "Expiry date cannot be before the manufacturing date."
+ },
+ {
+  "area": "Spares and inventory",
+  "document": "Counter Sale",
+  "when": "on submit",
+  "message": "Couldn't save a form with zero total quantity."
+ },
+ {
+  "area": "Spares and inventory",
+  "document": "Counter Sale",
+  "when": "on check stock sufficiency",
+  "message": "Insufficient stock for [item code] at [godown]: available [available], requested [quantity]."
+ },
+ {
+  "area": "Spares and inventory",
+  "document": "Counter Sale",
+  "when": "on submit",
+  "message": "Only a Draft counter sale can be submitted."
+ },
+ {
+  "area": "Spares and inventory",
+  "document": "Counter Sale",
+  "when": "on cancel",
+  "message": "Only a Submitted counter sale can be cancelled."
+ },
+ {
+  "area": "Spares and inventory",
+  "document": "Counter Sale Return",
+  "when": "on submit",
+  "message": "Godown is required to submit a return \u2014 stock cannot be credited back without one."
+ },
+ {
+  "area": "Spares and inventory",
+  "document": "Counter Sale Return",
+  "when": "on submit",
+  "message": "Only a Draft return can be submitted."
+ },
+ {
+  "area": "Spares and inventory",
+  "document": "Counter Sale Return",
+  "when": "on cancel",
+  "message": "Only a Submitted return can be cancelled."
+ },
+ {
+  "area": "Spares and inventory",
+  "document": "Purchase Invoice",
+  "when": "on amend",
+  "message": "Only a Cancelled invoice can be amended."
+ },
+ {
+  "area": "Spares and inventory",
+  "document": "Purchase Invoice",
+  "when": "on submit",
+  "message": "Only a Draft invoice can be submitted."
+ },
+ {
+  "area": "Spares and inventory",
+  "document": "Purchase Invoice",
+  "when": "on cancel",
+  "message": "Only a Submitted invoice can be cancelled."
+ },
+ {
+  "area": "Spares and inventory",
+  "document": "Purchase Order Item Form",
+  "when": "when saving",
+  "message": "Quantity must be greater than zero."
+ },
+ {
+  "area": "Spares and inventory",
+  "document": "Spares Issue Alteration",
+  "when": "on check stock sufficiency",
+  "message": "Insufficient stock for [item code] at [godown]: available [available], requested [quantity]."
+ },
+ {
+  "area": "Spares and inventory",
+  "document": "Spares Issue Alteration",
+  "when": "on submit",
+  "message": "Only a Draft issue alteration can be submitted."
+ },
+ {
+  "area": "Spares and inventory",
+  "document": "Spares Issue Alteration",
+  "when": "on cancel",
+  "message": "Only a Submitted issue alteration can be cancelled."
+ },
+ {
+  "area": "Spares and inventory",
+  "document": "Spares Issue Alteration",
+  "when": "on submit",
+  "message": "Remove the zero quantity rows before submitting ([zero] such row(s))."
+ },
+ {
+  "area": "Spares and inventory",
+  "document": "Spares Issue Alteration",
+  "when": "on save",
+  "message": "Set exactly one of Job Card or Used Vehicle Job Card, not both or neither."
+ },
+ {
+  "area": "Spares and inventory",
+  "document": "Spares Item",
+  "when": "on save",
+  "message": "Mark at least one rack/bin location as primary for this spare."
+ },
+ {
+  "area": "Spares and inventory",
+  "document": "Spares Item Form",
+  "when": "when saving",
+  "message": "CGST rate cannot be negative."
+ },
+ {
+  "area": "Spares and inventory",
+  "document": "Spares Item Form",
+  "when": "when saving",
+  "message": "CGST rate cannot exceed 100%."
+ },
+ {
+  "area": "Spares and inventory",
+  "document": "Spares Item Form",
+  "when": "when saving",
+  "message": "Maximum discount cannot be negative."
+ },
+ {
+  "area": "Spares and inventory",
+  "document": "Spares Item Form",
+  "when": "when saving",
+  "message": "Maximum discount cannot exceed 100%."
+ },
+ {
+  "area": "Spares and inventory",
+  "document": "Spares Item Form",
+  "when": "when saving",
+  "message": "SGST rate cannot be negative."
+ },
+ {
+  "area": "Spares and inventory",
+  "document": "Spares Item Form",
+  "when": "when saving",
+  "message": "SGST rate cannot exceed 100%."
+ },
+ {
+  "area": "Spares and inventory",
+  "document": "Stock Transfer",
+  "when": "on submit",
+  "message": "Insufficient stock for [item code] at [warehouse]: available [available], requested [quantity]."
+ },
+ {
+  "area": "Spares and inventory",
+  "document": "Stock Transfer Item Form",
+  "when": "when saving",
+  "message": "Quantity must be greater than zero."
+ },
+ {
+  "area": "Spares and inventory",
+  "document": "Supplier Quote",
+  "when": "on convert to purchase order",
+  "message": "A cancelled quote cannot be turned into a purchase order."
+ },
+ {
+  "area": "Spares and inventory",
+  "document": "Supplier Quote",
+  "when": "on convert to purchase order",
+  "message": "Set a warehouse on the quote first \u2014 purchase order lines are received into one."
+ },
+ {
+  "area": "Spares and inventory",
+  "document": "Supplier Quote",
+  "when": "on convert to purchase order",
+  "message": "This quote has no lines to order."
+ },
+ {
+  "area": "Used vehicles",
+  "document": "Used Vehicle Delivery",
+  "when": "on submit",
+  "message": "Please pay the balance amount before submitting this delivery (balance [balance amount])."
+ },
+ {
+  "area": "Used vehicles",
+  "document": "Used Vehicle Final Inspection",
+  "when": "on submit",
+  "message": "All complaints must be completed before submitting ([open complaints] still open)."
+ },
+ {
+  "area": "Used vehicles",
+  "document": "Used Vehicle Final Inspection",
+  "when": "on submit",
+  "message": "Uncheck the Rework checkbox before submitting \u2014 rework is still outstanding."
+ },
+ {
+  "area": "Used vehicles",
+  "document": "Used Vehicle Finance Loan",
+  "when": "on save",
+  "message": "Cannot exceed the sale's outstanding balance (\u20b9[balance amount])."
+ },
+ {
+  "area": "Used vehicles",
+  "document": "Used Vehicle Finance Loan",
+  "when": "on save",
+  "message": "Cannot exceed the sanctioned loan amount (\u20b9[loan amount])."
+ },
+ {
+  "area": "Used vehicles",
+  "document": "Used Vehicle Finance Loan",
+  "when": "on submit",
+  "message": "Finance Account is required before this loan can be submitted."
+ },
+ {
+  "area": "Used vehicles",
+  "document": "Used Vehicle Invoice",
+  "when": "on submit",
+  "message": "Please pay the balance amount before submitting this invoice (balance [balance amount])."
+ },
+ {
+  "area": "Used vehicles",
+  "document": "Used Vehicle Outwork Entry Return",
+  "when": "on save",
+  "message": "Please select payment type."
+ },
+ {
+  "area": "Used vehicles",
+  "document": "Used Vehicle Outwork Spare Item",
+  "when": "on save",
+  "message": "Given item stock has less count \u2014 available [available], requested [quantity]."
+ },
+ {
+  "area": "Used vehicles",
+  "document": "Used Vehicle Purchase Invoice",
+  "when": "on submit",
+  "message": "Registration number [registration no] is already recorded as [existing] \u2014 cannot re-purchase a vehicle still tied to an existing sold/reserved record."
+ },
+ {
+  "area": "Used vehicles",
+  "document": "Used Vehicle Purchase Order",
+  "when": "on cancel",
+  "message": "Cannot cancel: a submitted Purchase Invoice ([submitted invoice]) already references this Purchase Order."
+ },
+ {
+  "area": "Used vehicles",
+  "document": "Used Vehicle Purchase Order",
+  "when": "on cancel",
+  "message": "Cannot cancel: a submitted Purchase Receipt ([submitted receipt]) already references this Purchase Order."
+ },
+ {
+  "area": "Used vehicles",
+  "document": "Used Vehicle Purchase Receipt",
+  "when": "on cancel",
+  "message": "Cannot cancel: a submitted Purchase Invoice ([submitted invoice]) already references this Purchase Receipt."
+ },
+ {
+  "area": "Used vehicles",
+  "document": "Used Vehicle Purchase Receipt",
+  "when": "on submit",
+  "message": "Registration number [register number] is already recorded as [existing] \u2014 cannot re-receive a vehicle still tied to an existing sold/reserved record."
+ },
+ {
+  "area": "Used vehicles",
+  "document": "Used Vehicle RC Hand Over",
+  "when": "on save",
+  "message": "RC book number is required when the RC book is received."
+ },
+ {
+  "area": "Used vehicles",
+  "document": "Used Vehicle Sale",
+  "when": "on cancel",
+  "message": "Cannot cancel: a submitted Delivery ([delivery]) already references this Sale."
+ },
+ {
+  "area": "Used vehicles",
+  "document": "Used Vehicle Sale",
+  "when": "on submit",
+  "message": "[registration no] is not available for sale (current status: [reg])."
+ },
+ {
+  "area": "Used vehicles",
+  "document": "Used Vehicle Sales Finance Entry",
+  "when": "on submit",
+  "message": "Add at least one row to the finance entry before submitting it."
+ },
+ {
+  "area": "Value-added services (RSA, AMC, Protection Plus)",
+  "document": "AMC Package",
+  "when": "on save",
+  "message": "Please check exactly one AMC type \u2014 SS Bikes or Yamaha, not both or neither."
+ },
+ {
+  "area": "Value-added services (RSA, AMC, Protection Plus)",
+  "document": "AMC Package",
+  "when": "on submit",
+  "message": "[amc type] doesn't have stock."
+ },
+ {
+  "area": "Value-added services (RSA, AMC, Protection Plus)",
+  "document": "Protection Plus Package",
+  "when": "on submit",
+  "message": "[warranty type] doesn't have stock."
+ },
+ {
+  "area": "Value-added services (RSA, AMC, Protection Plus)",
+  "document": "RSA Package",
+  "when": "on submit",
+  "message": "[rsa type] doesn't have stock."
+ },
+ {
+  "area": "Value-added services (RSA, AMC, Protection Plus)",
+  "document": "RSA Type",
+  "when": "on save",
+  "message": "RSA amount should be greater than 0."
+ },
+ {
+  "area": "Value-added services (RSA, AMC, Protection Plus)",
+  "document": "VAS Stock Ledger",
+  "when": "on get or create for",
+  "message": "Choose an AMC type, an RSA type or a warranty type."
+ },
+ {
+  "area": "Value-added services (RSA, AMC, Protection Plus)",
+  "document": "VAS Stock Ledger",
+  "when": "on save",
+  "message": "Set exactly one of AMC Type / RSA Type / Warranty Type, not both or neither."
+ },
+ {
+  "area": "Value-added services (RSA, AMC, Protection Plus)",
+  "document": "VAS Supplier Invoice Item",
+  "when": "on save",
+  "message": "Set exactly one of AMC Type / RSA Type / Warranty Type per line, not both or neither."
+ }
+]

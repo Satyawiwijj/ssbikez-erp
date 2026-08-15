@@ -19,7 +19,7 @@ const nScreens = Object.values(opAreas).reduce((a, v) => a + v.screens, 0);
 const nDocs = src.doctypes.length;
 const nLifecycle = Object.keys(src.lifecycle).length;
 const nSubmit = Object.values(src.lifecycle).filter((v) => v.submit_override).length;
-const nRules = src.rules.length;
+const RULE_COUNT = JSON.parse(fs.readFileSync(path.join(DIR, 'spec/rules_clean.json'), 'utf8')).length;
 const nTests = inv.tests;
 const modules = {};
 for (const d of src.doctypes) (modules[d.module] ||= []).push(d);
@@ -119,7 +119,7 @@ body.push(P('Every figure in this document is read from the running system. Noth
 body.push(H1('2.  At a glance'));
 body.push(table([1805, 1805, 1805, 1805, 1806],
   ['Documents', 'Screens', 'With submit control', 'Blocking rules', 'Automated checks'],
-  [[String(nDocs), String(nScreens), String(nLifecycle), String(nRules), String(nTests)]],
+  [[String(nDocs), String(nScreens), String(nLifecycle), String(RULE_COUNT), String(nTests)]],
   { numeric: [0, 1, 2, 3, 4] }));
 
 body.push(H1('3.  Scope'));
@@ -156,17 +156,22 @@ body.push(...bullets([
 body.push(P('Nothing is ever hard-deleted once submitted. A withdrawn item is marked withdrawn and stays visible, so a customer asking why something is not on their invoice can be answered.'));
 
 body.push(H1('6.  The rules that stop an operator', true));
-body.push(P('All ' + nRules + ' checks that refuse an action and explain why. They are the difference between a system that records what happened and one that records what someone typed.',
-  { after: 160 }));
-const byArea = {};
-for (const r of src.rules) (byArea[r.app] ||= []).push(r);
-Object.entries(byArea).sort((a, b) => b[1].length - a[1].length).forEach(([app, rs]) => {
-  body.push(H3(app + '  —  ' + rs.length + ' rules'));
-  body.push(table([2200, 1200, 5626], ['Document', 'Checked on', 'What it refuses'],
-    rs.map((r) => [r.model, r.when, r.message])));
+const cleanRules = JSON.parse(fs.readFileSync(path.join(DIR, 'spec/rules_clean.json'), 'utf8'));
+const ruleAreas = {};
+for (const r of cleanRules) (ruleAreas[r.area] ||= []).push(r);
+body.push(P('Every one of the ' + cleanRules.length + ' checks that refuses an action and explains why, '
+  + 'grouped by the part of the business it protects. The wording is the wording the '
+  + 'operator sees. Text in square brackets is filled in with the specific record at the '
+  + 'time — [warehouse] becomes the actual warehouse name.', { after: 140 }));
+body.push(P('These are the difference between a system that records what happened and one '
+  + 'that records what somebody typed.', { after: 160 }));
+Object.entries(ruleAreas).sort((a, b) => b[1].length - a[1].length).forEach(([area, rs]) => {
+  body.push(H3(area + '  —  ' + rs.length + ' rules'));
+  body.push(table([2400, 1300, 5326], ['Document', 'Checked', 'What the operator is told'],
+    rs.map((r) => [r.document, r.when, r.message])));
   body.push(P('', { after: 140 }));
 });
-body.push(P('Three principles govern all of them:', { before: 100 }));
+body.push(P('Three principles govern all of them:', { before: 140 }));
 body.push(...bullets([
   'Balances are derived, never typed. An amount outstanding is always computed from what was actually received. An operator cannot type a balance of zero to get past a gate.',
   'A missing setting does not block work. Where a limit or an account has not been configured, the system does not treat it as zero and refuse everything. It proceeds, and the gate applies once the setting exists.',
@@ -314,5 +319,5 @@ Packer.toBuffer(doc).then((buf) => {
   const out = path.join(DIR, 'SSBIKEZ_Build_Specification.docx');
   fs.writeFileSync(out, buf);
   console.log('wrote', out, `(${buf.length.toLocaleString()} bytes)`);
-  console.log(`documents=${nDocs} rules listed=${nRules} postings=${src.postings.length}`);
+  console.log(`documents=${nDocs} rules listed=${RULE_COUNT} postings=${src.postings.length}`);
 });

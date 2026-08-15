@@ -722,8 +722,7 @@ class Payment(models.Model):
                 'A payment belongs either to an invoice or to a document, not both.')
         elif not self.invoice_id and not has_doc:
             attachment_error = (
-                'Attach this payment to an invoice, or to a document via '
-                'reference_doctype and reference_docname.')
+                'Attach this payment to an invoice, or to another document.')
         if errors:
             raise ValidationError(errors)
         if attachment_error:
@@ -1173,8 +1172,7 @@ class SupplierPaymentAllocation(models.Model):
                 'An allocation settles a purchase invoice or a document, not both.')
         if not self.purchase_invoice_id and not has_ref:
             raise ValidationError(
-                'Attach this allocation to a purchase invoice, or to a document '
-                'via reference_doctype and reference_docname.')
+                'Attach this allocation to a purchase invoice, or to another document.')
 
     @property
     def settles(self):

@@ -421,7 +421,8 @@ class VASStockLedger(models.Model):
         elif warranty_type is not None:
             ledger, _ = cls.objects.get_or_create(warranty_type=warranty_type)
         else:
-            raise ValidationError('One of amc_type / rsa_type / warranty_type is required.')
+            raise ValidationError(
+                'Choose an AMC type, an RSA type or a warranty type.')
         return ledger
 
 

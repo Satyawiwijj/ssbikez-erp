@@ -26,7 +26,8 @@ const nModels = Object.entries(inv.models).filter(([k]) => k !== 'admin')
 const nTests = inv.tests;
 const nDocs = src.doctypes.length;
 const nLifecycle = Object.keys(src.lifecycle).length;
-const nRules = src.rules.length;
+const cleanRules = JSON.parse(fs.readFileSync(path.join(DIR, 'spec/rules_clean.json'), 'utf8'));
+const nRules = cleanRules.length;   // audited catalogue, not the first regex pass
 
 const modules = {};
 for (const d of src.doctypes) (modules[d.module] ||= []).push(d);
