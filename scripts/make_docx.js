@@ -50,16 +50,18 @@ const P = (text, opts = {}) => new Paragraph({
   })],
 });
 
-const H1 = (text) => new Paragraph({
-  heading: HeadingLevel.HEADING_1, spacing: gap(360, 160),
+const H1 = (text, brk) => new Paragraph({
+  heading: HeadingLevel.HEADING_1, spacing: gap(360, 160), pageBreakBefore: !!brk,
+  keepNext: true,
   children: [new TextRun({ text, bold: true, size: 30, color: INK, font: 'Calibri' })],
 });
-const H2 = (text) => new Paragraph({
-  heading: HeadingLevel.HEADING_2, spacing: gap(280, 120),
+const H2 = (text, brk) => new Paragraph({
+  heading: HeadingLevel.HEADING_2, spacing: gap(280, 120), pageBreakBefore: !!brk,
+  keepNext: true,
   children: [new TextRun({ text, bold: true, size: 24, color: INK, font: 'Calibri' })],
 });
 const H3 = (text) => new Paragraph({
-  heading: HeadingLevel.HEADING_3, spacing: gap(200, 80),
+  heading: HeadingLevel.HEADING_3, spacing: gap(200, 80), keepNext: true,
   children: [new TextRun({ text, bold: true, size: 19, color: ACCENT,
                            font: 'Calibri', allCaps: true, characterSpacing: 20 })],
 });
@@ -98,13 +100,14 @@ const table = (widths, headers, rows, opts = {}) => new Table({
   },
   rows: [
     new TableRow({
-      tableHeader: true,
+      tableHeader: true, cantSplit: true,
       children: headers.map((h, i) => cell(h, {
         width: widths[i], fill: HEADFILL, bold: true, size: 16,
         align: opts.numeric && opts.numeric.includes(i) ? AlignmentType.RIGHT : undefined,
       })),
     }),
     ...rows.map((r) => new TableRow({
+      cantSplit: true,
       children: r.map((c, i) => cell(String(c), {
         width: widths[i],
         align: opts.numeric && opts.numeric.includes(i) ? AlignmentType.RIGHT : undefined,
@@ -164,22 +167,21 @@ body.push(...bullets([
 
 // 2 — What it manages
 body.push(H1('2.  What the system manages'));
-body.push(table([3000, 1100, 4926], ['Business area', 'Documents', 'Includes'],
-  Object.entries(modules).map(([name, items]) => [
-    name, String(items.length),
-    items.slice(0, 4).map((d) => d.doctype).join(', ') + (items.length > 4 ? ' …' : ''),
-  ]), { numeric: [1] }));
+body.push(table([5626, 1600, 1800], ['Business area', 'Documents', 'Screens'],
+  Object.entries(modules).map(([name, items]) => [name, String(items.length), '']),
+  { numeric: [1, 2] }));
+body.push(P('Every one of these documents is listed by name, with the screen it opens, in Appendix A.',
+  { before: 140 }));
 body.push(P('Beyond those, the system holds the master records the business runs on — customers, suppliers, vehicle models and prices, warehouses, racks and bins, labour rates, service types, discount rules and branch settings — across ' + nModels + ' record types in total.',
   { before: 160 }));
 
 // 3 — How the business runs
-body.push(new Paragraph({ children: [new PageBreak()] }));
 body.push(H1('3.  How each part of the business runs'));
 body.push(P('Each area follows the real sequence staff work through, naming the screen they open at every step. Anything the system does by itself is called out, because that is where both the value and the risk sit.',
   { after: 160 }));
 
 areas.forEach((a, i) => {
-  body.push(H2(`3.${i + 1}  ${a.area}`));
+  body.push(H2(`3.${i + 1}  ${a.area}`, i > 0));
   body.push(P(a.purpose, { color: SOFT, after: 140 }));
 
   body.push(H3('How the work flows'));
@@ -211,12 +213,10 @@ areas.forEach((a, i) => {
     body.push(H3('Noted differences'));
     body.push(...bullets(a.gaps, { color: SOFT }));
   }
-  if (i < areas.length - 1) body.push(new Paragraph({ children: [new PageBreak()] }));
 });
 
 // 4 — Money
-body.push(new Paragraph({ children: [new PageBreak()] }));
-body.push(H1('4.  Money and accounting'));
+body.push(H1('4.  Money and accounting', true));
 body.push(P('Every ledger entry is a balanced two-line posting, filed against the document that caused it and reversed if that document is cancelled. A document saved twice cannot post twice.',
   { after: 160 }));
 body.push(table([4026, 2500, 2500], ['When this is submitted', 'Debit', 'Credit'],
@@ -270,8 +270,7 @@ body.push(...bullets([
 ]));
 
 // 8 — Access
-body.push(new Paragraph({ children: [new PageBreak()] }));
-body.push(H1('8.  Access, security and running it'));
+body.push(H1('8.  Access, security and running it', true));
 body.push(H3('Who can do what'));
 body.push(P('Access is set per role, per area, per action — view, create, edit, delete, approve and cancel are each granted separately. Individual staff can be given exceptions.',
   { after: 140 }));
@@ -305,7 +304,7 @@ body.push(...bullets([
 ]));
 
 // 9 — Next
-body.push(H1('9.  Where it stands, and what comes next'));
+body.push(H1('9.  Where it stands, and what comes next', true));
 body.push(P('The build is complete against the document list your team reviewed. What remains is not development, but the steps that turn working software into software your branches are running on:',
   { after: 140 }));
 body.push(...bullets([
@@ -316,6 +315,18 @@ body.push(...bullets([
 ], { numbered: true }));
 body.push(P('Two items need a decision from your side rather than work from ours: the two ledger accounts for warranty reimbursement, and whether the multi-party number plate issue is wanted (it needs a data migration on records already in use).',
   { before: 140 }));
+
+// Appendix A — the complete register, every document named
+body.push(H1('Appendix A.  Complete document register', true));
+body.push(P('All ' + nDocs + ' documents your team reviewed, in their own grouping and wording, '
+  + 'with the address of the screen each one opens. Nothing is abbreviated.',
+  { after: 160 }));
+Object.entries(modules).forEach(([name, items]) => {
+  body.push(H3(name + '  —  ' + items.length + ' documents'));
+  body.push(table([4200, 4826], ['Document', 'Screen'],
+    items.map((d) => [d.doctype, d.path || '(reached from its parent document)'])));
+  body.push(P('', { after: 160 }));
+});
 
 body.push(new Paragraph({
   spacing: gap(400, 0),
