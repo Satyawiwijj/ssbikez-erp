@@ -158,6 +158,27 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
 # ---------------------------------------------------------------------------
+# Password hashing
+#
+# argon2-cffi has been a dependency since the security pass, but PASSWORD_HASHERS
+# was never set -- so Django used its default order and every password was in
+# fact hashed with PBKDF2. Argon2 won the Password Hashing Competition and is
+# memory-hard, which PBKDF2 is not: it costs an attacker RAM per guess, not just
+# CPU, and that is what makes large-scale offline cracking expensive.
+#
+# The rest of the list is kept, and kept in order, so that passwords hashed
+# before this change still verify. Django re-hashes each one with Argon2 the
+# next time its owner logs in, so the migration happens on its own.
+# ---------------------------------------------------------------------------
+
+PASSWORD_HASHERS = [
+    'django.contrib.auth.hashers.Argon2PasswordHasher',
+    'django.contrib.auth.hashers.PBKDF2PasswordHasher',
+    'django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher',
+    'django.contrib.auth.hashers.ScryptPasswordHasher',
+]
+
+# ---------------------------------------------------------------------------
 # Password validation
 # ---------------------------------------------------------------------------
 
