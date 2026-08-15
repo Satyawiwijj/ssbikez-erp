@@ -1,0 +1,3089 @@
+[
+ {
+  "module": "Company, Users & Fuel",
+  "app": "accounts",
+  "form": "Branch",
+  "form_class": "BranchForm",
+  "kind": "Form",
+  "record": "Branch",
+  "table": "accounts_branch"
+ },
+ {
+  "module": "Company, Users & Fuel",
+  "app": "accounts",
+  "form": "Company Settings",
+  "form_class": "CompanySettingsForm",
+  "kind": "Form",
+  "record": "Company Settings",
+  "table": "accounts_companysettings"
+ },
+ {
+  "module": "Company, Users & Fuel",
+  "app": "accounts",
+  "form": "Discount Percentage Master",
+  "form_class": "DiscountPercentageMasterForm",
+  "kind": "Form",
+  "record": "Discount Percentage Master",
+  "table": "accounts_discountpercentagemaster"
+ },
+ {
+  "module": "Company, Users & Fuel",
+  "app": "accounts",
+  "form": "Fuel Expense",
+  "form_class": "FuelExpenseForm",
+  "kind": "Form",
+  "record": "Fuel Expense",
+  "table": "accounts_fuelexpense"
+ },
+ {
+  "module": "Company, Users & Fuel",
+  "app": "accounts",
+  "form": "Fuel Slip",
+  "form_class": "FuelSlipForm",
+  "kind": "Form",
+  "record": "Fuel Slip",
+  "table": "accounts_fuelslip"
+ },
+ {
+  "module": "Company, Users & Fuel",
+  "app": "accounts",
+  "form": "Fuel Supplier Payment",
+  "form_class": "FuelSupplierPaymentForm",
+  "kind": "Form",
+  "record": "Fuel Supplier Payment",
+  "table": "accounts_fuelsupplierpayment"
+ },
+ {
+  "module": "Company, Users & Fuel",
+  "app": "accounts",
+  "form": "Fuel Supplier Payment Voucher Detail",
+  "form_class": "FuelSupplierPaymentVoucherDetailForm",
+  "kind": "Form",
+  "record": "Fuel Supplier Payment Voucher Detail",
+  "table": "accounts_fuelsupplierpaymentvoucherdetail"
+ },
+ {
+  "module": "Company, Users & Fuel",
+  "app": "accounts",
+  "form": "Fuel Supplier Payment Voucher Item",
+  "form_class": "FuelSupplierPaymentVoucherItemForm",
+  "kind": "Form",
+  "record": "Fuel Supplier Payment Voucher Item",
+  "table": "accounts_fuelsupplierpaymentvoucheritem"
+ },
+ {
+  "module": "Company, Users & Fuel",
+  "app": "accounts",
+  "form": "Fuel Voucher Detail",
+  "form_class": "FuelVoucherDetailFormSet",
+  "kind": "Line items",
+  "record": "Fuel Supplier Payment Voucher Detail",
+  "table": "accounts_fuelsupplierpaymentvoucherdetail"
+ },
+ {
+  "module": "Company, Users & Fuel",
+  "app": "accounts",
+  "form": "Fuel Voucher Item",
+  "form_class": "FuelVoucherItemFormSet",
+  "kind": "Line items",
+  "record": "Fuel Supplier Payment Voucher Item",
+  "table": "accounts_fuelsupplierpaymentvoucheritem"
+ },
+ {
+  "module": "Company, Users & Fuel",
+  "app": "accounts",
+  "form": "Fuel Voucher Master",
+  "form_class": "FuelVoucherMasterForm",
+  "kind": "Form",
+  "record": "Fuel Voucher Master",
+  "table": "accounts_fuelvouchermaster"
+ },
+ {
+  "module": "Company, Users & Fuel",
+  "app": "accounts",
+  "form": "Ledger Creation Date Master",
+  "form_class": "LedgerCreationDateMasterForm",
+  "kind": "Form",
+  "record": "Ledger Creation Date Master",
+  "table": "accounts_ledgercreationdatemaster"
+ },
+ {
+  "module": "Company, Users & Fuel",
+  "app": "accounts",
+  "form": "Profile Update",
+  "form_class": "ProfileUpdateForm",
+  "kind": "Form",
+  "record": "User",
+  "table": "accounts_user"
+ },
+ {
+  "module": "Company, Users & Fuel",
+  "app": "accounts",
+  "form": "Role",
+  "form_class": "RoleForm",
+  "kind": "Form",
+  "record": "Role",
+  "table": "accounts_role"
+ },
+ {
+  "module": "Company, Users & Fuel",
+  "app": "accounts",
+  "form": "User Creation",
+  "form_class": "UserCreationForm",
+  "kind": "Form",
+  "record": "User",
+  "table": "accounts_user"
+ },
+ {
+  "module": "Company, Users & Fuel",
+  "app": "accounts",
+  "form": "User Update",
+  "form_class": "UserUpdateForm",
+  "kind": "Form",
+  "record": "User",
+  "table": "accounts_user"
+ },
+ {
+  "module": "Customers & Vehicle Stock",
+  "app": "customers",
+  "form": "Bike Model",
+  "form_class": "BikeModelForm",
+  "kind": "Form",
+  "record": "Bike Model",
+  "table": "customers_bikemodel"
+ },
+ {
+  "module": "Customers & Vehicle Stock",
+  "app": "customers",
+  "form": "Customer",
+  "form_class": "CustomerForm",
+  "kind": "Form",
+  "record": "Customer",
+  "table": "customers_customer"
+ },
+ {
+  "module": "Customers & Vehicle Stock",
+  "app": "customer_vehicles",
+  "form": "Customer Vehicle",
+  "form_class": "CustomerVehicleForm",
+  "kind": "Form",
+  "record": "Customer Vehicle",
+  "table": "customer_vehicles_customervehicle"
+ },
+ {
+  "module": "Customers & Vehicle Stock",
+  "app": "customers",
+  "form": "Vehicle Master Settings",
+  "form_class": "VehicleMasterSettingsForm",
+  "kind": "Form",
+  "record": "Vehicle Master Settings",
+  "table": "customers_vehiclemastersettings"
+ },
+ {
+  "module": "Customers & Vehicle Stock",
+  "app": "customers",
+  "form": "Vehicle Master Settings Item",
+  "form_class": "VehicleMasterSettingsItemForm",
+  "kind": "Form",
+  "record": "Vehicle Master Settings Item",
+  "table": "customers_vehiclemastersettingsitem"
+ },
+ {
+  "module": "Customers & Vehicle Stock",
+  "app": "customers",
+  "form": "Vehicle Master Settings Item",
+  "form_class": "VehicleMasterSettingsItemFormSet",
+  "kind": "Line items",
+  "record": "Vehicle Master Settings Item",
+  "table": "customers_vehiclemastersettingsitem"
+ },
+ {
+  "module": "Customers & Vehicle Stock",
+  "app": "customers",
+  "form": "Vehicle Stock",
+  "form_class": "VehicleStockForm",
+  "kind": "Form",
+  "record": "Vehicle Stock",
+  "table": "customers_vehiclestock"
+ },
+ {
+  "module": "Finance & Billing",
+  "app": "billing",
+  "form": "Finance Loan",
+  "form_class": "FinanceLoanForm",
+  "kind": "Form",
+  "record": "Finance Loan",
+  "table": "billing_financeloan"
+ },
+ {
+  "module": "Finance & Billing",
+  "app": "billing",
+  "form": "Insurance Policy",
+  "form_class": "InsurancePolicyForm",
+  "kind": "Form",
+  "record": "Insurance Policy",
+  "table": "billing_insurancepolicy"
+ },
+ {
+  "module": "Finance & Billing",
+  "app": "billing",
+  "form": "Invoice",
+  "form_class": "InvoiceForm",
+  "kind": "Form",
+  "record": "Invoice",
+  "table": "billing_invoice"
+ },
+ {
+  "module": "Finance & Billing",
+  "app": "billing",
+  "form": "Invoice Item",
+  "form_class": "InvoiceItemFormSet",
+  "kind": "Line items",
+  "record": "Invoice Item",
+  "table": "billing_invoiceitem"
+ },
+ {
+  "module": "Finance & Billing",
+  "app": "billing",
+  "form": "Invoice Item Line",
+  "form_class": "InvoiceItemLineForm",
+  "kind": "Form",
+  "record": "Invoice Item",
+  "table": "billing_invoiceitem"
+ },
+ {
+  "module": "Finance & Billing",
+  "app": "billing",
+  "form": "Journal Entry",
+  "form_class": "JournalEntryForm",
+  "kind": "Form",
+  "record": "Journal Entry",
+  "table": "billing_journalentry"
+ },
+ {
+  "module": "Finance & Billing",
+  "app": "billing",
+  "form": "Journal Entry Line",
+  "form_class": "JournalEntryLineForm",
+  "kind": "Form",
+  "record": "Journal Entry Line",
+  "table": "billing_journalentryline"
+ },
+ {
+  "module": "Finance & Billing",
+  "app": "billing",
+  "form": "Journal Entry Line",
+  "form_class": "JournalEntryLineFormSet",
+  "kind": "Line items",
+  "record": "Journal Entry Line",
+  "table": "billing_journalentryline"
+ },
+ {
+  "module": "Finance & Billing",
+  "app": "billing",
+  "form": "Payment",
+  "form_class": "PaymentForm",
+  "kind": "Form",
+  "record": "Payment",
+  "table": "billing_payment"
+ },
+ {
+  "module": "Finance & Billing",
+  "app": "billing",
+  "form": "Payment Allocation",
+  "form_class": "PaymentAllocationForm",
+  "kind": "Form",
+  "record": "Payment Allocation",
+  "table": "billing_paymentallocation"
+ },
+ {
+  "module": "Finance & Billing",
+  "app": "billing",
+  "form": "Refund Advance",
+  "form_class": "RefundAdvanceForm",
+  "kind": "Form",
+  "record": "Refund Advance",
+  "table": "billing_refundadvance"
+ },
+ {
+  "module": "Finance & Billing",
+  "app": "billing",
+  "form": "Sales Finance Entry",
+  "form_class": "SalesFinanceEntryForm",
+  "kind": "Form",
+  "record": "Sales Finance Entry",
+  "table": "billing_salesfinanceentry"
+ },
+ {
+  "module": "Finance & Billing",
+  "app": "billing",
+  "form": "Sales Finance Entry Item",
+  "form_class": "SalesFinanceEntryItemForm",
+  "kind": "Form",
+  "record": "Sales Finance Entry Item",
+  "table": "billing_salesfinanceentryitem"
+ },
+ {
+  "module": "Finance & Billing",
+  "app": "billing",
+  "form": "Sales Finance Entry Item",
+  "form_class": "SalesFinanceEntryItemFormSet",
+  "kind": "Line items",
+  "record": "Sales Finance Entry Item",
+  "table": "billing_salesfinanceentryitem"
+ },
+ {
+  "module": "Finance & Billing",
+  "app": "billing",
+  "form": "Sales Invoice Return",
+  "form_class": "SalesInvoiceReturnForm",
+  "kind": "Form",
+  "record": "Sales Invoice Return",
+  "table": "billing_salesinvoicereturn"
+ },
+ {
+  "module": "Finance & Billing",
+  "app": "billing",
+  "form": "Sales Invoice Return Item",
+  "form_class": "SalesInvoiceReturnItemForm",
+  "kind": "Form",
+  "record": "Sales Invoice Return Item",
+  "table": "billing_salesinvoicereturnitem"
+ },
+ {
+  "module": "Finance & Billing",
+  "app": "billing",
+  "form": "Sales Invoice Return Item",
+  "form_class": "SalesInvoiceReturnItemFormSet",
+  "kind": "Line items",
+  "record": "Sales Invoice Return Item",
+  "table": "billing_salesinvoicereturnitem"
+ },
+ {
+  "module": "Finance & Billing",
+  "app": "billing",
+  "form": "Supplier Payment",
+  "form_class": "SupplierPaymentForm",
+  "kind": "Form",
+  "record": "Supplier Payment",
+  "table": "billing_supplierpayment"
+ },
+ {
+  "module": "Finance & Billing",
+  "app": "billing",
+  "form": "Supplier Payment Allocation",
+  "form_class": "SupplierPaymentAllocationForm",
+  "kind": "Form",
+  "record": "Supplier Payment Allocation",
+  "table": "billing_supplierpaymentallocation"
+ },
+ {
+  "module": "Finance & Billing",
+  "app": "billing",
+  "form": "Supplier Payment Allocation",
+  "form_class": "SupplierPaymentAllocationFormSet",
+  "kind": "Line items",
+  "record": "Supplier Payment Allocation",
+  "table": "billing_supplierpaymentallocation"
+ },
+ {
+  "module": "Master Records",
+  "app": "masters",
+  "form": "Bin",
+  "form_class": "BinForm",
+  "kind": "Form",
+  "record": "Bin",
+  "table": "masters_bin"
+ },
+ {
+  "module": "Master Records",
+  "app": "masters",
+  "form": "Brand",
+  "form_class": "BrandForm",
+  "kind": "Form",
+  "record": "Brand",
+  "table": "masters_brand"
+ },
+ {
+  "module": "Master Records",
+  "app": "masters",
+  "form": "Bunk Name",
+  "form_class": "BunkNameForm",
+  "kind": "Form",
+  "record": "Bunk Name",
+  "table": "masters_bunkname"
+ },
+ {
+  "module": "Master Records",
+  "app": "masters",
+  "form": "Customer Price",
+  "form_class": "CustomerPriceForm",
+  "kind": "Form",
+  "record": "Customer Price",
+  "table": "masters_customerprice"
+ },
+ {
+  "module": "Master Records",
+  "app": "masters",
+  "form": "Customer Price Item",
+  "form_class": "CustomerPriceItemForm",
+  "kind": "Form",
+  "record": "Customer Price Item",
+  "table": "masters_customerpriceitem"
+ },
+ {
+  "module": "Master Records",
+  "app": "masters",
+  "form": "Customer Price Item",
+  "form_class": "CustomerPriceItemFormSet",
+  "kind": "Line items",
+  "record": "Customer Price Item",
+  "table": "masters_customerpriceitem"
+ },
+ {
+  "module": "Master Records",
+  "app": "masters",
+  "form": "Dealer Price Item",
+  "form_class": "DealerPriceItemForm",
+  "kind": "Form",
+  "record": "Dealer Price Item",
+  "table": "masters_dealerpriceitem"
+ },
+ {
+  "module": "Master Records",
+  "app": "masters",
+  "form": "Dealer Price Item",
+  "form_class": "DealerPriceItemFormSet",
+  "kind": "Line items",
+  "record": "Dealer Price Item",
+  "table": "masters_dealerpriceitem"
+ },
+ {
+  "module": "Master Records",
+  "app": "masters",
+  "form": "Dealer Price List",
+  "form_class": "DealerPriceListForm",
+  "kind": "Form",
+  "record": "Dealer Price List",
+  "table": "masters_dealerpricelist"
+ },
+ {
+  "module": "Master Records",
+  "app": "masters",
+  "form": "Fuel Fill Purpose",
+  "form_class": "FuelFillPurposeForm",
+  "kind": "Form",
+  "record": "Fuel Fill Purpose",
+  "table": "masters_fuelfillpurpose"
+ },
+ {
+  "module": "Master Records",
+  "app": "masters",
+  "form": "Model And Price",
+  "form_class": "ModelAndPriceForm",
+  "kind": "Form",
+  "record": "Model And Price",
+  "table": "masters_modelandprice"
+ },
+ {
+  "module": "Master Records",
+  "app": "masters",
+  "form": "Order Form Settings",
+  "form_class": "OrderFormSettingsForm",
+  "kind": "Form",
+  "record": "Order Form Settings",
+  "table": "masters_orderformsettings"
+ },
+ {
+  "module": "Master Records",
+  "app": "masters",
+  "form": "Post Paid Insurance Supplier Limit",
+  "form_class": "PostPaidInsuranceSupplierLimitForm",
+  "kind": "Form",
+  "record": "Post Paid Insurance Supplier Limit",
+  "table": "masters_postpaidinsurancesupplierlimit"
+ },
+ {
+  "module": "Master Records",
+  "app": "masters",
+  "form": "Rack",
+  "form_class": "RackForm",
+  "kind": "Form",
+  "record": "Rack",
+  "table": "masters_rack"
+ },
+ {
+  "module": "Master Records",
+  "app": "masters",
+  "form": "Spares Category",
+  "form_class": "SparesCategoryForm",
+  "kind": "Form",
+  "record": "Spares Category",
+  "table": "masters_sparescategory"
+ },
+ {
+  "module": "Master Records",
+  "app": "masters",
+  "form": "Supplier",
+  "form_class": "SupplierForm",
+  "kind": "Form",
+  "record": "Supplier",
+  "table": "masters_supplier"
+ },
+ {
+  "module": "Master Records",
+  "app": "masters",
+  "form": "UOM",
+  "form_class": "UOMForm",
+  "kind": "Form",
+  "record": "Uom",
+  "table": "masters_uom"
+ },
+ {
+  "module": "Master Records",
+  "app": "masters",
+  "form": "Vehicle Fitting Spare Item",
+  "form_class": "VehicleFittingSpareItemForm",
+  "kind": "Form",
+  "record": "Vehicle Fitting Spare Item",
+  "table": "masters_vehiclefittingspareitem"
+ },
+ {
+  "module": "Master Records",
+  "app": "masters",
+  "form": "Vehicle Fitting Spare Item",
+  "form_class": "VehicleFittingSpareItemFormSet",
+  "kind": "Line items",
+  "record": "Vehicle Fitting Spare Item",
+  "table": "masters_vehiclefittingspareitem"
+ },
+ {
+  "module": "Master Records",
+  "app": "masters",
+  "form": "Vehicle Fitting Spares",
+  "form_class": "VehicleFittingSparesForm",
+  "kind": "Form",
+  "record": "Vehicle Fitting Spares",
+  "table": "masters_vehiclefittingspares"
+ },
+ {
+  "module": "Master Records",
+  "app": "masters",
+  "form": "Warehouse",
+  "form_class": "WarehouseForm",
+  "kind": "Form",
+  "record": "Warehouse",
+  "table": "masters_warehouse"
+ },
+ {
+  "module": "RTO & Registration",
+  "app": "rto",
+  "form": "Form20 Creation",
+  "form_class": "Form20CreationForm",
+  "kind": "Form",
+  "record": "Form20 Creation",
+  "table": "rto_form20creation"
+ },
+ {
+  "module": "RTO & Registration",
+  "app": "rto",
+  "form": "Form20 Creation Item",
+  "form_class": "Form20CreationItemForm",
+  "kind": "Form",
+  "record": "Form20 Creation Item",
+  "table": "rto_form20creationitem"
+ },
+ {
+  "module": "RTO & Registration",
+  "app": "rto",
+  "form": "Form20 Creation Item",
+  "form_class": "Form20CreationItemFormSet",
+  "kind": "Line items",
+  "record": "Form20 Creation Item",
+  "table": "rto_form20creationitem"
+ },
+ {
+  "module": "RTO & Registration",
+  "app": "rto",
+  "form": "Number Order Entry Creation",
+  "form_class": "NumberOrderEntryCreationForm",
+  "kind": "Form",
+  "record": "Number Order Entry Creation",
+  "table": "rto_numberorderentrycreation"
+ },
+ {
+  "module": "RTO & Registration",
+  "app": "rto",
+  "form": "Number Plate Issue",
+  "form_class": "NumberPlateIssueForm",
+  "kind": "Form",
+  "record": "Number Plate Issue",
+  "table": "rto_numberplateissue"
+ },
+ {
+  "module": "RTO & Registration",
+  "app": "rto",
+  "form": "Number Plate Order",
+  "form_class": "NumberPlateOrderForm",
+  "kind": "Form",
+  "record": "Number Plate Order",
+  "table": "rto_numberplateorder"
+ },
+ {
+  "module": "RTO & Registration",
+  "app": "rto",
+  "form": "Number Receipt Entry Creation",
+  "form_class": "NumberReceiptEntryCreationForm",
+  "kind": "Form",
+  "record": "Number Receipt Entry Creation",
+  "table": "rto_numberreceiptentrycreation"
+ },
+ {
+  "module": "RTO & Registration",
+  "app": "rto",
+  "form": "Number Receipt Entry Item",
+  "form_class": "NumberReceiptEntryItemForm",
+  "kind": "Form",
+  "record": "Number Receipt Entry Item",
+  "table": "rto_numberreceiptentryitem"
+ },
+ {
+  "module": "RTO & Registration",
+  "app": "rto",
+  "form": "Number Receipt Entry Item",
+  "form_class": "NumberReceiptEntryItemFormSet",
+  "kind": "Line items",
+  "record": "Number Receipt Entry Item",
+  "table": "rto_numberreceiptentryitem"
+ },
+ {
+  "module": "RTO & Registration",
+  "app": "rto",
+  "form": "RC Book",
+  "form_class": "RCBookForm",
+  "kind": "Form",
+  "record": "Rc Book",
+  "table": "rto_rcbook"
+ },
+ {
+  "module": "RTO & Registration",
+  "app": "rto",
+  "form": "RC Book Creation",
+  "form_class": "RCBookCreationForm",
+  "kind": "Form",
+  "record": "Rc Book Creation",
+  "table": "rto_rcbookcreation"
+ },
+ {
+  "module": "RTO & Registration",
+  "app": "rto",
+  "form": "RC Book Issue",
+  "form_class": "RCBookIssueForm",
+  "kind": "Form",
+  "record": "Rc Book Issue",
+  "table": "rto_rcbookissue"
+ },
+ {
+  "module": "RTO & Registration",
+  "app": "rto",
+  "form": "RC Book Issue Item",
+  "form_class": "RCBookIssueItemForm",
+  "kind": "Form",
+  "record": "Rc Book Issue Item",
+  "table": "rto_rcbookissueitem"
+ },
+ {
+  "module": "RTO & Registration",
+  "app": "rto",
+  "form": "RC Book Issue Item",
+  "form_class": "RCBookIssueItemFormSet",
+  "kind": "Line items",
+  "record": "Rc Book Issue Item",
+  "table": "rto_rcbookissueitem"
+ },
+ {
+  "module": "RTO & Registration",
+  "app": "rto",
+  "form": "RC Hand Over",
+  "form_class": "RCHandOverForm",
+  "kind": "Form",
+  "record": "Rc Hand Over",
+  "table": "rto_rchandover"
+ },
+ {
+  "module": "RTO & Registration",
+  "app": "rto",
+  "form": "RTO Income",
+  "form_class": "RTOIncomeForm",
+  "kind": "Form",
+  "record": "Rto Income",
+  "table": "rto_rtoincome"
+ },
+ {
+  "module": "RTO & Registration",
+  "app": "rto",
+  "form": "RTO Payment",
+  "form_class": "RTOPaymentForm",
+  "kind": "Form",
+  "record": "Rto Payment",
+  "table": "rto_rtopayment"
+ },
+ {
+  "module": "RTO & Registration",
+  "app": "rto",
+  "form": "RTO Payment Item",
+  "form_class": "RTOPaymentItemForm",
+  "kind": "Form",
+  "record": "Rto Payment Item",
+  "table": "rto_rtopaymentitem"
+ },
+ {
+  "module": "RTO & Registration",
+  "app": "rto",
+  "form": "RTO Payment Item",
+  "form_class": "RTOPaymentItemFormSet",
+  "kind": "Line items",
+  "record": "Rto Payment Item",
+  "table": "rto_rtopaymentitem"
+ },
+ {
+  "module": "RTO & Registration",
+  "app": "rto",
+  "form": "RTO Registration",
+  "form_class": "RTORegistrationForm",
+  "kind": "Form",
+  "record": "Rto Registration",
+  "table": "rto_rtoregistration"
+ },
+ {
+  "module": "RTO & Registration",
+  "app": "rto",
+  "form": "Reg Pay Base Amount",
+  "form_class": "RegPayBaseAmountForm",
+  "kind": "Form",
+  "record": "Reg Pay Base Amount",
+  "table": "rto_regpaybaseamount"
+ },
+ {
+  "module": "RTO & Registration",
+  "app": "rto",
+  "form": "Reg Payment",
+  "form_class": "RegPaymentForm",
+  "kind": "Form",
+  "record": "Reg Payment",
+  "table": "rto_regpayment"
+ },
+ {
+  "module": "RTO & Registration",
+  "app": "rto",
+  "form": "Register Number Master",
+  "form_class": "RegisterNumberMasterForm",
+  "kind": "Form",
+  "record": "Register Number Master",
+  "table": "rto_registernumbermaster"
+ },
+ {
+  "module": "RTO & Registration",
+  "app": "rto",
+  "form": "Registration Area",
+  "form_class": "RegistrationAreaForm",
+  "kind": "Form",
+  "record": "Registration Area",
+  "table": "rto_registrationarea"
+ },
+ {
+  "module": "RTO & Registration",
+  "app": "rto",
+  "form": "Registration No Creation",
+  "form_class": "RegistrationNoCreationForm",
+  "kind": "Form",
+  "record": "Registration No Creation",
+  "table": "rto_registrationnocreation"
+ },
+ {
+  "module": "RTO & Registration",
+  "app": "rto",
+  "form": "Registration No Creation Item",
+  "form_class": "RegistrationNoCreationItemForm",
+  "kind": "Form",
+  "record": "Registration No Creation Item",
+  "table": "rto_registrationnocreationitem"
+ },
+ {
+  "module": "RTO & Registration",
+  "app": "rto",
+  "form": "Registration No Creation Item",
+  "form_class": "RegistrationNoCreationItemFormSet",
+  "kind": "Line items",
+  "record": "Registration No Creation Item",
+  "table": "rto_registrationnocreationitem"
+ },
+ {
+  "module": "RTO & Registration",
+  "app": "rto",
+  "form": "Regpay Creation",
+  "form_class": "RegpayCreationForm",
+  "kind": "Form",
+  "record": "Regpay Creation",
+  "table": "rto_regpaycreation"
+ },
+ {
+  "module": "RTO & Registration",
+  "app": "rto",
+  "form": "Regpay Creation Item",
+  "form_class": "RegpayCreationItemForm",
+  "kind": "Form",
+  "record": "Regpay Creation Item",
+  "table": "rto_regpaycreationitem"
+ },
+ {
+  "module": "RTO & Registration",
+  "app": "rto",
+  "form": "Regpay Creation Item",
+  "form_class": "RegpayCreationItemFormSet",
+  "kind": "Line items",
+  "record": "Regpay Creation Item",
+  "table": "rto_regpaycreationitem"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Additional Vehicle Fitting",
+  "form_class": "AdditionalVehicleFittingFormSet",
+  "kind": "Line items",
+  "record": "Additional Vehicle Fitting",
+  "table": "sales_additionalvehiclefitting"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Additional Vehicle Fitting Line",
+  "form_class": "AdditionalVehicleFittingLineForm",
+  "kind": "Form",
+  "record": "Additional Vehicle Fitting",
+  "table": "sales_additionalvehiclefitting"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Call Log",
+  "form_class": "CallLogForm",
+  "kind": "Form",
+  "record": "Call Log",
+  "table": "sales_salesenquirycalllog"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Call Log",
+  "form_class": "CallLogFormSet",
+  "kind": "Line items",
+  "record": "Call Log",
+  "table": "sales_salesenquirycalllog"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Dealer",
+  "form_class": "DealerForm",
+  "kind": "Form",
+  "record": "Dealer",
+  "table": "sales_dealer"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Dealer RC Hand Over",
+  "form_class": "DealerRCHandOverForm",
+  "kind": "Form",
+  "record": "Dealer Rc Hand Over",
+  "table": "sales_dealerrchandover"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Dealer RC Hand Over Item",
+  "form_class": "DealerRCHandOverItemForm",
+  "kind": "Form",
+  "record": "Dealer Rc Hand Over Item",
+  "table": "sales_dealerrchandoveritem"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Dealer RC Hand Over Item",
+  "form_class": "DealerRCHandOverItemFormSet",
+  "kind": "Line items",
+  "record": "Dealer Rc Hand Over Item",
+  "table": "sales_dealerrchandoveritem"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Delivery Note Advance Payment",
+  "form_class": "DeliveryNoteAdvancePaymentFormSet",
+  "kind": "Line items",
+  "record": "Delivery Note Advance Payment",
+  "table": "sales_deliverynoteadvancepayment"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Delivery Note Advance Payment Line",
+  "form_class": "DeliveryNoteAdvancePaymentLineForm",
+  "kind": "Form",
+  "record": "Delivery Note Advance Payment",
+  "table": "sales_deliverynoteadvancepayment"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Delivery Note Item",
+  "form_class": "DeliveryNoteItemFormSet",
+  "kind": "Line items",
+  "record": "Delivery Note Item",
+  "table": "sales_deliverynoteitem"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Delivery Note Item Line",
+  "form_class": "DeliveryNoteItemLineForm",
+  "kind": "Form",
+  "record": "Delivery Note Item",
+  "table": "sales_deliverynoteitem"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Delivery Note Payment Entry",
+  "form_class": "DeliveryNotePaymentEntryFormSet",
+  "kind": "Line items",
+  "record": "Delivery Note Payment Entry",
+  "table": "sales_deliverynotepaymententry"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Delivery Note Payment Entry Line",
+  "form_class": "DeliveryNotePaymentEntryLineForm",
+  "kind": "Form",
+  "record": "Delivery Note Payment Entry",
+  "table": "sales_deliverynotepaymententry"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Exchange Dealer Payment",
+  "form_class": "ExchangeDealerPaymentForm",
+  "kind": "Form",
+  "record": "Exchange Dealer Payment",
+  "table": "sales_exchangedealerpayment"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Exchange Dealer Payment Item",
+  "form_class": "ExchangeDealerPaymentItemForm",
+  "kind": "Form",
+  "record": "Exchange Dealer Payment Item",
+  "table": "sales_exchangedealerpaymentitem"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Exchange Dealer Payment Item",
+  "form_class": "ExchangeDealerPaymentItemFormSet",
+  "kind": "Line items",
+  "record": "Exchange Dealer Payment Item",
+  "table": "sales_exchangedealerpaymentitem"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Exchange Vehicle",
+  "form_class": "ExchangeVehicleForm",
+  "kind": "Form",
+  "record": "Exchange Vehicle",
+  "table": "sales_exchangevehicle"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Exchange Vehicle Dealer",
+  "form_class": "ExchangeVehicleDealerForm",
+  "kind": "Form",
+  "record": "Exchange Vehicle Dealer",
+  "table": "sales_exchangevehicledealer"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Exchange Vehicle Dealer Item",
+  "form_class": "ExchangeVehicleDealerItemForm",
+  "kind": "Form",
+  "record": "Exchange Vehicle Dealer Item",
+  "table": "sales_exchangevehicledealeritem"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Exchange Vehicle Dealer Item",
+  "form_class": "ExchangeVehicleDealerItemFormSet",
+  "kind": "Line items",
+  "record": "Exchange Vehicle Dealer Item",
+  "table": "sales_exchangevehicledealeritem"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Feedback Item",
+  "form_class": "FeedbackItemForm",
+  "kind": "Form",
+  "record": "Feedback Item",
+  "table": "sales_salesfeedbackitem"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Feedback Item",
+  "form_class": "FeedbackItemFormSet",
+  "kind": "Line items",
+  "record": "Feedback Item",
+  "table": "sales_salesfeedbackitem"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "History",
+  "form_class": "HistoryForm",
+  "kind": "Form",
+  "record": "Enquiry History",
+  "table": "sales_salesenquiryhistory"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "History",
+  "form_class": "HistoryFormSet",
+  "kind": "Line items",
+  "record": "Enquiry History",
+  "table": "sales_salesenquiryhistory"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "PDI Checklist",
+  "form_class": "PDIChecklistForm",
+  "kind": "Form",
+  "record": "Pdi Checklist",
+  "table": "sales_pdichecklist"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Sales Appointment",
+  "form_class": "SalesAppointmentForm",
+  "kind": "Form",
+  "record": "Sales Appointment",
+  "table": "sales_salesappointment"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Sales Enquiry",
+  "form_class": "SalesEnquiryForm",
+  "kind": "Form",
+  "record": "Sales Enquiry",
+  "table": "sales_salesenquiry"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Sales Feedback",
+  "form_class": "SalesFeedbackForm",
+  "kind": "Form",
+  "record": "Sales Feedback",
+  "table": "sales_salesfeedback"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Sales Order Advance Payment",
+  "form_class": "SalesOrderAdvancePaymentFormSet",
+  "kind": "Line items",
+  "record": "Sales Order Advance Payment",
+  "table": "sales_salesorderadvancepayment"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Sales Order Advance Payment Line",
+  "form_class": "SalesOrderAdvancePaymentLineForm",
+  "kind": "Form",
+  "record": "Sales Order Advance Payment",
+  "table": "sales_salesorderadvancepayment"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Sales Target",
+  "form_class": "SalesTargetForm",
+  "kind": "Form",
+  "record": "Sales Target",
+  "table": "sales_salestarget"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Test Ride Log",
+  "form_class": "TestRideLogForm",
+  "kind": "Form",
+  "record": "Test Ride Log",
+  "table": "sales_testridelog"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Vehicle Allotment",
+  "form_class": "VehicleAllotmentForm",
+  "kind": "Form",
+  "record": "Vehicle Allotment",
+  "table": "sales_vehicleallotment"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Vehicle Delivery",
+  "form_class": "VehicleDeliveryForm",
+  "kind": "Form",
+  "record": "Vehicle Delivery",
+  "table": "sales_vehicledelivery"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Vehicle Fitting",
+  "form_class": "VehicleFittingForm",
+  "kind": "Form",
+  "record": "Vehicle Fitting",
+  "table": "sales_vehiclefitting"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Vehicle Fitting",
+  "form_class": "VehicleFittingFormSet",
+  "kind": "Line items",
+  "record": "Vehicle Fitting",
+  "table": "sales_vehiclefitting"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Vehicle Fitting Line",
+  "form_class": "VehicleFittingLineForm",
+  "kind": "Form",
+  "record": "Vehicle Fitting",
+  "table": "sales_vehiclefitting"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Vehicle Sale Item",
+  "form_class": "VehicleSaleItemFormSet",
+  "kind": "Line items",
+  "record": "Vehicle Sale Item",
+  "table": "sales_vehiclesaleitem"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Vehicle Sale Item Line",
+  "form_class": "VehicleSaleItemLineForm",
+  "kind": "Form",
+  "record": "Vehicle Sale Item",
+  "table": "sales_vehiclesaleitem"
+ },
+ {
+  "module": "Sales",
+  "app": "sales",
+  "form": "Vehicle Sales Order",
+  "form_class": "VehicleSalesOrderForm",
+  "kind": "Form",
+  "record": "Vehicle Sales Order",
+  "table": "sales_vehiclesalesorder"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Additional Work Approval",
+  "form_class": "AdditionalWorkApprovalForm",
+  "kind": "Form",
+  "record": "Additional Work Approval",
+  "table": "service_additionalworkapproval"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Bay Assignment",
+  "form_class": "BayAssignmentForm",
+  "kind": "Form",
+  "record": "Bay Assignment",
+  "table": "service_bayassignment"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Bay In Creation",
+  "form_class": "BayInCreationForm",
+  "kind": "Form",
+  "record": "Bay In Creation",
+  "table": "service_bayincreation"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Bay Out Creation",
+  "form_class": "BayOutCreationForm",
+  "kind": "Form",
+  "record": "Bay Out Creation",
+  "table": "service_bayoutcreation"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Chasis Detail Row",
+  "form_class": "ChasisDetailRowForm",
+  "kind": "Form",
+  "record": "Chasis Detail Row",
+  "table": "service_chasisdetailrow"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Chasis Detail Row",
+  "form_class": "ChasisDetailRowFormSet",
+  "kind": "Line items",
+  "record": "Chasis Detail Row",
+  "table": "service_chasisdetailrow"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Complaint Detail",
+  "form_class": "ComplaintDetailForm",
+  "kind": "Form",
+  "record": "Complaint Detail",
+  "table": "service_complaintdetail"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Complaint Detail",
+  "form_class": "ComplaintDetailFormSet",
+  "kind": "Line items",
+  "record": "Complaint Detail",
+  "table": "service_complaintdetail"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Customer Call",
+  "form_class": "CustomerCallForm",
+  "kind": "Form",
+  "record": "Customer Call",
+  "table": "service_customercall"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Engine Detail Row",
+  "form_class": "EngineDetailRowForm",
+  "kind": "Form",
+  "record": "Engine Detail Row",
+  "table": "service_enginedetailrow"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Engine Detail Row",
+  "form_class": "EngineDetailRowFormSet",
+  "kind": "Line items",
+  "record": "Engine Detail Row",
+  "table": "service_enginedetailrow"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Final Inspection",
+  "form_class": "FinalInspectionForm",
+  "kind": "Form",
+  "record": "Final Inspection",
+  "table": "service_finalinspection"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Inspay Creation",
+  "form_class": "InspayCreationForm",
+  "kind": "Form",
+  "record": "Inspay Creation",
+  "table": "service_inspaycreation"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Inspay Creation Item",
+  "form_class": "InspayCreationItemForm",
+  "kind": "Form",
+  "record": "Inspay Creation Item",
+  "table": "service_inspaycreationitem"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Inspay Creation Item",
+  "form_class": "InspayCreationItemFormSet",
+  "kind": "Line items",
+  "record": "Inspay Creation Item",
+  "table": "service_inspaycreationitem"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Insurance Claim",
+  "form_class": "InsuranceClaimForm",
+  "kind": "Form",
+  "record": "Insurance Claim",
+  "table": "service_insuranceclaim"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Insurance Estimation",
+  "form_class": "InsuranceEstimationForm",
+  "kind": "Form",
+  "record": "Insurance Estimation",
+  "table": "service_insuranceestimation"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Job Card",
+  "form_class": "JobCardForm",
+  "kind": "Form",
+  "record": "Job Card",
+  "table": "service_jobcard"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Job Card Revisit",
+  "form_class": "JobCardRevisitForm",
+  "kind": "Form",
+  "record": "Job Card Revisit",
+  "table": "service_jobcardrevisit"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Job Card Service Child",
+  "form_class": "JobCardServiceChildForm",
+  "kind": "Form",
+  "record": "Job Card Service Child",
+  "table": "service_jobcardservicechild"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Job Card Supervisor Observation",
+  "form_class": "JobCardSupervisorObservationForm",
+  "kind": "Form",
+  "record": "Job Card Supervisor Observation",
+  "table": "service_jobcardsupervisorobservation"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Job Card Supervisor Observation",
+  "form_class": "JobCardSupervisorObservationFormSet",
+  "kind": "Line items",
+  "record": "Job Card Supervisor Observation",
+  "table": "service_jobcardsupervisorobservation"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Labor Charge",
+  "form_class": "LaborChargeForm",
+  "kind": "Form",
+  "record": "Labor Charge",
+  "table": "service_laborcharge"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Labor Charges Alteration",
+  "form_class": "LaborChargesAlterationForm",
+  "kind": "Form",
+  "record": "Labor Charges Alteration",
+  "table": "service_laborchargesalteration"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Labor Detail Line",
+  "form_class": "LaborDetailLineForm",
+  "kind": "Form",
+  "record": "Labor Detail Line",
+  "table": "service_labordetailline"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Labor Detail Line",
+  "form_class": "LaborDetailLineFormSet",
+  "kind": "Line items",
+  "record": "Labor Detail Line",
+  "table": "service_labordetailline"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Labor Spare Item",
+  "form_class": "LaborSpareItemForm",
+  "kind": "Form",
+  "record": "Labor Spare Item",
+  "table": "service_laborspareitem"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Labor Spare Item",
+  "form_class": "LaborSpareItemFormSet",
+  "kind": "Line items",
+  "record": "Labor Spare Item",
+  "table": "service_laborspareitem"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Light Detail",
+  "form_class": "LightDetailForm",
+  "kind": "Form",
+  "record": "Light Detail",
+  "table": "service_lightdetail"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Light Detail",
+  "form_class": "LightDetailFormSet",
+  "kind": "Line items",
+  "record": "Light Detail",
+  "table": "service_lightdetail"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Outwork Entry",
+  "form_class": "OutworkEntryForm",
+  "kind": "Form",
+  "record": "Outwork Entry",
+  "table": "service_outworkentry"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Outwork Entry Issue",
+  "form_class": "OutworkEntryIssueForm",
+  "kind": "Form",
+  "record": "Outwork Entry Issue",
+  "table": "service_outworkentryissue"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Outwork Entry Return",
+  "form_class": "OutworkEntryReturnForm",
+  "kind": "Form",
+  "record": "Outwork Entry Return",
+  "table": "service_outworkentryreturn"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Outwork Return Detail",
+  "form_class": "OutworkReturnDetailForm",
+  "kind": "Form",
+  "record": "Outwork Return Detail",
+  "table": "service_outworkreturndetail"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Outwork Return Detail",
+  "form_class": "OutworkReturnDetailFormSet",
+  "kind": "Line items",
+  "record": "Outwork Return Detail",
+  "table": "service_outworkreturndetail"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Outwork Return Spare Item",
+  "form_class": "OutworkReturnSpareItemForm",
+  "kind": "Form",
+  "record": "Outwork Return Spare Item",
+  "table": "service_outworkreturnspareitem"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Outwork Return Spare Item",
+  "form_class": "OutworkReturnSpareItemFormSet",
+  "kind": "Line items",
+  "record": "Outwork Return Spare Item",
+  "table": "service_outworkreturnspareitem"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Outwork Spare Item",
+  "form_class": "OutworkSpareItemForm",
+  "kind": "Form",
+  "record": "Outwork Spare Item",
+  "table": "service_outworkspareitem"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Outwork Spare Item",
+  "form_class": "OutworkSpareItemFormSet",
+  "kind": "Line items",
+  "record": "Outwork Spare Item",
+  "table": "service_outworkspareitem"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Outwork Work Detail",
+  "form_class": "OutworkWorkDetailForm",
+  "kind": "Form",
+  "record": "Outwork Work Detail",
+  "table": "service_outworkworkdetail"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Outwork Work Detail",
+  "form_class": "OutworkWorkDetailFormSet",
+  "kind": "Line items",
+  "record": "Outwork Work Detail",
+  "table": "service_outworkworkdetail"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Service Appointment",
+  "form_class": "ServiceAppointmentForm",
+  "kind": "Form",
+  "record": "Service Appointment",
+  "table": "service_serviceappointment"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Service Bay",
+  "form_class": "ServiceBayForm",
+  "kind": "Form",
+  "record": "Service Bay",
+  "table": "service_servicebay"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Service Discount Master",
+  "form_class": "ServiceDiscountMasterForm",
+  "kind": "Form",
+  "record": "Service Discount Master",
+  "table": "service_servicediscountmaster"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Service Enquiry",
+  "form_class": "ServiceEnquiryForm",
+  "kind": "Form",
+  "record": "Service Enquiry",
+  "table": "service_serviceenquiry"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Service Invoice",
+  "form_class": "ServiceInvoiceForm",
+  "kind": "Form",
+  "record": "Service Invoice",
+  "table": "service_serviceinvoice"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Service Reminder",
+  "form_class": "ServiceReminderForm",
+  "kind": "Form",
+  "record": "Service Reminder",
+  "table": "service_servicereminder"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Vehicle Service Master",
+  "form_class": "VehicleServiceMasterForm",
+  "kind": "Form",
+  "record": "Vehicle Service Master",
+  "table": "service_vehicleservicemaster"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Vehicle Service Schedule",
+  "form_class": "VehicleServiceScheduleForm",
+  "kind": "Form",
+  "record": "Service Schedule",
+  "table": "service_vehicleserviceschedule"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Vehicle Service Schedule",
+  "form_class": "VehicleServiceScheduleFormSet",
+  "kind": "Line items",
+  "record": "Service Schedule",
+  "table": "service_vehicleserviceschedule"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Warranty Claim",
+  "form_class": "WarrantyClaimForm",
+  "kind": "Form",
+  "record": "Warranty Claim",
+  "table": "service_warrantyclaim"
+ },
+ {
+  "module": "Service Workshop",
+  "app": "service",
+  "form": "Water Wash Done",
+  "form_class": "WaterWashDoneForm",
+  "kind": "Form",
+  "record": "Water Wash Done",
+  "table": "service_waterwashdone"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Batch",
+  "form_class": "BatchForm",
+  "kind": "Form",
+  "record": "Batch",
+  "table": "spares_batch"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Counter Sale",
+  "form_class": "CounterSaleForm",
+  "kind": "Form",
+  "record": "Counter Sale",
+  "table": "spares_countersale"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Counter Sale Item",
+  "form_class": "CounterSaleItemForm",
+  "kind": "Form",
+  "record": "Counter Sale Item",
+  "table": "spares_countersaleitem"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Counter Sale Item",
+  "form_class": "CounterSaleItemFormSet",
+  "kind": "Line items",
+  "record": "Counter Sale Item",
+  "table": "spares_countersaleitem"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Counter Sale Return",
+  "form_class": "CounterSaleReturnForm",
+  "kind": "Form",
+  "record": "Counter Sale Return",
+  "table": "spares_countersalereturn"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Counter Sale Return Item",
+  "form_class": "CounterSaleReturnItemForm",
+  "kind": "Form",
+  "record": "Counter Sale Return Item",
+  "table": "spares_countersalereturnitem"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Counter Sale Return Item",
+  "form_class": "CounterSaleReturnItemFormSet",
+  "kind": "Line items",
+  "record": "Counter Sale Return Item",
+  "table": "spares_countersalereturnitem"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Purchase Invoice",
+  "form_class": "PurchaseInvoiceForm",
+  "kind": "Form",
+  "record": "Purchase Invoice",
+  "table": "spares_purchaseinvoice"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Purchase Invoice Item",
+  "form_class": "PurchaseInvoiceItemForm",
+  "kind": "Form",
+  "record": "Purchase Invoice Item",
+  "table": "spares_purchaseinvoiceitem"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Purchase Invoice Item",
+  "form_class": "PurchaseInvoiceItemFormSet",
+  "kind": "Line items",
+  "record": "Purchase Invoice Item",
+  "table": "spares_purchaseinvoiceitem"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Purchase Invoice Tax",
+  "form_class": "PurchaseInvoiceTaxForm",
+  "kind": "Form",
+  "record": "Purchase Invoice Tax",
+  "table": "spares_purchaseinvoicetax"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Purchase Invoice Tax",
+  "form_class": "PurchaseInvoiceTaxFormSet",
+  "kind": "Line items",
+  "record": "Purchase Invoice Tax",
+  "table": "spares_purchaseinvoicetax"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Purchase Order",
+  "form_class": "PurchaseOrderForm",
+  "kind": "Form",
+  "record": "Purchase Order",
+  "table": "spares_purchaseorder"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Purchase Order Item",
+  "form_class": "PurchaseOrderItemForm",
+  "kind": "Form",
+  "record": "Purchase Order Item",
+  "table": "spares_purchaseorderitem"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Purchase Order Item",
+  "form_class": "PurchaseOrderItemFormSet",
+  "kind": "Line items",
+  "record": "Purchase Order Item",
+  "table": "spares_purchaseorderitem"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Purchase Order Tax",
+  "form_class": "PurchaseOrderTaxForm",
+  "kind": "Form",
+  "record": "Purchase Order Tax",
+  "table": "spares_purchaseordertax"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Purchase Order Tax",
+  "form_class": "PurchaseOrderTaxFormSet",
+  "kind": "Line items",
+  "record": "Purchase Order Tax",
+  "table": "spares_purchaseordertax"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Request Supplier Quote",
+  "form_class": "RequestSupplierQuoteForm",
+  "kind": "Form",
+  "record": "Request Supplier Quote",
+  "table": "spares_requestsupplierquote"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Request Supplier Quote Item",
+  "form_class": "RequestSupplierQuoteItemForm",
+  "kind": "Form",
+  "record": "Request Supplier Quote Item",
+  "table": "spares_requestsupplierquoteitem"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Request Supplier Quote Item",
+  "form_class": "RequestSupplierQuoteItemFormSet",
+  "kind": "Line items",
+  "record": "Request Supplier Quote Item",
+  "table": "spares_requestsupplierquoteitem"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Serial No",
+  "form_class": "SerialNoForm",
+  "kind": "Form",
+  "record": "Serial No",
+  "table": "spares_serialno"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Service Spares Issue Return",
+  "form_class": "ServiceSparesIssueReturnForm",
+  "kind": "Form",
+  "record": "Service Spares Issue Return",
+  "table": "spares_servicesparesissuereturn"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Service Spares Issue Return Item",
+  "form_class": "ServiceSparesIssueReturnItemForm",
+  "kind": "Form",
+  "record": "Service Spares Issue Return Item",
+  "table": "spares_servicesparesissuereturnitem"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Service Spares Issue Return Item",
+  "form_class": "ServiceSparesIssueReturnItemFormSet",
+  "kind": "Line items",
+  "record": "Service Spares Issue Return Item",
+  "table": "spares_servicesparesissuereturnitem"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Service Spares Warranty",
+  "form_class": "ServiceSparesWarrantyForm",
+  "kind": "Form",
+  "record": "Service Spares Warranty",
+  "table": "spares_servicespareswarranty"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Service Spares Warranty Item",
+  "form_class": "ServiceSparesWarrantyItemForm",
+  "kind": "Form",
+  "record": "Service Spares Warranty Item",
+  "table": "spares_servicespareswarrantyitem"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Service Spares Warranty Item",
+  "form_class": "ServiceSparesWarrantyItemFormSet",
+  "kind": "Line items",
+  "record": "Service Spares Warranty Item",
+  "table": "spares_servicespareswarrantyitem"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Spares Issue Alteration",
+  "form_class": "SparesIssueAlterationForm",
+  "kind": "Form",
+  "record": "Spares Issue Alteration",
+  "table": "spares_sparesissuealteration"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Spares Issue Alteration Deleted Item",
+  "form_class": "SparesIssueAlterationDeletedItemForm",
+  "kind": "Form",
+  "record": "Spares Issue Alteration Deleted Item",
+  "table": "spares_sparesissuealterationdeleteditem"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Spares Issue Alteration Deleted Item",
+  "form_class": "SparesIssueAlterationDeletedItemFormSet",
+  "kind": "Line items",
+  "record": "Spares Issue Alteration Deleted Item",
+  "table": "spares_sparesissuealterationdeleteditem"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Spares Issue Alteration Item",
+  "form_class": "SparesIssueAlterationItemForm",
+  "kind": "Form",
+  "record": "Spares Issue Alteration Item",
+  "table": "spares_sparesissuealterationitem"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Spares Issue Alteration Item",
+  "form_class": "SparesIssueAlterationItemFormSet",
+  "kind": "Line items",
+  "record": "Spares Issue Alteration Item",
+  "table": "spares_sparesissuealterationitem"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Spares Item",
+  "form_class": "SparesItemForm",
+  "kind": "Form",
+  "record": "Spares Item",
+  "table": "spares_sparesitem"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Spares MRP Price Revision",
+  "form_class": "SparesMRPPriceRevisionForm",
+  "kind": "Form",
+  "record": "Spares Mrp Price Revision",
+  "table": "spares_sparesmrppricerevision"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Spares MRP Price Revision Item",
+  "form_class": "SparesMRPPriceRevisionItemForm",
+  "kind": "Form",
+  "record": "Spares Mrp Price Revision Item",
+  "table": "spares_sparesmrppricerevisionitem"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Spares MRP Price Revision Item",
+  "form_class": "SparesMRPPriceRevisionItemFormSet",
+  "kind": "Line items",
+  "record": "Spares Mrp Price Revision Item",
+  "table": "spares_sparesmrppricerevisionitem"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Spares Profit Percentage Settings",
+  "form_class": "SparesProfitPercentageSettingsForm",
+  "kind": "Form",
+  "record": "Spares Profit Percentage",
+  "table": "spares_sparesprofitpercentagesettings"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Spares Purchase Estimation Item",
+  "form_class": "SparesPurchaseEstimationItemForm",
+  "kind": "Form",
+  "record": "Spares Purchase Estimation Item",
+  "table": "spares_sparespurchaseestimationitem"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Spares Purchase Estimation Item",
+  "form_class": "SparesPurchaseEstimationItemFormSet",
+  "kind": "Line items",
+  "record": "Spares Purchase Estimation Item",
+  "table": "spares_sparespurchaseestimationitem"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Spares Purchase Estimation Labor",
+  "form_class": "SparesPurchaseEstimationLaborForm",
+  "kind": "Form",
+  "record": "Spares Purchase Estimation Labor",
+  "table": "spares_sparespurchaseestimationlabor"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Spares Purchase Estimation Labor",
+  "form_class": "SparesPurchaseEstimationLaborFormSet",
+  "kind": "Line items",
+  "record": "Spares Purchase Estimation Labor",
+  "table": "spares_sparespurchaseestimationlabor"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Spares Purchase Estimation Master",
+  "form_class": "SparesPurchaseEstimationMasterForm",
+  "kind": "Form",
+  "record": "Spares Purchase Estimation Master",
+  "table": "spares_sparespurchaseestimationmaster"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Spares Purchase Qty Days Settings",
+  "form_class": "SparesPurchaseQtyDaysSettingsForm",
+  "kind": "Form",
+  "record": "Spares Purchase Order Qty Days Settings",
+  "table": "spares_sparespurchaseqtydayssettings"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Stock Count Item",
+  "form_class": "StockCountItemForm",
+  "kind": "Form",
+  "record": "Stock Count Item",
+  "table": "spares_stockcountitem"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Stock Count Item",
+  "form_class": "StockCountItemFormSet",
+  "kind": "Line items",
+  "record": "Stock Count Item",
+  "table": "spares_stockcountitem"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Stock Count Update",
+  "form_class": "StockCountUpdateForm",
+  "kind": "Form",
+  "record": "Stock Count Update",
+  "table": "spares_stockcountupdate"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Stock Transfer",
+  "form_class": "StockTransferForm",
+  "kind": "Form",
+  "record": "Stock Transfer",
+  "table": "spares_stocktransfer"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Stock Transfer Item",
+  "form_class": "StockTransferItemForm",
+  "kind": "Form",
+  "record": "Stock Transfer Item",
+  "table": "spares_stocktransferitem"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Stock Transfer Item",
+  "form_class": "StockTransferItemFormSet",
+  "kind": "Line items",
+  "record": "Stock Transfer Item",
+  "table": "spares_stocktransferitem"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Supplier Quote",
+  "form_class": "SupplierQuoteForm",
+  "kind": "Form",
+  "record": "Supplier Quote",
+  "table": "spares_supplierquote"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Supplier Quote Item",
+  "form_class": "SupplierQuoteItemForm",
+  "kind": "Form",
+  "record": "Supplier Quote Item",
+  "table": "spares_supplierquoteitem"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Supplier Quote Item",
+  "form_class": "SupplierQuoteItemFormSet",
+  "kind": "Line items",
+  "record": "Supplier Quote Item",
+  "table": "spares_supplierquoteitem"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Supplier Quote Tax",
+  "form_class": "SupplierQuoteTaxForm",
+  "kind": "Form",
+  "record": "Supplier Quote Tax",
+  "table": "spares_supplierquotetax"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Supplier Quote Tax",
+  "form_class": "SupplierQuoteTaxFormSet",
+  "kind": "Line items",
+  "record": "Supplier Quote Tax",
+  "table": "spares_supplierquotetax"
+ },
+ {
+  "module": "Spares & Inventory",
+  "app": "spares",
+  "form": "Vehicle Spares Master",
+  "form_class": "VehicleSparesMasterForm",
+  "kind": "Form",
+  "record": "Vehicle Spares Master",
+  "table": "spares_vehiclesparesmaster"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Body Parts Detail",
+  "form_class": "BodyPartsDetailFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Parts Check Item",
+  "table": "used_vehicles_usedvehiclepartscheckitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Brake Detail",
+  "form_class": "BrakeDetailFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Parts Check Item",
+  "table": "used_vehicles_usedvehiclepartscheckitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Bulb Detail",
+  "form_class": "BulbDetailFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Parts Check Item",
+  "table": "used_vehicles_usedvehiclepartscheckitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Cables Detail",
+  "form_class": "CablesDetailFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Parts Check Item",
+  "table": "used_vehicles_usedvehiclepartscheckitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Chain Detail",
+  "form_class": "ChainDetailFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Parts Check Item",
+  "table": "used_vehicles_usedvehiclepartscheckitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Clutch Detail",
+  "form_class": "ClutchDetailFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Parts Check Item",
+  "table": "used_vehicles_usedvehiclepartscheckitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Foot Rest Detail",
+  "form_class": "FootRestDetailFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Parts Check Item",
+  "table": "used_vehicles_usedvehiclepartscheckitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Fork Detail",
+  "form_class": "ForkDetailFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Parts Check Item",
+  "table": "used_vehicles_usedvehiclepartscheckitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Handle Bar Mount Detail",
+  "form_class": "HandleBarMountDetailFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Parts Check Item",
+  "table": "used_vehicles_usedvehiclepartscheckitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Indicator Detail",
+  "form_class": "IndicatorDetailFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Parts Check Item",
+  "table": "used_vehicles_usedvehiclepartscheckitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Number Plate Detail",
+  "form_class": "NumberPlateDetailFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Parts Check Item",
+  "table": "used_vehicles_usedvehiclepartscheckitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Oil Seals Detail",
+  "form_class": "OilSealsDetailFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Parts Check Item",
+  "table": "used_vehicles_usedvehiclepartscheckitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Packing Detail",
+  "form_class": "PackingDetailFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Parts Check Item",
+  "table": "used_vehicles_usedvehiclepartscheckitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Rubbers Detail",
+  "form_class": "RubbersDetailFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Parts Check Item",
+  "table": "used_vehicles_usedvehiclepartscheckitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vechile RC Book Issue",
+  "form_class": "UsedVechileRCBookIssueForm",
+  "kind": "Form",
+  "record": "Used Vechile Rc Book Issue",
+  "table": "used_vehicles_usedvechilercbookissue"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Advance Payment",
+  "form_class": "UsedVehicleAdvancePaymentForm",
+  "kind": "Form",
+  "record": "Used Vehicle Advance Payment",
+  "table": "used_vehicles_usedvehicleadvancepayment"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Advance Payment",
+  "form_class": "UsedVehicleAdvancePaymentFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Advance Payment",
+  "table": "used_vehicles_usedvehicleadvancepayment"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Bay In",
+  "form_class": "UsedVehicleBayInForm",
+  "kind": "Form",
+  "record": "Used Vehicle Bay In",
+  "table": "used_vehicles_usedvehiclebayin"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Bay Out",
+  "form_class": "UsedVehicleBayOutForm",
+  "kind": "Form",
+  "record": "Used Vehicle Bay Out",
+  "table": "used_vehicles_usedvehiclebayout"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Chasis Detail Row",
+  "form_class": "UsedVehicleChasisDetailRowForm",
+  "kind": "Form",
+  "record": "Used Vehicle Chasis Detail Row",
+  "table": "used_vehicles_usedvehiclechasisdetailrow"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Chasis Detail Row",
+  "form_class": "UsedVehicleChasisDetailRowFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Chasis Detail Row",
+  "table": "used_vehicles_usedvehiclechasisdetailrow"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Complaint Detail",
+  "form_class": "UsedVehicleComplaintDetailForm",
+  "kind": "Form",
+  "record": "Used Vehicle Complaint Detail",
+  "table": "used_vehicles_usedvehiclecomplaintdetail"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Complaint Detail",
+  "form_class": "UsedVehicleComplaintDetailFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Complaint Detail",
+  "table": "used_vehicles_usedvehiclecomplaintdetail"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Delivery",
+  "form_class": "UsedVehicleDeliveryForm",
+  "kind": "Form",
+  "record": "Used Vehicle Delivery",
+  "table": "used_vehicles_usedvehicledelivery"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Delivery Advance Payment",
+  "form_class": "UsedVehicleDeliveryAdvancePaymentForm",
+  "kind": "Form",
+  "record": "Used Vehicle Delivery Advance Payment",
+  "table": "used_vehicles_usedvehicledeliveryadvancepayment"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Delivery Advance Payment",
+  "form_class": "UsedVehicleDeliveryAdvancePaymentFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Delivery Advance Payment",
+  "table": "used_vehicles_usedvehicledeliveryadvancepayment"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Delivery Item",
+  "form_class": "UsedVehicleDeliveryItemForm",
+  "kind": "Form",
+  "record": "Used Vehicle Delivery Item",
+  "table": "used_vehicles_usedvehicledeliveryitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Delivery Item",
+  "form_class": "UsedVehicleDeliveryItemFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Delivery Item",
+  "table": "used_vehicles_usedvehicledeliveryitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Engine Detail Row",
+  "form_class": "UsedVehicleEngineDetailRowForm",
+  "kind": "Form",
+  "record": "Used Vehicle Engine Detail Row",
+  "table": "used_vehicles_usedvehicleenginedetailrow"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Engine Detail Row",
+  "form_class": "UsedVehicleEngineDetailRowFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Engine Detail Row",
+  "table": "used_vehicles_usedvehicleenginedetailrow"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Final Inspection",
+  "form_class": "UsedVehicleFinalInspectionForm",
+  "kind": "Form",
+  "record": "Used Vehicle Final Inspection",
+  "table": "used_vehicles_usedvehiclefinalinspection"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Final Inspection Complaint Detail",
+  "form_class": "UsedVehicleFinalInspectionComplaintDetailForm",
+  "kind": "Form",
+  "record": "Used Vehicle Complaint Detail",
+  "table": "used_vehicles_usedvehiclecomplaintdetail"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Final Inspection Complaint Detail",
+  "form_class": "UsedVehicleFinalInspectionComplaintDetailFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Complaint Detail",
+  "table": "used_vehicles_usedvehiclecomplaintdetail"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Final Inspection Labor Charge",
+  "form_class": "UsedVehicleFinalInspectionLaborChargeForm",
+  "kind": "Form",
+  "record": "Used Vehicle Final Inspection Labor Charge",
+  "table": "used_vehicles_usedvehiclefinalinspectionlaborcharge"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Final Inspection Labor Charge",
+  "form_class": "UsedVehicleFinalInspectionLaborChargeFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Final Inspection Labor Charge",
+  "table": "used_vehicles_usedvehiclefinalinspectionlaborcharge"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Final Inspection Spare Item",
+  "form_class": "UsedVehicleFinalInspectionSpareItemForm",
+  "kind": "Form",
+  "record": "Used Vehicle Final Inspection Spare Item",
+  "table": "used_vehicles_usedvehiclefinalinspectionspareitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Final Inspection Spare Item",
+  "form_class": "UsedVehicleFinalInspectionSpareItemFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Final Inspection Spare Item",
+  "table": "used_vehicles_usedvehiclefinalinspectionspareitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Final Inspection Supervisor Observation",
+  "form_class": "UsedVehicleFinalInspectionSupervisorObservationForm",
+  "kind": "Form",
+  "record": "Used Vehicle Supervisor Observation",
+  "table": "used_vehicles_usedvehiclesupervisorobservation"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Final Inspection Supervisor Observation",
+  "form_class": "UsedVehicleFinalInspectionSupervisorObservationFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Supervisor Observation",
+  "table": "used_vehicles_usedvehiclesupervisorobservation"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Finance Loan",
+  "form_class": "UsedVehicleFinanceLoanForm",
+  "kind": "Form",
+  "record": "Used Vehicle Finance Loan",
+  "table": "used_vehicles_usedvehiclefinanceloan"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Fitting",
+  "form_class": "UsedVehicleFittingForm",
+  "kind": "Form",
+  "record": "Used Vehicle Fitting",
+  "table": "used_vehicles_usedvehiclefitting"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Fitting",
+  "form_class": "UsedVehicleFittingFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Fitting",
+  "table": "used_vehicles_usedvehiclefitting"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Insurance Update",
+  "form_class": "UsedVehicleInsuranceUpdateForm",
+  "kind": "Form",
+  "record": "Used Vehicle Insurance Update",
+  "table": "used_vehicles_usedvehicleinsuranceupdate"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Invoice",
+  "form_class": "UsedVehicleInvoiceForm",
+  "kind": "Form",
+  "record": "Used Vehicle Invoice",
+  "table": "used_vehicles_usedvehicleinvoice"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Invoice Item",
+  "form_class": "UsedVehicleInvoiceItemForm",
+  "kind": "Form",
+  "record": "Used Vehicle Invoice Item",
+  "table": "used_vehicles_usedvehicleinvoiceitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Invoice Item",
+  "form_class": "UsedVehicleInvoiceItemFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Invoice Item",
+  "table": "used_vehicles_usedvehicleinvoiceitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Job Card",
+  "form_class": "UsedVehicleJobCardForm",
+  "kind": "Form",
+  "record": "Used Vehicle Job Card",
+  "table": "used_vehicles_usedvehiclejobcard"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Labor Charge",
+  "form_class": "UsedVehicleLaborChargeForm",
+  "kind": "Form",
+  "record": "Used Vehicle Labor Charge",
+  "table": "used_vehicles_usedvehiclelaborcharge"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Labor Charge Remove Item",
+  "form_class": "UsedVehicleLaborChargeRemoveItemForm",
+  "kind": "Form",
+  "record": "Used Vehicle Labor Charge Remove Item",
+  "table": "used_vehicles_usedvehiclelaborchargeremoveitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Labor Charge Remove Item",
+  "form_class": "UsedVehicleLaborChargeRemoveItemFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Labor Charge Remove Item",
+  "table": "used_vehicles_usedvehiclelaborchargeremoveitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Labor Detail Line",
+  "form_class": "UsedVehicleLaborDetailLineForm",
+  "kind": "Form",
+  "record": "Used Vehicle Labor Detail Line",
+  "table": "used_vehicles_usedvehiclelabordetailline"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Labor Detail Line",
+  "form_class": "UsedVehicleLaborDetailLineFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Labor Detail Line",
+  "table": "used_vehicles_usedvehiclelabordetailline"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Labor Spare Item",
+  "form_class": "UsedVehicleLaborSpareItemForm",
+  "kind": "Form",
+  "record": "Used Vehicle Labor Spare Item",
+  "table": "used_vehicles_usedvehiclelaborspareitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Labor Spare Item",
+  "form_class": "UsedVehicleLaborSpareItemFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Labor Spare Item",
+  "table": "used_vehicles_usedvehiclelaborspareitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Light Detail",
+  "form_class": "UsedVehicleLightDetailForm",
+  "kind": "Form",
+  "record": "Used Vehicle Light Detail",
+  "table": "used_vehicles_usedvehiclelightdetail"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Light Detail",
+  "form_class": "UsedVehicleLightDetailFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Light Detail",
+  "table": "used_vehicles_usedvehiclelightdetail"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Master Settings",
+  "form_class": "UsedVehicleMasterSettingsForm",
+  "kind": "Form",
+  "record": "Used Vehicle Master Settings",
+  "table": "used_vehicles_usedvehiclemastersettings"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Master Settings Item",
+  "form_class": "UsedVehicleMasterSettingsItemForm",
+  "kind": "Form",
+  "record": "Used Vehicle Master Settings Item",
+  "table": "used_vehicles_usedvehiclemastersettingsitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Master Settings Item",
+  "form_class": "UsedVehicleMasterSettingsItemFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Master Settings Item",
+  "table": "used_vehicles_usedvehiclemastersettingsitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Model",
+  "form_class": "UsedVehicleModelForm",
+  "kind": "Form",
+  "record": "Used Vehicle Model",
+  "table": "used_vehicles_usedvehiclemodel"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Others Detail",
+  "form_class": "UsedVehicleOthersDetailForm",
+  "kind": "Form",
+  "record": "Used Vehicle Others Detail",
+  "table": "used_vehicles_usedvehicleothersdetail"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Others Detail",
+  "form_class": "UsedVehicleOthersDetailFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Others Detail",
+  "table": "used_vehicles_usedvehicleothersdetail"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Outwork Entry Issue",
+  "form_class": "UsedVehicleOutworkEntryIssueForm",
+  "kind": "Form",
+  "record": "Used Vehicle Outwork Entry Issue",
+  "table": "used_vehicles_usedvehicleoutworkentryissue"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Outwork Entry Return",
+  "form_class": "UsedVehicleOutworkEntryReturnForm",
+  "kind": "Form",
+  "record": "Used Vehicle Outwork Entry Return",
+  "table": "used_vehicles_usedvehicleoutworkentryreturn"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Outwork Return Detail",
+  "form_class": "UsedVehicleOutworkReturnDetailForm",
+  "kind": "Form",
+  "record": "Used Vehicle Outwork Return Detail",
+  "table": "used_vehicles_usedvehicleoutworkreturndetail"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Outwork Return Detail",
+  "form_class": "UsedVehicleOutworkReturnDetailFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Outwork Return Detail",
+  "table": "used_vehicles_usedvehicleoutworkreturndetail"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Outwork Spare Item",
+  "form_class": "UsedVehicleOutworkSpareItemForm",
+  "kind": "Form",
+  "record": "Used Vehicle Outwork Spare Item",
+  "table": "used_vehicles_usedvehicleoutworkspareitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Outwork Spare Item",
+  "form_class": "UsedVehicleOutworkSpareItemFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Outwork Spare Item",
+  "table": "used_vehicles_usedvehicleoutworkspareitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Outwork Work Detail",
+  "form_class": "UsedVehicleOutworkWorkDetailForm",
+  "kind": "Form",
+  "record": "Used Vehicle Outwork Work Detail",
+  "table": "used_vehicles_usedvehicleoutworkworkdetail"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Outwork Work Detail",
+  "form_class": "UsedVehicleOutworkWorkDetailFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Outwork Work Detail",
+  "table": "used_vehicles_usedvehicleoutworkworkdetail"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Parts Check Item",
+  "form_class": "UsedVehiclePartsCheckItemForm",
+  "kind": "Form",
+  "record": "Used Vehicle Parts Check Item",
+  "table": "used_vehicles_usedvehiclepartscheckitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Purchase Invoice",
+  "form_class": "UsedVehiclePurchaseInvoiceForm",
+  "kind": "Form",
+  "record": "Used Vehicle Purchase Invoice",
+  "table": "used_vehicles_usedvehiclepurchaseinvoice"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Purchase Item",
+  "form_class": "UsedVehiclePurchaseItemForm",
+  "kind": "Form",
+  "record": "Used Vehicle Purchase Item",
+  "table": "used_vehicles_usedvehiclepurchaseitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Purchase Item",
+  "form_class": "UsedVehiclePurchaseItemFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Purchase Item",
+  "table": "used_vehicles_usedvehiclepurchaseitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Purchase Order",
+  "form_class": "UsedVehiclePurchaseOrderForm",
+  "kind": "Form",
+  "record": "Used Vehicle Purchase Order",
+  "table": "used_vehicles_usedvehiclepurchaseorder"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Purchase Order Item",
+  "form_class": "UsedVehiclePurchaseOrderItemForm",
+  "kind": "Form",
+  "record": "Used Vehicle Purchase Order Item",
+  "table": "used_vehicles_usedvehiclepurchaseorderitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Purchase Order Item",
+  "form_class": "UsedVehiclePurchaseOrderItemFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Purchase Order Item",
+  "table": "used_vehicles_usedvehiclepurchaseorderitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Purchase Receipt",
+  "form_class": "UsedVehiclePurchaseReceiptForm",
+  "kind": "Form",
+  "record": "Used Vehicle Purchase Receipt",
+  "table": "used_vehicles_usedvehiclepurchasereceipt"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Purchase Receipt Item",
+  "form_class": "UsedVehiclePurchaseReceiptItemForm",
+  "kind": "Form",
+  "record": "Used Vehicle Purchase Receipt Item",
+  "table": "used_vehicles_usedvehiclepurchasereceiptitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Purchase Receipt Item",
+  "form_class": "UsedVehiclePurchaseReceiptItemFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Purchase Receipt Item",
+  "table": "used_vehicles_usedvehiclepurchasereceiptitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle RC Hand Over",
+  "form_class": "UsedVehicleRCHandOverForm",
+  "kind": "Form",
+  "record": "Used Vehicle Rc Hand Over",
+  "table": "used_vehicles_usedvehiclerchandover"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Register No",
+  "form_class": "UsedVehicleRegisterNoForm",
+  "kind": "Form",
+  "record": "Used Vehicle Register No",
+  "table": "used_vehicles_usedvehicleregisterno"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Sale",
+  "form_class": "UsedVehicleSaleForm",
+  "kind": "Form",
+  "record": "Used Vehicle Sale",
+  "table": "used_vehicles_usedvehiclesale"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Sale Item",
+  "form_class": "UsedVehicleSaleItemForm",
+  "kind": "Form",
+  "record": "Used Vehicle Sale Item",
+  "table": "used_vehicles_usedvehiclesaleitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Sale Item",
+  "form_class": "UsedVehicleSaleItemFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Sale Item",
+  "table": "used_vehicles_usedvehiclesaleitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Sales Setting",
+  "form_class": "UsedVehicleSalesSettingForm",
+  "kind": "Form",
+  "record": "Used Vehicle Sales Setting",
+  "table": "used_vehicles_usedvehiclesalessetting"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Sales Setting Item",
+  "form_class": "UsedVehicleSalesSettingItemForm",
+  "kind": "Form",
+  "record": "Used Vehicle Sales Setting Item",
+  "table": "used_vehicles_usedvehiclesalessettingitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Sales Setting Item",
+  "form_class": "UsedVehicleSalesSettingItemFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Sales Setting Item",
+  "table": "used_vehicles_usedvehiclesalessettingitem"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Service Invoice",
+  "form_class": "UsedVehicleServiceInvoiceForm",
+  "kind": "Form",
+  "record": "Used Vehicle Service Invoice",
+  "table": "used_vehicles_usedvehicleserviceinvoice"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Supervisor Observation",
+  "form_class": "UsedVehicleSupervisorObservationForm",
+  "kind": "Form",
+  "record": "Used Vehicle Supervisor Observation",
+  "table": "used_vehicles_usedvehiclesupervisorobservation"
+ },
+ {
+  "module": "Used Vehicles",
+  "app": "used_vehicles",
+  "form": "Used Vehicle Supervisor Observation",
+  "form_class": "UsedVehicleSupervisorObservationFormSet",
+  "kind": "Line items",
+  "record": "Used Vehicle Supervisor Observation",
+  "table": "used_vehicles_usedvehiclesupervisorobservation"
+ },
+ {
+  "module": "Value-Added Services",
+  "app": "vas",
+  "form": "AMC Package",
+  "form_class": "AMCPackageForm",
+  "kind": "Form",
+  "record": "Amc Package",
+  "table": "vas_amcpackage"
+ },
+ {
+  "module": "Value-Added Services",
+  "app": "vas",
+  "form": "AMC Type",
+  "form_class": "AMCTypeForm",
+  "kind": "Form",
+  "record": "Amc Type",
+  "table": "vas_amctype"
+ },
+ {
+  "module": "Value-Added Services",
+  "app": "vas",
+  "form": "Protection Plus Package",
+  "form_class": "ProtectionPlusPackageForm",
+  "kind": "Form",
+  "record": "Protection Plus Package",
+  "table": "vas_protectionpluspackage"
+ },
+ {
+  "module": "Value-Added Services",
+  "app": "vas",
+  "form": "RSA Creation",
+  "form_class": "RSACreationForm",
+  "kind": "Form",
+  "record": "Rsa Creation",
+  "table": "vas_rsacreation"
+ },
+ {
+  "module": "Value-Added Services",
+  "app": "vas",
+  "form": "RSA Package",
+  "form_class": "RSAPackageForm",
+  "kind": "Form",
+  "record": "Rsa Package",
+  "table": "vas_rsapackage"
+ },
+ {
+  "module": "Value-Added Services",
+  "app": "vas",
+  "form": "RSA Type",
+  "form_class": "RSATypeForm",
+  "kind": "Form",
+  "record": "Rsa Type",
+  "table": "vas_rsatype"
+ },
+ {
+  "module": "Value-Added Services",
+  "app": "vas",
+  "form": "VAS Supplier Invoice",
+  "form_class": "VASSupplierInvoiceForm",
+  "kind": "Form",
+  "record": "Vas Supplier Invoice",
+  "table": "vas_vassupplierinvoice"
+ },
+ {
+  "module": "Value-Added Services",
+  "app": "vas",
+  "form": "VAS Supplier Invoice Item",
+  "form_class": "VASSupplierInvoiceItemForm",
+  "kind": "Form",
+  "record": "Vas Supplier Invoice Item",
+  "table": "vas_vassupplierinvoiceitem"
+ },
+ {
+  "module": "Value-Added Services",
+  "app": "vas",
+  "form": "VAS Supplier Invoice Item",
+  "form_class": "VASSupplierInvoiceItemFormSet",
+  "kind": "Line items",
+  "record": "Vas Supplier Invoice Item",
+  "table": "vas_vassupplierinvoiceitem"
+ },
+ {
+  "module": "Value-Added Services",
+  "app": "vas",
+  "form": "Warranty Type",
+  "form_class": "WarrantyTypeForm",
+  "kind": "Form",
+  "record": "Warranty Type",
+  "table": "vas_warrantytype"
+ }
+]
