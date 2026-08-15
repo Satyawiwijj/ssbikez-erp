@@ -196,6 +196,48 @@ body.push(P('Each step below is a real link between two documents in the system.
   body.push(P(chain, { size: 19, color: SOFT, indent: { left: 240 } }));
 });
 
+body.push(H1('8b.  Management, reporting and supporting capabilities', true));
+body.push(P('Capabilities that are part of the delivered system and therefore part of what is being approved.',
+  { after: 140 }));
+const reports = JSON.parse(fs.readFileSync(path.join(DIR, 'spec/reports.json'), 'utf8'));
+body.push(H3('Reports  —  ' + reports.length));
+body.push(table([4200, 4826], ['Report', 'Screen'], reports.map((r) => [r.label, r.path])));
+body.push(H3('Also included'));
+body.push(...bullets([
+  'Dashboards — one per department (Sales, Finance, Service, Spares, RTO, Value-Added Services, Used Vehicles) plus a main home view.',
+  'Sales targets — a monthly target per sales executive across enquiries, test rides, conversions and revenue, shown against the actual figures for that month.',
+  'Insurance expiry tracking — customer vehicles grouped into already expired, expiring within 30 days, and expiring within 60 days.',
+  'Reminders and call lists — a nightly job turns due revisits, insurance expiries, warranty expiries and AMC renewals into an overdue / today / next-seven-days board for the CRE team.',
+  'Test ride booking and return.',
+  'Stock transfers between locations, and stock counts that correct the ledger to a counted figure.',
+  'Bulk import of service enquiries and of spares, from CSV.',
+  'Printable PDFs for invoices and statutory forms, with the GST split worked out from the customer’s state.',
+  'Global search across customers, vehicles, orders, invoices and job cards.',
+  'An audit log of every create, update, delete, login, failed login and logout, against the user who did it.',
+]));
+
+const masters = JSON.parse(fs.readFileSync(path.join(DIR, 'spec/masters.json'), 'utf8'));
+const nMasters = Object.values(masters).reduce((a, v) => a + v.length, 0);
+body.push(H3('Configurable master records  —  ' + nMasters));
+body.push(P('Behaviour is changed by configuration rather than by code. These hold the values every transaction chooses from.',
+  { after: 120 }));
+Object.entries(masters).sort((a, b) => b[1].length - a[1].length).forEach(([grp, items]) => {
+  body.push(P(grp + ' (' + items.length + '): '
+    + items.map((s) => s.replace(/([a-z])([A-Z])/g, '$1 $2')).join(' · '),
+    { size: 18, color: SOFT, after: 120 }));
+});
+
+body.push(H1('8c.  Not covered by this specification', true));
+body.push(P('These are real and necessary, and none of them is a development question — each needs a decision from SSBIKEZ before it can be written down. They are listed so their absence is deliberate rather than overlooked.',
+  { after: 140 }));
+body.push(...bullets([
+  'Data backup and retention — how often, kept how long, restored by whom, and tested when.',
+  'Support and maintenance — hours of cover, response times, and who to call.',
+  'Expected scale — how many staff use it at once, and how many years of records it must hold.',
+  'Go-live and cutover — the date, the order branches move, and what runs in parallel meanwhile.',
+  'Training — who is trained, on what, and by when.',
+]));
+
 body.push(H1('9.  Deliberate differences from the reference ERP', true));
 body.push(P('These are places where we have not copied the reference, each for a stated reason. This is the section that matters most for approval — once agreed, these stop being defects.'));
 body.push(H3('Behaviour'));

@@ -328,6 +328,29 @@ Object.entries(modules).forEach(([name, items]) => {
   body.push(P('', { after: 160 }));
 });
 
+
+// Appendix B — every report, named
+const reports = JSON.parse(fs.readFileSync(path.join(DIR, 'spec/reports.json'), 'utf8'));
+body.push(H1('Appendix B.  Reports', true));
+body.push(P('All ' + reports.length + ' reports in the system, with the screen each one opens.',
+  { after: 160 }));
+body.push(table([4200, 4826], ['Report', 'Screen'],
+  reports.map((r) => [r.label, r.path])));
+
+// Appendix C — the master records the business is configured with
+const masters = JSON.parse(fs.readFileSync(path.join(DIR, 'spec/masters.json'), 'utf8'));
+const nMasters = Object.values(masters).reduce((a, v) => a + v.length, 0);
+body.push(H1('Appendix C.  Master records', true));
+body.push(P('The ' + nMasters + ' configurable master records the dealership is set up with. '
+  + 'These hold the values every transaction chooses from — prices, locations, '
+  + 'labour rates, service types, statuses and the rest — so behaviour is changed '
+  + 'by configuration rather than by code.', { after: 160 }));
+Object.entries(masters).sort((a, b) => b[1].length - a[1].length).forEach(([grp, items]) => {
+  body.push(H3(grp + '  —  ' + items.length + ' records'));
+  body.push(P(items.map((s) => s.replace(/([a-z])([A-Z])/g, '$1 $2')).join(' · '),
+    { size: 18, color: SOFT, after: 140 }));
+});
+
 body.push(new Paragraph({
   spacing: gap(400, 0),
   border: { top: { style: BorderStyle.SINGLE, size: 4, color: RULE } },

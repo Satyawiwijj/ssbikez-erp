@@ -194,4 +194,47 @@ AREAS = [
         ],
         'gaps': [],
     },
+    {
+        'area': 'Management oversight and reporting',
+        'purpose': (
+            'The layer that tells management what is happening rather than recording '
+            'it: dashboards for each department, monthly targets against actuals, the '
+            'renewal and follow-up lists that generate repeat business, and seventeen '
+            'reports.'),
+        'workflow': [
+            {'step': 'Watch the day', 'screen': 'Dashboards (one per department)',
+             'what_happens': 'Sales, Finance, Service, Spares, RTO, VAS and Used Vehicles '
+                             'each have their own dashboard, plus a main home view.'},
+            {'step': 'Set and track targets', 'screen': 'Sales Targets',
+             'what_happens': 'A monthly target is set per sales executive across four '
+                             'measures — enquiries, test rides, conversions and revenue — '
+                             'and the detail page shows the actual figures for that month '
+                             'beside them.'},
+            {'step': 'Chase insurance renewals', 'screen': 'Insurance Expiry',
+             'what_happens': 'Customer vehicles are grouped into already expired, expiring '
+                             'within 30 days and expiring within 60 days, so renewals are '
+                             'worked before they lapse rather than after.'},
+            {'step': 'Work the call lists', 'screen': 'Service Reminders / Customer Calls / Follow-ups',
+             'what_happens': 'A nightly job turns due revisits, insurance expiries, warranty '
+                             'expiries and AMC renewals into reminders for the CRE team, '
+                             'presented as an overdue / today / next-seven-days board.'},
+            {'step': 'Read the numbers', 'screen': 'Reports',
+             'what_happens': 'Seventeen reports across sales, service, spares, RTO, stock '
+                             'and tax. Every one is listed by name in Appendix B.'},
+            {'step': 'Find anything', 'screen': 'Global search',
+             'what_happens': 'A single search box reaches customers, vehicles, orders, '
+                             'invoices and job cards from any screen.'},
+            {'step': 'See who did what', 'screen': 'Audit log',
+             'what_happens': 'Every create, update, delete, login, failed login and logout '
+                             'is recorded against the user who did it.'},
+        ],
+        'controls': [
+            {'rule': 'A sales target must name a real month (1–12) and a year between 2000 and 2100.',
+             'prevents': 'A saved target whose own page then fails to open — month 13 '
+                         'previously produced a record that could never be corrected from '
+                         'the screen.'},
+        ],
+        'money': [],
+        'gaps': [],
+    },
 ]
