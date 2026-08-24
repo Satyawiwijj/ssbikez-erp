@@ -354,9 +354,9 @@
                 <table class="table mb-0">
                     <thead><tr><th>Item Code</th><th>Item</th><th>Qty</th><th>Rate</th><th>Total</th></tr></thead>
                     <tbody>
-                        {# A withdrawn fitting is disabled, not deleted, so it stays
+                        {% comment %} A withdrawn fitting is disabled, not deleted, so it stays
                            visible as history -- struck through and labelled, rather
-                           than vanishing as if it had never been quoted. #}
+                           than vanishing as if it had never been quoted. {% endcomment %}
                         {% for fit in order.additional_fittings.all %}
                         <tr{% if fit.disabled %} style="opacity:.55;"{% endif %}>
                             <td>{{ fit.item_code|default:"—" }}</td>

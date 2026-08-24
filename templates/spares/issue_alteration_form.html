@@ -267,9 +267,9 @@
 
                                 <td>{{ f.last_return_quantity }}</td>
                                 <td>{{ f.tax_rate }}</td>
-                                {# The split halves of tax_rate. Declared on the form and saved
+                                {% comment %} The split halves of tax_rate. Declared on the form and saved
                                    by it, but absent from this table until 2026-08-14, so the
-                                   operator could not correct a line's GST split. #}
+                                   operator could not correct a line's GST split. {% endcomment %}
                                 <td>{{ f.sgst }}</td>
                                 <td>{{ f.cgst }}</td>
                                 <td>{{ f.ref_quantity }}</td>

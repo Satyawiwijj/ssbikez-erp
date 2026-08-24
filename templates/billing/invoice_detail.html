@@ -29,8 +29,8 @@
       {% endif %}
       <form method="post" action="{% url 'billing:invoice_submit' invoice.pk %}" style="display:inline;">{% csrf_token %}<button class="btn btn-primary" type="submit">Submit</button></form>
     {% elif invoice.docstatus == 1 %}
-      {# Only a submitted invoice has revenue to credit back, so the return is
-         offered here and nowhere else. #}
+      {% comment %} Only a submitted invoice has revenue to credit back, so the return is
+         offered here and nowhere else. {% endcomment %}
       <a href="{% url 'billing:sales_return_create' %}?invoice={{ invoice.pk }}" class="btn btn-outline-primary">Return</a>
       <form method="post" action="{% url 'billing:invoice_cancel' invoice.pk %}" style="display:inline;">{% csrf_token %}<button class="btn btn-outline-danger" type="submit" onclick="return confirm('Cancel this invoice?');">Cancel</button></form>
     {% elif invoice.docstatus == 2 %}
@@ -45,9 +45,9 @@
     <div class="card-header"><span class="card-title">Invoice Details</span></div>
     <dl class="detail-list">
       <div class="detail-row"><dt>Invoice No</dt><dd style="font-family:monospace; font-weight:600;">{{ invoice.invoice_number }}</dd></div>
-      {# An invoice can be raised directly, with no sales order -- counter sale,
+      {% comment %} An invoice can be raised directly, with no sales order -- counter sale,
          fittings, RTO fees. Reversing the order URL with a null pk raised
-         NoReverseMatch and 500'd this page and the payments page. #}
+         NoReverseMatch and 500'd this page and the payments page. {% endcomment %}
       <div class="detail-row"><dt>Sales Order</dt><dd>
         {% if invoice.sales_order_id %}
           <a href="{% url 'sales:order_detail' invoice.sales_order.pk %}">ORD-{{ invoice.sales_order.pk }}</a>

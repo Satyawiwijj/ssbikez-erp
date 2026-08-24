@@ -28,9 +28,9 @@
     <option value="customer" {% if party_type == 'customer' %}selected{% endif %}>Customer</option>
     <option value="supplier" {% if party_type == 'supplier' %}selected{% endif %}>Supplier</option>
   </select>
-  {# The party list only loads once a party type is chosen -- a dealership has
+  {% comment %} The party list only loads once a party type is chosen -- a dealership has
      thousands of customers, and loading them on every ledger view would make
-     this the slowest page in the app. #}
+     this the slowest page in the app. {% endcomment %}
   {% if parties %}
   <select name="party" class="form-select" style="max-width:220px;">
     <option value="">All parties</option>

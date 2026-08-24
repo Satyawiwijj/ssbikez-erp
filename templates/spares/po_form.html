@@ -96,11 +96,11 @@
                     {% if form.customer_order.errors %}<div class="form-error">{{ form.customer_order.errors|join:", " }}</div>{% endif %}
                 </div>
 
-                {# Estimation removed from this form -- corrections report item 7,
+                {% comment %} Estimation removed from this form -- corrections report item 7,
                    "Purchase Estimation is not required". The field was dropped from
                    PurchaseOrderForm but this block was left behind, so the label and
                    an empty control still rendered, which reads as broken rather than
-                   removed. #}
+                   removed. {% endcomment %}
 
             </div>
 

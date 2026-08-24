@@ -1,7 +1,7 @@
-{# Shared body for the two VAS stock reports (Protection Plus / AMC). They are
+{% comment %} Shared body for the two VAS stock reports (Protection Plus / AMC). They are
    the same report over the same VASStockLedger + VASStockMovement pair, only
    the ledger discriminator differs, so the markup is written once here rather
-   than kept in sync across two near-identical files. #}
+   than kept in sync across two near-identical files. {% endcomment %}
 <nav class="breadcrumb-bar">
   <a href="{% url 'accounts:dashboard' %}">Home</a><span class="bc-sep">/</span>
   <span class="bc-current">{{ heading }}</span>
@@ -90,8 +90,8 @@
   {% endif %}
 </div>
 
-{# Balances are the live ledger figure, not a period figure — a stock count is
-   only meaningful as of now, so it deliberately ignores the date filter. #}
+{% comment %} Balances are the live ledger figure, not a period figure — a stock count is
+   only meaningful as of now, so it deliberately ignores the date filter. {% endcomment %}
 <div class="card" style="margin-top:16px;">
   <div class="card-header"><span class="card-title"><i class="fas fa-cubes me-2"></i>Current Stock (all time)</span></div>
   <div class="table-wrapper">

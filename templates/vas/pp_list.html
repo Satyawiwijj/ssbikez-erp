@@ -221,10 +221,10 @@
 
                             </a>
 
-                            {# Edit only exists for a Draft. A Submitted document is locked
+                            {% comment %} Edit only exists for a Draft. A Submitted document is locked
                                (the update view returns 403 and points at Cancel & Amend), so
                                offering the button here was a dead end -- the client reported
-                               exactly that. #}
+                               exactly that. {% endcomment %}
                             {% if pkg.docstatus == 0 %}
                             <a href="{% url 'vas:pp_update' pkg.pk %}"
                                class="btn btn-sm btn-outline-primary">

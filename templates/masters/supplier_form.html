@@ -259,12 +259,12 @@ Back </a>
 
         </div>
 
-        {# This template hand-lists its fields, so a field added to the model
+        {% comment %} This template hand-lists its fields, so a field added to the model
            never appears until someone edits here too -- which is how
            supplier_group came to be missing despite existing all along, and
            what the corrections report meant by "important fields are missing".
            The loop below renders anything not written out above, so the form
-           can no longer silently fall behind the model. #}
+           can no longer silently fall behind the model. {% endcomment %}
         <div class="card form-card mt-4">
             <div class="card-header">
                 <i class="fas fa-university me-2"></i>
