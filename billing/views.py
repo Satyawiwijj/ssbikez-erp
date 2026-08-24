@@ -159,7 +159,7 @@ def invoice_create(request):
     already_invoiced = balance_to_invoice = None
     if source_order is not None:
         from decimal import Decimal
-        already_invoiced = source_order.total_invoiced_amount
+        already_invoiced = source_order.net_invoiced_amount
         balance_to_invoice = (source_order.total_amount or Decimal('0')) - already_invoiced
 
     return render(request, 'billing/invoice_form.html', {

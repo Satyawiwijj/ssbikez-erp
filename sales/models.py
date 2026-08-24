@@ -668,6 +668,18 @@ class VehicleSalesOrder(DocStatusMixin, models.Model):
         return total
 
     @property
+    def net_invoiced_amount(self):
+        """Invoiced value excluding GST, so it compares like-for-like with
+        total_amount -- which is a sum of pre-tax line amounts. final_amount
+        is tax-inclusive, so subtracting it from a pre-tax order total made
+        the balance structurally negative once an order was fully billed."""
+        from decimal import Decimal
+        total = Decimal('0')
+        for invoice in self.invoices.exclude(docstatus=DocStatusMixin.DocStatus.CANCELLED):
+            total += (invoice.subtotal or Decimal('0')) - (invoice.discount_amount or Decimal('0'))
+        return total
+
+    @property
     def active_invoice_count(self):
         """Count of non-cancelled invoices on this order — used alongside
         total_invoiced_amount so the UI can show "N invoices" instead of
