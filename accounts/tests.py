@@ -694,7 +694,9 @@ class FuelSlipVoucherPaymentChainTests(TestCase):
         self.bunk = BunkName.objects.create(name='HP Petrol Bunk')
         self.from_account = Account.objects.get(name='Cash')
         self.to_account = Account.objects.create(name='Fuel Supplier Test Account')
-        self.mode = ModeOfPayment.objects.create(name='Cash')
+        # 'Cash' is a seeded master row now (masters.0033), so create() would
+        # collide on the unique name -- take the existing row when it is there.
+        self.mode, _ = ModeOfPayment.objects.get_or_create(name='Cash')
         self.supplier = Supplier.objects.create(supplier_name='Fuel Test Supplier')
 
     def test_fuel_slip_round_trip(self):

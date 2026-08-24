@@ -734,7 +734,7 @@ class OutworkEntryReturnTier9bFieldsTests(TestCase):
         job_card = _make_job_card(advisor, suffix='OWR9B')
         vendor = Supplier.objects.create(supplier_name='OWR9B Vendor')
         issue = OutworkEntryIssue.objects.create(job_card=job_card, vendor_name=vendor)
-        mode = ModeOfPayment.objects.create(name='Cash')
+        mode, _ = ModeOfPayment.objects.get_or_create(name='Cash')
         account = Account.objects.get(name='Cash')
 
         outwork_return = OutworkEntryReturn.objects.create(
