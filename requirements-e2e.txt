@@ -5,4 +5,9 @@
 #   python -m playwright install chromium
 #   python manage.py test e2e
 #
-playwright==1.61.0
+playwright==1.60.0
+# greenlet is Playwright's sync-API driver. It is a compiled extension, and when
+# its binary half is missing every e2e module fails at import -- the suite then
+# reports import errors rather than test failures, so the 32 browser checks are
+# skipped without ever going red. Pinned so that cannot happen unnoticed.
+greenlet==3.5.5

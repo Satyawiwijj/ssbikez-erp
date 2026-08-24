@@ -19,5 +19,13 @@ arabic-reshaper==3.0.1
 python-bidi==0.6.11
 charset-normalizer==3.4.7
 six==1.17.0
-argon2-cffi==23.1.0
-argon2-cffi-bindings==21.2.0
+# argon2-cffi-bindings is a compiled extension; it needs cffi's own compiled
+# backend (_cffi_backend) at import time. The previous pins had no wheel for
+# Python 3.12 on Windows, so the binding installed but could not import --
+# and because Argon2 is first in PASSWORD_HASHERS, every login attempt raised
+# ValueError instead of authenticating. cffi is pinned explicitly so a broken
+# transitive resolution cannot silently reintroduce that.
+argon2-cffi==25.1.0
+argon2-cffi-bindings==26.1.0
+cffi==2.1.1
+pycparser==3.0
