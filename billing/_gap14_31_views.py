@@ -243,7 +243,9 @@ def general_ledger(request):
     # reported balances just because it exists in the database.
     lines = JournalEntryLine.objects.filter(
         entry__docstatus=JournalEntry.DocStatus.SUBMITTED
-    ).select_related('entry', 'account').order_by('account__name', 'entry__entry_date')
+    ).select_related(
+        'entry', 'account', 'entry__customer', 'entry__supplier'
+    ).order_by('account__name', 'entry__entry_date')
 
     from_date = request.GET.get('from_date')
     to_date = request.GET.get('to_date')

@@ -8,6 +8,20 @@ from django.dispatch import receiver
 from accounts.models import DocStatusMixin
 
 
+def _voucher_type(name):
+    """Resolve a Voucher Type master row by name, creating it on first use.
+
+    The General Ledger's party and voucher-type filters read
+    JournalEntry.customer / .supplier / .voucher_type. Auto-posting never set
+    any of the three, so both filters matched nothing on real data -- the
+    report came back empty and looked broken. Tests never caught it because
+    they assert on ledger totals, not on filtering by party.
+    """
+    from masters.models import VoucherTypeMaster
+    obj, _ = VoucherTypeMaster.objects.get_or_create(type_name=name)
+    return obj
+
+
 def split_gst(gst_amount, customer=None):
     """Split a GST amount into (cgst, sgst, igst).
 
@@ -275,6 +289,8 @@ class Invoice(DocStatusMixin, models.Model):
             reference_docname=str(self.pk),
             created_by=user,
             source_invoice=self,
+            customer=self.effective_customer,
+            voucher_type=_voucher_type('Sales Invoice'),
             # System auto-posting, not a manual voucher -- the approval gate
             # (JournalEntry.submit()) is for journal_entry_create only.
             approve=True, docstatus=JournalEntry.DocStatus.SUBMITTED,
@@ -319,6 +335,8 @@ class Invoice(DocStatusMixin, models.Model):
             reference_docname=str(self.pk),
             reference_number=self._REVERSAL_REFERENCE_NUMBER,
             created_by=user,
+            customer=self.effective_customer,
+            voucher_type=_voucher_type('Sales Invoice'),
             approve=True, docstatus=JournalEntry.DocStatus.SUBMITTED,
         )
         for line in original.lines.all():
@@ -819,6 +837,8 @@ class Payment(models.Model):
             reference_doctype='billing.Payment',
             reference_docname=str(self.pk),
             source_payment=self,
+            customer=self.invoice.effective_customer if self.invoice_id else None,
+            voucher_type=_voucher_type('Payment Entry'),
             approve=True, docstatus=JournalEntry.DocStatus.SUBMITTED,
         )
         JournalEntryLine.objects.create(entry=entry, account=cash_or_bank, debit=self.amount)
@@ -1114,6 +1134,8 @@ class SupplierPayment(DocStatusMixin, models.Model):
             reference_doctype='billing.SupplierPayment',
             reference_docname=str(self.pk),
             source_supplier_payment=self,
+            supplier=self.supplier,
+            voucher_type=_voucher_type('Supplier Payment'),
             approve=True, docstatus=JournalEntry.DocStatus.SUBMITTED,
         )
         JournalEntryLine.objects.create(entry=entry, account=payable, debit=self.amount)

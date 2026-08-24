@@ -124,7 +124,11 @@
                     </td>
 
                     <td>
-                        {{ line.party|default:"—" }}
+                        {% comment %} line.party is a legacy free-text column that auto-posting
+                           never filled, so this cell read "-" on every row while the party
+                           filter above it worked off the entry. Show the entry's party, which
+                           is the same value the filter matches on. {% endcomment %}
+                        {{ line.entry.customer|default:line.entry.supplier|default:line.party|default:"—" }}
                     </td>
 
                     <td style="font-weight:600;color:#2563EB;">
